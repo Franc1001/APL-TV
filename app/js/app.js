@@ -11,7 +11,7 @@
     "use strict";
 
     var TV = global.TV, el = TV.el, esc = TV.esc, T = TV.t, D = TV.data;
-    TV.VERSION = "2.1.2";
+    TV.VERSION = "2.1.3";
     TV.DONATE = "https://ko-fi.com/knikt";     // the Ko-fi page for donations (Settings > About, README, .github/FUNDING.yml)
     var BASE = [
         { id: "home", sym: "home", label: T("Home") },
@@ -223,6 +223,8 @@
             e.classList.toggle("is-focused", focusOn === "tabs" && i === tabIndex && !TV.PORTRAIT);
             e.classList.toggle("is-current", TABS[i].id === cb);
         });
+        var pd = TV.$("profileDot");
+        if (pd) pd.classList.toggle("is-focused", focusOn === "tabs" && tabIndex >= TABS.length && !TV.PORTRAIT);
         paintHead();
         paintLens();
     }
@@ -310,18 +312,23 @@
     }
 
     var switchTimer = null;
+    var inPage = 0;              // (2.1.3) a pointer walking the focus: the arrows stay in the page (TV.shell.inPage)
     var screen = {
         key: function (code) {
             var K = TV.KEY;
             if (focusOn === "tabs") {
-                if (tabIndex >= TABS.length) {                // the corner's pill
+                if (tabIndex >= TABS.length) {                // your picture in the clock's pill
                     if (code === K.LEFT) { tabIndex = TABS.length - 1; TV.sound.tick(); paintTabs(); clearTimeout(switchTimer); switchTimer = setTimeout(function () { go(TABS[tabIndex].id); }, 110); return; }
                     if (TV.isBack(code)) { go(current || "home"); return; }
+                    if (code === K.DOWN) { tabIndex = Math.max(0, TABS.map(function (t) { return t.id; }).indexOf(barTab(current))); TV.sound.tick(); toView(); return; }
                     TV.sound.edge();
                     return;
                 }
                 if (code === K.LEFT || code === K.RIGHT) {
                     var n = tabIndex + (code === K.LEFT ? -1 : 1);
+                    /* (2.1.3, #113) past the last tab, your picture: OK there shows Who's Watching, another profile at once,
+                       as on an Apple TV (it took leaving APL TV and opening it again) */
+                    if (n === TABS.length && TV.$("profileDot") && !TV.PORTRAIT) { clearTimeout(switchTimer); tabIndex = n; TV.sound.tick(); paintTabs(); return; }
                     if (n < 0 || n >= TABS.length) { TV.sound.edge(); return; }
                     tabIndex = n; TV.sound.tick(); paintTabs();
                     clearTimeout(switchTimer);
@@ -349,9 +356,14 @@
                 return;
             }
             var handled = v.key(code);
-            if (!handled && code === K.UP) { TV.sound.tick(); toTabs(); }
+            /* (2.1.3) Up at the top of a page goes to the tabs, as on tvOS. Not on a phone held upright (its tab bar is at
+               the bottom, under the thumb, with no focus of its own), nor when a finger or the mouse walks the focus
+               (js/touch.js stepToward): a tap on a page's title pressed Up, the focus went to the tabs, and the Back
+               arrow went away with it (on an iPhone, no way back but the tab bar) */
+            if (!handled && code === K.UP && !TV.PORTRAIT && !inPage) { TV.sound.tick(); toTabs(); }
         },
         ok: function () {
+            if (focusOn === "tabs" && tabIndex >= TABS.length) { TV.sound.select(); askWho(true); return; }
             if (focusOn === "tabs") { clearTimeout(switchTimer); if (current !== TABS[tabIndex].id) go(TABS[tabIndex].id); toView(); return; }
             viewOf(current).ok();
         },
@@ -412,6 +424,8 @@
     TV.shell = {
         screen: screen, go: go, toTabs: toTabs, toView: toView, step: step,
         focusOn: function () { return focusOn; },
+        // (2.1.3) the arrow presses made by fn never take the focus up to the tabs (js/touch.js stepToward)
+        inPage: function (fn) { inPage++; try { return fn(); } finally { inPage--; } },
         /* (2.1) a TV page scrolled down (Movies' posters, with the plot at the top): the tabs and the clock go away,
            as tvOS's do; they are back with the tabs' focus or another page */
         topAway: function (on) { if (!TV.PORTRAIT) TV.$("top").classList.toggle("is-hidden", !!on && focusOn === "view"); },
@@ -661,11 +675,11 @@
     }
 
     /* ---------- (2.0) profiles ---------- */
-    function askWho(cancel, onCancel) {
-        TV.whoIsWatching({ canCancel: cancel, onCancel: onCancel, onPick: function (p) {
+    function askWho(cancel, onCancel, more) {
+        TV.whoIsWatching(Object.assign({ canCancel: cancel, onCancel: onCancel, onPick: function (p) {
             if (p.id === TV.profiles.current().id) return;
             TV.profiles.switchTo(p.id);
-        } });
+        } }, more || {}));
     }
     TV.askWho = askWho;
     /* ---------- start-up ---------- */
@@ -724,6 +738,20 @@
     function startData() {
         var bootMsg = TV.$("bootMsg");
         TV.log("profile " + TV.profiles.current().id + (TV.profiles.isKid() ? " (kids, up to " + TV.profiles.kidAge() + ")" : ""));
+        /* (2.1.3, #116) each profile its own language: the page was made in the language of the profile of the last time.
+           The one chosen now (Who's Watching, APL Launcher's) speaks another: APL TV starts again in it, on this profile
+           (once in a run for a language, so a storage that can't be written never makes it start again and again). */
+        var want = TV.langFor ? TV.langFor(TV.pref("language")) : TV.lang, again = "";
+        try { again = global.sessionStorage.getItem("apltv.langAgain") || ""; } catch (e) {}
+        if (want !== TV.lang && again !== want) {
+            TV.log("profile " + TV.profiles.current().id + " is in " + want + ", the page in " + TV.lang + ": starting again");
+            try { global.sessionStorage.setItem("apltv.langAgain", want); } catch (e) {}
+            TV.profiles.picked();
+            global.location.reload();
+            return;
+        }
+        // (2.1.3, #114) each profile its own Sports tab: the tabs were drawn before the profile was chosen
+        if (TABS.some(function (t) { return t.id === "sports"; }) !== (TV.pref("sportsTab") !== false)) retab();
         paintProfile();
         TV.log("APL TV " + TV.VERSION + (global.TV_UPDATE && global.TV_UPDATE.fromBundle ? " (downloaded update, installed " + global.TV_UPDATE.installed + ")" : "") + " starting, " + (TV.PREVIEW ? "preview" : "screen") + ", avplay " + (TV.player.native ? "yes" : "no"));
         TV.heap("start");

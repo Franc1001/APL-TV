@@ -74,11 +74,7 @@ public class MainActivity extends Activity {
     }
 
     /* (2.0) a phone or a tablet: a touch screen, not a TV */
-    boolean isTouchDevice() {
-        android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
-        boolean tv = um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
-        return !tv && getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN);
-    }
+    boolean isTouchDevice() { return Crash.touch(this); }
     /* On a phone or a tablet the status and navigation bars hide (a swipe from the edge brings them back a moment) */
     @SuppressWarnings("deprecation")
     void immersive() {

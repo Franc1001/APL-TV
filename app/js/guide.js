@@ -209,7 +209,7 @@
         }, 900);
     }
 
-    function load() {
+    function load(picked) {
         catId = TV.pref("liveCat") || "all";
         if (catId === "recent") catId = "all";
         chans = D.channelsIn(catId);
@@ -219,7 +219,11 @@
         // the channel itself, or the line it is a copy of (its other qualities are one line: FHD, HD, SD)
         function isLast(c) { return c.id === last || !!(c.variants && c.variants.some(function (v) { return v.id === last; })); }
         for (var i = 0; i < chans.length; i++) if (isLast(chans[i])) { row = i; break; }
-        if (overlay && chans[row] && !isLast(chans[row]) && catId !== "all") {      // the channel is not in the chosen category: the whole list
+        /* the channel is not in the category: the whole list. Only as the guide opens over the player: a category you
+           choose yourself is kept (12/12, iPhone: a category touched in the Guide opened from full screen did nothing, as
+           long as no other channel was played) */
+        if (picked && overlay) overlay.kept = true;
+        if (overlay && !overlay.kept && chans[row] && !isLast(chans[row]) && catId !== "all") {
             catId = "all"; chans = D.channelsIn("all"); row = 0;
             for (var j = 0; j < chans.length; j++) if (isLast(chans[j])) { row = j; break; }
         }
@@ -255,7 +259,7 @@
         } });
     }
     function pickCategory() {
-        TV.live.pickCategory(catId, function (c) { TV.setPref("liveCat", c.id); load(); zone = "grid"; markFocus(); },
+        TV.live.pickCategory(catId, function (c) { TV.setPref("liveCat", c.id); load(true); zone = "grid"; markFocus(); },
                              [{ id: "fav", name: T("Favorites") }, { id: "all", name: T("All Channels") }].concat(D.chanGroups().map(function (g) { return { id: "grp:" + g.id, name: g.name, count: g.ids.length }; })));
     }
 

@@ -782,7 +782,7 @@
         if (x.s.url && !(x.s.behaviorHints || {}).proxyHeaders) n += 20;                    // plays at once (a debrid service's cached link…)
         if (/^debrid:/.test(x.link || "")) { var hc = cachedOf[x.link.slice(7, 47)]; n += hc === true ? 20 : hc === false ? -25 : 8; }   // your debrid service has it, or fetches it first
         if (/\b(download|uncached|not cached)\b|⏳/i.test(String(x.s.name || "") + " " + String(x.s.title || ""))) n -= 25;    // the service has to fetch it first
-        if (/\bav1\b/i.test(t)) n -= 6;                                                     // many TVs cannot decode it
+        n += TV.codecBonus(t);                     // (2.1.3) Settings > Playback > Video Format; AV1 or HEVC this screen cannot decode: last
         if (/\b(cam|camrip|hdcam|ts|telesync|hdts)\b/i.test(t)) n -= 20;
         var g = gigs(t); if (g > 25) n -= 6; else if (g > 15) n -= 2;
         n += TV.formatBonus(t);                                                            // (2.0) Premium Formats First

@@ -160,6 +160,7 @@
         var g = loadingGen = gen;
         var cat = TV.data.catalog();
         if (!cat) return Promise.resolve();
+        glogoLoad().then(giveKept);              // (2.1.3) the guides' logos kept from before, at once
         if (!force && Date.now() - loadedAt < MAX_AGE) return Promise.resolve();
         if (!cat.epg.length) {                     // no guide from the provider: the ones you added
             // (2.0) and the public ones APL TV's server has made ready (light for the screen; never the files here)
@@ -392,11 +393,16 @@
         if (c.epg) { var ik = "#id:" + String(c.epg).toLowerCase(); names[ik] = 1; (byName[ik] = byName[ik] || []).push(c); }
     }
     /* A guide's channel logos (<icon src>, from the helper's /epg/match): given to the channels that have none of their own
-       (the provider's logo always wins). A helper from before answers no icons. */
+       (the provider's logo always wins). A helper from before answers no icons. (2.1.3) A channel with its own logo keeps
+       the guide's too, in case the screen can't show its own (guideLogo below) */
     function giveLogos(j, byName) {
         var n = 0, icons = (j && j.icons) || {};
         Object.keys(icons).forEach(function (k) {
-            (byName[k] || []).forEach(function (c) { if (!c.logo && icons[k]) { c.logo = icons[k]; c.glogo = 1; n++; } });
+            (byName[k] || []).forEach(function (c) {
+                if (!icons[k]) return;
+                if (!c.logo) { c.logo = icons[k]; c.glogo = 1; n++; }
+                if (glogo[c.id] === undefined && /^https:\/\//i.test(icons[k])) glogo[c.id] = icons[k];
+            });
         });
         return n;
     }
@@ -580,6 +586,128 @@
         }, Promise.resolve()).then(function () { if (g === gen) { mine = next; fire(); } });
     }
 
+    /* ---------- (2.1.3, #66 #84) a channel's logo from the public guides ----------
+       A channel whose playlist gives no logo (a Stalker portal's empty fields, #84), or whose own logo the screen can't
+       show (a provider's logos on a plain http server, refused by a Samsung on Tizen 10, #66): the logo of the same
+       channel in the public guides (their <icon>), found by its name and its guide id as its programmes are, by APL TV's
+       server (tools/guides keeps them next to the programmes). Asked for the channels the screen draws (js/ui.js), those
+       of a moment together, 300 at most a request; the answer kept for each channel here and in the screen's storage for
+       a week, the channels without one too, so a channel is asked once, never at each drawing. Not with the guide off. */
+    var glogo = {};               // channel id -> the guide's logo ("" none)
+    var gDay = {};                // channel id -> the day its logo was found (those kept in the screen's storage)
+    var gMiss = {};               // channel id -> when it could not be asked (no server, no country): not again for 10 minutes
+    var gWait = {}, gQueue = [], gTimer = null, gBusy = false, gLoad = null, gSave = null, gNoServer = false, gFound = 0, gAsked = 0, gSaid = 0;
+    var GLOGO_DAYS = 7, GLOGO_BATCH = 300, GLOGO_KEEP = 20000;
+    function today() { return Math.floor(Date.now() / 86400000); }
+    function guideLogo(ch, cb) {
+        var id = ch && ch.id;
+        if (!id) { cb(""); return; }
+        if (glogo[id] !== undefined) { cb(glogo[id]); return; }
+        if (gMiss[id] && Date.now() - gMiss[id] < 10 * 60000) { cb(""); return; }
+        if (gWait[id]) { gWait[id].push(cb); return; }
+        gWait[id] = [cb];
+        gQueue.push(ch);
+        if (!gTimer && !gBusy) gTimer = setTimeout(askLogos, 250);
+    }
+    // what the screen's storage has (once); the channels without a logo of their own get theirs at once
+    function glogoLoad() {
+        if (!gLoad) gLoad = (TV.idb ? TV.idb.get("glogos") : Promise.resolve(null)).then(function (s) {
+            var day = today();
+            if (!s || s.v !== 1 || !s.m || !s.d) return;
+            Object.keys(s.m).forEach(function (id) {
+                var e = s.m[id];
+                if (!e || !(day - e[0] < GLOGO_DAYS) || glogo[id] !== undefined || (e.length > 1 && s.d[e[1]] === undefined)) return;
+                glogo[id] = e.length > 1 ? s.d[e[1]] + e[2] : "";
+                gDay[id] = e[0];
+            });
+        }, function () {});
+        return gLoad;
+    }
+    // (a new catalog's channels: their kept logos again, js/data.js makes new ones at each refresh)
+    function giveKept() {
+        if (!TV.data || !TV.data.channel) return;
+        Object.keys(glogo).forEach(function (id) { var c = glogo[id] && TV.data.channel(id); if (c && !c.logo) { c.logo = glogo[id]; c.glogo = 1; } });
+    }
+    function settle(c, url, keep) {
+        if (url || keep) glogo[c.id] = url; else gMiss[c.id] = Date.now();
+        if (keep) { gDay[c.id] = today(); if (!gSave) gSave = setTimeout(glogoSave, 5000); }
+        if (url && !c.logo) { c.logo = url; c.glogo = 1; }
+        var w = gWait[c.id];
+        delete gWait[c.id];
+        (w || []).forEach(function (f) { try { f(url); } catch (e) {} });
+    }
+    // kept as data.js keeps its pictures: each folder once; the newest GLOGO_KEEP channels
+    function glogoSave() {
+        gSave = null;
+        var ids = Object.keys(gDay), dirs = [], at = {}, m = {};
+        if (ids.length > GLOGO_KEEP) ids = ids.sort(function (a, b) { return gDay[b] - gDay[a]; }).slice(0, GLOGO_KEEP);
+        ids.forEach(function (id) {
+            var u = glogo[id] || "", k = u.lastIndexOf("/") + 1, d = u.slice(0, k);
+            if (!u) { m[id] = [gDay[id]]; return; }
+            if (at[d] === undefined) { at[d] = dirs.length; dirs.push(d); }
+            m[id] = [gDay[id], at[d], u.slice(k)];
+        });
+        if (TV.idb) TV.idb.set("glogos", { v: 1, d: dirs, m: m });
+    }
+    function logoKeys(c) {
+        var out = [];
+        if (c.epg) out.push("#id:" + String(c.epg).toLowerCase());
+        var k = compact(c.cname || c.name);
+        if (k) out.push(k);
+        return out;
+    }
+    function askLogos() {
+        gTimer = null;
+        if (gBusy) return;
+        gBusy = true;
+        var batch = [];
+        glogoLoad().then(function () {
+            var q = {}, codesOf = {}, n = 0;
+            while (gQueue.length && batch.length < GLOGO_BATCH) {
+                var c = gQueue.shift();
+                if (!gWait[c.id]) continue;
+                if (glogo[c.id] !== undefined) { settle(c, glogo[c.id], false); continue; }
+                var ct = TV.data && TV.data.catOf ? TV.data.catOf(c) : {}, codes = ct.adult ? [] : countriesOf(ct).slice(0, 3);
+                // nothing to ask (no country, the server not there, the guide off): its name, this time only
+                if (!codes.length || gNoServer || off() || !TV.cloud || !TV.cloud.ok()) { settle(c, "", false); continue; }
+                codesOf[c.id] = codes;
+                logoKeys(c).forEach(function (k) { codes.forEach(function (code) { var l = q[code] = q[code] || {}; if (!l[k]) { l[k] = 1; n++; } }); });
+                batch.push(c);
+            }
+            if (!batch.length) return;
+            var body = {};
+            Object.keys(q).forEach(function (code) { body[code] = Object.keys(q[code]); });
+            return TV.cloud.post("/v1/logos", { q: body }, 20000).then(function (j) {
+                var logos = (j && j.logos) || {}, got = 0;
+                batch.forEach(function (c) {
+                    var codes = codesOf[c.id], keys = logoKeys(c), url = "", known = false;
+                    for (var i = 0; i < codes.length && !url; i++) {
+                        var l = logos[codes[i]];
+                        if (!l) continue;
+                        known = true;
+                        for (var k = 0; k < keys.length && !url; k++) url = l[keys[k]] || "";
+                    }
+                    if (url) got++;
+                    // kept only when the server has logos for its country (a country it has none for yet: asked another day)
+                    settle(c, url, known);
+                });
+                gAsked += batch.length; gFound += got;
+                if (gSaid++ < 3) TV.log("guide logos (APL TV's server): " + got + " of " + batch.length + " channels, " + n + " names asked" + (gAsked > batch.length ? " (" + gFound + " of " + gAsked + " in all)" : ""));
+            }, function (e) {
+                // a server from before 2.1.3 (no /v1/logos): not asked again this session; its name meanwhile
+                if (e && (e.status === 404 || e.status === 405)) gNoServer = true;
+                if (gSaid++ < 3) TV.log("guide logos: " + (e && e.message));
+                batch.forEach(function (c) { settle(c, "", false); });
+            });
+        }).then(function () {
+            gBusy = false;
+            if (gQueue.length && !gTimer) gTimer = setTimeout(askLogos, 250);
+        }, function () {
+            gBusy = false;
+            batch.forEach(function (c) { if (gWait[c.id]) settle(c, "", false); });     // never a card left waiting
+        });
+    }
+
     /* ---------- Xtream short guide, for the channels on screen ---------- */
     /* Some providers' guides keep the backslashes of their JSON ("\"Terminator\""): taken off */
     function unq(s) { return s && s.indexOf("\\") >= 0 ? s.replace(/\\(["'\\\/])/g, "$1") : s; }
@@ -725,6 +853,6 @@
         });
     }
 
-    TV.epg = { plotOf: plotOf, searchProgrammes: searchProgrammes, searchReplay: searchReplay, busy: function () { return extraBusy || !!loading; }, prune: prune, now: now, at: at, range: range, artOf: artOf, list: list, has: has, wantPast: wantPast, lighten: lighten, reExtra: reExtra, progress: progress, loadAll: loadAll, ensure: ensure, clear: clear, onUpdate: onUpdate, b64: b64, scan: scan, scanSlices: scanSlices, ahead: ahead,
+    TV.epg = { guideLogo: guideLogo, plotOf: plotOf, searchProgrammes: searchProgrammes, searchReplay: searchReplay, busy: function () { return extraBusy || !!loading; }, prune: prune, now: now, at: at, range: range, artOf: artOf, list: list, has: has, wantPast: wantPast, lighten: lighten, reExtra: reExtra, progress: progress, loadAll: loadAll, ensure: ensure, clear: clear, onUpdate: onUpdate, b64: b64, scan: scan, scanSlices: scanSlices, ahead: ahead,
                chosen: chosen, setChannelGuide: setChannelGuide, guideSearch: guideSearch, hasGuideList: function () { return Object.keys(guideNames).length > 0; } };
 })(window);

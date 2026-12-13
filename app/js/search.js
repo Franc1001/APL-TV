@@ -10,7 +10,7 @@
     "use strict";
 
     var TV = global.TV, el = TV.el, esc = TV.esc, T = TV.t, D = TV.data;
-    var root, field, realField = null, results, resIn, strips = [], zone = "field", query = "", visible = false, first = "";
+    var root, field, realField = null, results, resIn, strips = [], zone = "field", query = "", visible = false, first = "", compact = false;
 
     function build() {
         root = TV.$("v-search");
@@ -29,6 +29,16 @@
         results = el("div", "search__results" + (TV.NATIVE ? " nat-y" : ""));   // (2.1) a phone: the results scroll themselves
         resIn = el("div", "search__in");
         results.appendChild(resIn);
+        /* (2.1.3) a phone, as an iPhone's Search: scrolled down, the big title goes away and the field goes up under the
+           clock on a frosted band, the results using the whole screen under it (12/12: they were cut by a dark band of a
+           quarter of the screen, and ran under "Search" before it) */
+        if (TV.NATIVE) results.addEventListener("scroll", function () {
+            var y = results.scrollTop, on = compact ? y > 10 : y > 36;
+            if (on === compact) return;
+            compact = on;
+            root.classList.toggle("is-compact", on);
+            document.body.classList.toggle("search-compact", on && visible);
+        }, { passive: true });
         root.appendChild(field); root.appendChild(results);
         drawField();
     }
@@ -123,7 +133,7 @@
         art.appendChild(el("div", "card__now", esc(TV.dayName(new Date(it.p[0])) + " " + TV.hhmm(it.p[0]) + " · " + ch.name)));
         c.appendChild(art);
         c.appendChild(el("div", "card__cap", esc(it.p[2])));
-        c._art = function () { if (ch.logo) { var im = new Image(); im.onload = function () { logo.style.backgroundImage = TV.cssUrl(ch.logo); }; im.src = ch.logo; } };
+        c._art = function () { TV.cardLogo(logo, ch, " card__logo--txt"); };    // (2.1.3) the guides' logo when its own can't be shown
         return c;
     }
     /* With a Stremio account: the titles TMDB finds in your language that your playlists miss and your addons play
@@ -233,9 +243,13 @@
         // its titles' searchable forms made once you stay on Search, not when its tab is only passed over (crash reports:
         // "search ready: 300,000 titles" just before Samsung TVs closed, on the way to Settings)
         show: function () { if (!root) build(); visible = true; TV.bg("", "dark"); paint();
+            document.body.classList.add("in-search"); document.body.classList.toggle("search-compact", compact);
             // the suggestions once you stay on Search, not when its tab is only passed over
-            clearTimeout(sugSoon); if (!query) sugSoon = setTimeout(function () { if (visible && !query) { run(); paint(); } }, 400); clearTimeout(foldSoon); foldSoon = setTimeout(function () { if (visible && D.prefold) D.prefold(); }, 1500); },
-        hide: function () { visible = false; TV.$("bg").classList.remove("is-dark"); document.body.classList.remove("in-results"); },
+            clearTimeout(sugSoon); if (!query) sugSoon = setTimeout(function () { if (visible && !query) { run(); paint(); } }, 400); clearTimeout(foldSoon);
+            /* (2.1.3) Light Mode: once you type, not when Search opens (694,690 titles took 21 s on a TV of 1.4 GB that
+               then closed, crash report #123): the keyboard (tvKeyboard) and the search itself make them */
+            if (!TV.SMALL) foldSoon = setTimeout(function () { if (visible && D.prefold) D.prefold(); }, 1500); },
+        hide: function () { visible = false; TV.$("bg").classList.remove("is-dark"); document.body.classList.remove("in-results"); document.body.classList.remove("in-search"); document.body.classList.remove("search-compact"); },
         enter: function () { zone = "field"; paint(); },
         blur: function () { paint(); },
         pointAt: function (el) { return TV.pointStrips(strips, el, function (i) { if (zone !== i) { zone = i; paint(); } }); },   // (2.1) js/ui.js

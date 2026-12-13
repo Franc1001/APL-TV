@@ -247,6 +247,9 @@
         clearTimeout(previewTimer);
         // (2.0) a video in the corner (picture in picture) goes on while you look through the channels: no preview meanwhile
         if (!ch || !visible || !TV.pref("autoPreview") || (playing && playing.id === ch.id) || (TV.osd.pip && TV.osd.pip.on())) return;
+        /* (2.1.3) a phone: nothing plays by itself. A category tapped put the focus on its first channel, and 0.8 s later
+           that channel played at the top, its sound too, the page changing under the finger (12/12); a tap plays one */
+        if (TV.PHONE) return;
         previewTimer = setTimeout(function () { if (visible) playChannel(ch, rectNow()); }, 800);
     }
     function markPlaying() {
@@ -328,7 +331,18 @@
         more = more || {};
         if (!more.backup) backup = { tried: {} };          // (a channel chosen by you: every copy of it may take over again)
         backup.tried[ch.id] = 1;
-        var addr = String(url || D.streamUrl(ch)), seen = false;
+        var addr = String(url || D.streamUrl(ch)), seen = false, srvTried = more.srvTried || {};
+        /* (2.1.3) a playlist with backup servers: the same channel from the next one, before another copy of it */
+        function fromBackup() {
+            var again = playing === ch && D.urlAgain && D.urlAgain(ch, addr, srvTried);
+            if (!again) return false;
+            TV.toast(T("{name}: its server doesn't answer, a backup server is tried", { name: (D.sourceOf(ch) || {}).name || ch.name }), true);
+            setTimeout(function () {
+                if (playing !== ch) return;
+                playChannel(ch, rectAgain(rect), again, { onError: more.onError, onTime: more.onTime, backup: true, srv: true, srvTried: srvTried });
+            }, 0);
+            return true;
+        }
         /* An Xtream channel in HLS that never started (a provider without HLS): the same channel in MPEG-TS after two
            tries, not the player's five (20 s). When it plays, the account's channels go back to MPEG-TS, unless you
            chose HLS yourself in Settings. */
@@ -357,19 +371,23 @@
             onTime: function (ms) { seen = true; if (!wait.classList.contains("is-hidden")) wait.classList.add("is-hidden"); if (TV.osd.playing()) TV.osd.buffering(false); if (more.onTime) more.onTime(ms); },
             onReconnect: function (n) {
                 if (n >= 2 && tryTs(true)) return;
-                if (n >= 2 && (!url || more.ts) && playing === ch && takeOver(ch, rect, more)) return;           // (2.0) n°144
+                if (n >= 2 && fromBackup()) return;
+                if (n >= 2 && (!url || more.ts || more.srv) && playing === ch && takeOver(ch, rect, more)) return;           // (2.0) n°144
                 if (TV.osd.playing()) TV.osd.buffering(true); else wait.classList.remove("is-hidden");
             },
             onError: function (e) {
                 TV.log("channel " + ch.name + " failed: " + e);
                 if (more.onError && more.onError(e) === true) return;
                 if (tryTs()) return;
-                if ((!url || more.ts) && playing === ch && takeOver(ch, rect, more)) return;      // (2.0) n°144
+                if (!/^HTTP 401/.test(String(e)) && fromBackup()) return;
+                if ((!url || more.ts || more.srv) && playing === ch && takeOver(ch, rect, more)) return;      // (2.0) n°144
                 wait.classList.add("is-hidden");
                 // (2.1.2) no more "your provider still counts the video you just left" for a channel (js/player.js LEFT_DELAYS)
-                var msg = /^HTTP 401/.test(String(e)) ? T("Your provider refuses this channel: your subscription may have ended.") : T("This channel is not available right now.");
-                if (TV.osd.playing()) TV.osd.error(msg, String(e));          // (in the corner too: it says it and closes)
-                else TV.toast(msg, true);
+                // (2.1.3, #97) a computer without the decoder for this channel's format: said so (js/player.js codecInfo)
+                var ck = TV.player.codecInfo && TV.player.codecInfo(e), hint = ck ? TV.osd.codecHint(ck) : undefined;
+                var msg = ck ? T("This channel can't play on a computer.") : /^HTTP 401/.test(String(e)) ? T("Your provider refuses this channel: your subscription may have ended.") : T("This channel is not available right now.");
+                if (TV.osd.playing()) TV.osd.error(msg, String(e), hint);          // (in the corner too: it says it and closes)
+                else TV.toast(hint ? msg + " " + hint : msg, true);
             }
         });
         var mine = TV.player.current();

@@ -1938,5 +1938,35 @@ window.TV_LANG_ES = {
     "Refresh Channels Only": "Actualizar solo los canales",
     "Faster: the channels and their categories again, the movies and series stay as they are.": "Más rápido: los canales y sus categorías de nuevo; las películas y series se quedan como están.",
     /* 2.1 #92 */
-    "{lang}: first on every match": "{lang}: primero en cada partido"
+    "{lang}: first on every match": "{lang}: primero en cada partido",
+    /* 2.1.3 #97 */
+    "This channel can't play on a computer.": "Este canal no se puede reproducir en un ordenador.",
+    "This video can't play on a computer.": "Este vídeo no se puede reproducir en un ordenador.",
+    "Its picture is in {picture} and its sound in {sound}, formats this computer can't play. It plays on a TV.": "Su imagen está en {picture} y su sonido en {sound}, formatos que este ordenador no puede reproducir. Se ve en una TV.",
+    "Its sound is in {sound}, a format this computer can't play. It plays on a TV.": "Su sonido está en {sound}, un formato que este ordenador no puede reproducir. Se ve en una TV.",
+    "Its picture is in {picture}, a format this computer can't decode. It plays on a TV.": "Su imagen está en {picture}, un formato que este ordenador no puede decodificar. Se ve en una TV.",
+    "Its format can't be played on this computer. It plays on a TV.": "Su formato no se puede reproducir en este ordenador. Se ve en una TV.",
+    "Tap your rating again to take it off.": "Toca tu valoración otra vez para quitarla.",
+    "New Profile": "Nuevo perfil",
+    "A profile of its own: its Continue Watching, My List, likes and favorites.": "Un perfil propio: su Seguir viendo, Mi lista, valoraciones y favoritos.",
+    "Profile Name": "Nombre del perfil",
+    "Create Profile": "Crear perfil",
+    /* 2.1.3 small TVs */
+    "For a TV or a stick with little memory, or one that lags: Home with 2 catalogs, smaller covers, the playlist refreshed only when nothing plays, the TV guide and the animations off. Automatic: on for a TV with 2.5 GB of memory or less (a phone or a tablet: 1.5 GB), or a TV found slow; off otherwise.": "Para una TV o un stick con poca memoria, o que va lento: el inicio con 2 catálogos, carátulas más ligeras, la lista actualizada solo cuando no se reproduce nada, la guía de TV y las animaciones desactivadas. Automático: activado en una TV con 2,5 GB de memoria o menos (un teléfono o una tableta: 1,5 GB), o en una TV que resulta lenta; desactivado en los demás casos.",
+    "When a title has versions in several formats, the one you choose comes first. This screen decodes: {list}.": "Cuando un título tiene versiones en varios formatos, la que elijas va primero. Esta pantalla reproduce: {list}.",
+    "Favorites and Recent": "Favoritos y recientes",
+    /* 2.1.3 profiles */
+    "For this profile.": "Para este perfil.",
+    "{name}: its server doesn't answer, a backup server is tried": "{name}: su servidor no responde, se prueba un servidor de respaldo",
+    "Backup Servers": "Servidores de respaldo",
+    "Other addresses your provider gives for the same account. When the server doesn't answer, APL TV tries them one after the other.": "Otras direcciones que tu proveedor da para la misma cuenta. Cuando el servidor no responde, APL TV las prueba una tras otra.",
+    "Backup Server {n}": "Servidor de respaldo {n}",
+    "Main Server": "Servidor principal",
+    "In use": "En uso",
+    "Use It Now": "Usarlo ahora",
+    "{name} now uses {server}": "{name} usa ahora {server}",
+    "Add a Backup Server": "Añadir un servidor de respaldo",
+    "Its address, like http://example.com:8080. The same username and password are used.": "Su dirección, como http://example.com:8080. Se usan el mismo usuario y la misma contraseña.",
+    "The playlist's other address (M3U).": "La otra dirección de la lista (M3U).",
+    "This address is already there": "Esta dirección ya está"
 };

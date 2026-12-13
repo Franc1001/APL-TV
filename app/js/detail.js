@@ -73,11 +73,15 @@
         // its Stremio versions asked again at each opening (from the cache, at once): Stream Filters changed since are applied
         it._sUrl = "";
         isOpen = true;
+        metaTried = false; certTried = false; holdUntil = Date.now() + 600;
+        inner.classList.add("is-waiting");
+        setTimeout(function () { if (my === token) revealIfReady(); }, 620);
         root.classList.add("is-open");
         bgEl.style.backgroundImage = ""; bgUrl = ""; root.style.removeProperty("--dbg");
         setBg(it.backdrop || "");
         var oldC = bgEl.querySelector("canvas"); if (oldC) bgEl.removeChild(oldC);
         if (!it.backdrop && it.poster) posterBg(it.poster, my);
+        inner.scrollTop = 0;
         draw();
         TV.pushNav(screen);
         var t0 = Date.now();
@@ -85,6 +89,12 @@
         stremioFor(it, null, my);
         // TMDB at once: usually already known from the covers, so the page is complete in its first frame
         TV.meta.lookup(it, (it._ref && it._ref.id) || it.tmdb).then(function (m) {
+            if (my === token) { metaTried = true; if (!m || !m.tmdbId) { certTried = true; revealIfReady(); } }
+            if (my === token && m && m.logo && !logoSeen[m.logo]) {
+                var lim = new Image();
+                lim.onload = lim.onerror = function () { logoSeen[m.logo] = lim.naturalWidth > 0 ? 1 : -1; if (my === token) { drawSoon(); revealIfReady(); } };
+                lim.src = m.logo;
+            }
             if (my === token && !m && !meta) stremioByName(it, my);
             if (my !== token || !m || meta) return;
             meta = m;
@@ -163,8 +173,12 @@
         return c;
     }
     function loadExtras(my) {
-        if (!meta || !meta.tmdbId) return;
-        TV.meta.certs(item.kind === "series" ? "tv" : "movie", meta.tmdbId).then(function (c) { if (my === token && c) { certInfo = c; drawSoon(); } });
+        if (!meta || !meta.tmdbId) { certTried = true; revealIfReady(); return; }
+        TV.meta.certs(item.kind === "series" ? "tv" : "movie", meta.tmdbId).then(function (c) {
+            if (my !== token) return;
+            certTried = true;
+            if (c) { certInfo = c; drawSoon(); } else revealIfReady();
+        }, function () { if (my === token) { certTried = true; revealIfReady(); } });
         var kind = item.kind === "series" ? "tv" : "movie", part = item.kind === "series" ? "series" : "movies", mine = D.versionKey(item);
         function oneEach(found) {
             var seen = {}, out = [];
@@ -234,13 +248,18 @@
         if (epStrip) keep.eps = epStrip.index;
         if (castStrip) keep.cast = castStrip.index;
         extras.forEach(function (x) { keep[x.id] = x.strip.index; });
+        // (2.1.3) a phone: where the page was scrolled (each new detail drew it again, and it went back to its top)
+        var keepY = TV.NATIVE ? inner.scrollTop : 0;
         inner.innerHTML = "";
 
         // ---- the first screen: everything one under the other, anchored at the bottom ----
         mainEl = el("div", "detail__main");
         var title = el("div", "detail__title", esc(m.title || it.title || it.name));
-        mainEl.appendChild(title);
-        if (m.logo) { var im = el("img", "detail__logo"); im.onload = function () { if (title.parentNode) title.parentNode.replaceChild(im, title); }; im.src = m.logo; }
+        if (m.logo && logoSeen[m.logo] === 1) { var lg0 = el("img", "detail__logo"); lg0.src = m.logo; lg0.alt = m.title || it.title || it.name || ""; mainEl.appendChild(lg0); }
+        else {
+            mainEl.appendChild(title);
+            if (m.logo && logoSeen[m.logo] !== -1) { var im = el("img", "detail__logo"); im.onload = function () { logoSeen[m.logo] = 1; if (title.parentNode) title.parentNode.replaceChild(im, title); }; im.src = m.logo; }
+        }
         var bits = [];
         var age = TV.meta.certBadge(certInfo);
         if (age) bits.push(age);
@@ -288,7 +307,12 @@
         }
         var plVers = playlistVersions(it), stVers = it.kind === "movie" ? it._streams || [] : [], stOthers = it.kind === "movie" ? it._others || [] : [];
         // (2.0, n°25) or only one, with versions your stream filters left out (Versions shows them)
-        if (plVers.length + stVers.length + stOthers.length > 1 || (it.kind === "movie" && it._sUrl && (it._hidden || []).length)) {
+        /* (2.1.3, asked on Reddit) a series: Versions too, for the episode Play starts (your addons' streams for it, and the
+           series' other copies in your playlists); it was only in each episode's menu, held down */
+        var vEp = it.kind === "series" ? (start ? start.ep : firstEp()) : null, vUrl = vEp && TV.stremio && TV.stremio.account() ? epStremioUrl(vEp) : "";
+        if (it.kind === "series" && (plVers.length > 1 || vUrl)) {
+            add("", TV.icon("quality", 28) + esc(plVers.length > 1 && !vUrl ? T("Versions ({n})", { n: plVers.length }) : T("Versions")), function () { seriesVersions(it, plVers, vEp, vUrl); });
+        } else if (plVers.length + stVers.length + stOthers.length > 1 || (it.kind === "movie" && it._sUrl && (it._hidden || []).length)) {
             add("", TV.icon("quality", 28) + esc(T("Versions ({n})", { n: plVers.length + stVers.length + stOthers.length })), function () { versionsMenu(it, plVers, stVers, stOthers); });
         }
         // its trailer, from TMDB, played inside the app (#39)
@@ -374,7 +398,9 @@
         extras.forEach(function (x) { zones.push(x.id); });
         if (castStrip) zones.push("cast");
         zone = zones.indexOf(keepZone) >= 0 ? keepZone : "btns";
+        if (keepY) inner.scrollTop = keepY;
         paint();
+        revealIfReady();
     }
     function makeEp(ep) {
         var c = el("div", "ep"), art = el("div", "ep__art"), key = item.id + "|" + ep.id;
@@ -386,8 +412,23 @@
         c.appendChild(el("div", "ep__t", esc(ep._name || ep.title || T("Episode {n}", { n: ep.episode }))));
         c.appendChild(el("div", "ep__d", esc(ep._plot || ep.plot || "")));
         c._art = function () {
-            var url = TV.sized(ep._still || ep.image || (meta && meta.backdrop) || item.backdrop || item.poster, "w500");     // the poster rather than black (#49)
-            if (url) { var im = new Image(); im.onload = function () { TV.later(function () { art.style.backgroundImage = TV.cssUrl(url); }); }; im.src = url; }
+            /* The provider's picture of the episode, then TMDB's, then the series' backdrop or poster rather than black (#49);
+               (2.1.3, #111) the next one when a picture does not load or is a provider's "no picture" (a broken link left
+               the episode empty, TMDB's picture of it known) */
+            var list = [ep.image, ep._still, meta && meta.backdrop, item.backdrop, item.poster], tried = {};
+            (function next(i) {
+                var url = "";
+                while (i < list.length && !url) { url = TV.sized(list[i++] || "", "w500"); if (tried[url]) url = ""; }
+                if (!url) return;
+                tried[url] = 1;
+                var im = new Image();
+                im.onerror = function () { next(i); };
+                im.onload = function () {
+                    if (im.naturalWidth < 60 || im.naturalHeight < 60) { next(i); return; }
+                    TV.later(function () { art.style.backgroundImage = TV.cssUrl(url); });
+                };
+                im.src = url;
+            })(0);
         };
         return c;
     }
@@ -476,6 +517,16 @@
         }
     }
     var drawFrame = 0;
+    /* (2.1.3) The page held hidden a moment at its opening, until TMDB's details and the logo are known (600 ms at most):
+       it was drawn a first time with the playlist's name, then again with the logo, the text and the people, and on a
+       phone it flashed and jumped up and down (12/12). logoSeen: the logos already loaded, drawn at once. */
+    var holdUntil = 0, metaTried = false, certTried = false, logoSeen = {};
+    function revealIfReady() {
+        if (!inner.classList.contains("is-waiting")) return;
+        var lg = meta && meta.logo;
+        // the age rating too: it came 100 to 300 ms after the rest, and the line under the title grew to two lines
+        if (Date.now() >= holdUntil || (metaTried && certTried && (!lg || logoSeen[lg]))) inner.classList.remove("is-waiting");
+    }
     function drawSoon() {
         if (drawFrame) return;
         drawFrame = requestAnimationFrame(function () { drawFrame = 0; if (isOpen) draw(); });
@@ -504,7 +555,7 @@
             (seasons[k] || []).forEach(function (ep) {
                 var x = s.eps[ep.episode];
                 if (!x) return;
-                ep._name = x.name; ep._plot = x.overview; if (x.still && !ep.image) ep._still = x.still; if (!ep.dur && x.runtime) ep.dur = x.runtime * 60;
+                ep._name = x.name; ep._plot = x.overview; if (x.still) ep._still = x.still; if (!ep.dur && x.runtime) ep.dur = x.runtime * 60;
                 changed = true;
             });
             if (changed && seasonKeys[seasonIndex] === k) drawSoon();
@@ -535,6 +586,14 @@
         inner.style.transform = "translateY(" + (-Math.max(0, y)) + "px)";
     }
 
+    // a season chosen: its episodes in the row under it
+    function pickSeason(n) {
+        if (n === seasonIndex && epStrip && epStrip.items === seasons[seasonKeys[n]]) { paint(); return; }
+        seasonIndex = n;
+        var eps = seasons[seasonKeys[seasonIndex]] || [];
+        epStrip.items = eps; epStrip.index = 0; epStrip.scroll = 0; epStrip.build(); epStrip.focus(0, true);
+        paint(); enrichSeason();
+    }
     function firstEp() { var k = seasonKeys[0]; return k ? seasons[k][0] : null; }
     function findEp(id) { for (var i = 0; i < seasonKeys.length; i++) { var l = seasons[seasonKeys[i]]; for (var j = 0; j < l.length; j++) if (l[j].id === id) return l[j]; } return null; }
     function nextEp(ep) { var all = allEps(), i = all.indexOf(ep); return i >= 0 ? all[i + 1] || null : null; }
@@ -568,7 +627,7 @@
             var shown = false, latest = null, timer;
             function open(r, pending) {
                 if (!r || (pending && !r.playable.length && !(r.others || []).length)) return;
-                epVersions(ep, sUrl, r.playable, r.others || [], shown, pending, askVersions);
+                epVersions(ep, sUrl, r.playable, r.others || [], shown, pending, askVersions, playlistVersions(item));
                 shown = true;
             }
             TV.toast(T("Asking your addons…"));
@@ -579,7 +638,23 @@
         TV.menu(T("S{s} E{e}", { s: ep.season, e: ep.episode }) + " · " + (ep._name || ep.title || ""), items);
     }
     var verMenu = null;          // the episode's Versions on screen: { url, close, keys } (filled as the addons answer)
-    function epVersions(ep, sUrl, st, others, refresh, pending, again) {
+    /* (2.1.3) a series' Versions button: the episode Play starts, its streams from your addons as they answer; without an
+       addon, the series' copies in your playlists (VF, VOSTFR, another provider…) */
+    function seriesVersions(it, pl, ep, sUrl) {
+        if (!sUrl || !ep) { versionsMenu(it, pl, [], []); return; }
+        var shown = false, latest = null, timer;
+        function show(r, pending) {
+            if (!r || (pending && !r.playable.length && !(r.others || []).length)) return;
+            epVersions(ep, sUrl, r.playable, r.others || [], shown, pending, again, pl);
+            shown = true;
+        }
+        function again() { seriesVersions(it, pl, ep, sUrl); }
+        TV.toast(T("Asking your addons…"));
+        timer = setTimeout(function () { if (!shown) show(latest || { playable: [], others: [] }, false); }, 3000);
+        TV.stremio.versions(sUrl, function (part) { latest = part; if (shown || part.playable.length) { clearTimeout(timer); show(part, true); } })
+            .then(function (r) { clearTimeout(timer); show(r, false); }, function (e) { clearTimeout(timer); if (pl.length > 1) versionsMenu(it, pl, [], []); else TV.toast(e.message); });
+    }
+    function epVersions(ep, sUrl, st, others, refresh, pending, again, pl) {
         others = others || [];
         var keep = null;
         if (refresh) {
@@ -591,7 +666,27 @@
             verMenu.close();
         }
         var it = item, fromPl = !ep.fromStremio && !isStremio(ep), pref = !fromPl || seriesPrefers(it), items = [];
-        if (fromPl) {
+        if (fromPl && pl && pl.length > 1) {
+            // (2.1.3) the series' copies in your playlists: the one open, the others open the page on theirs
+            var groups = {}, order = [];
+            pl.forEach(function (v) { var n = srcName(v); if (!groups[n]) { groups[n] = []; order.push(n); } groups[n].push(v); });
+            order.forEach(function (n) {
+                items.push({ header: n });
+                groups[n].forEach(function (v) {
+                    var c = D.catOf(v), vc = TV.codecOf(v.name + " " + (c.name || "")), q = (String(v.name).match(/\b(4K|UHD|FHD|HD|MULTI|VOSTFR|VF|VO)\b/gi) || []).concat(vc ? [vc] : []).join(" ");
+                    var lbl = [c.tag, q, c.name].filter(Boolean).join(" · ") || v.name;
+                    items.push({ label: lbl, _key: "pl:" + v.id, check: v === it && !pref, focus: v === it && !pref, run: function () {
+                        setSeriesPrefers(it, false); TV.stremio.forget(sUrl);
+                        if (v === it) { TV.toast(T("Version changed: {name}", { name: lbl })); draw(); return; }
+                        var vs = it.versions; v.versions = vs;
+                        D.preferVersion(v);
+                        token++;
+                        open(v, { back: true, onClose: onCloseCb });
+                        TV.toast(T("Version changed: {name}", { name: lbl }));
+                    } });
+                });
+            });
+        } else if (fromPl) {
             items.push({ header: srcName(it) });
             items.push({ label: T("S{s} E{e}", { s: ep.season, e: ep.episode }) + (ep._name || ep.title ? " · " + (ep._name || ep.title) : ""), check: !pref, focus: !pref, run: function () {
                 setSeriesPrefers(it, false); TV.stremio.forget(sUrl);
@@ -688,7 +783,7 @@
         order.forEach(function (n) {
             if (st.length || order.length > 1) items.push({ header: n });
             groups[n].forEach(function (v) {
-                var c = D.catOf(v), q = (String(v.name).match(/\b(4K|UHD|FHD|HD|MULTI|VOSTFR|VF|VO)\b/gi) || []).concat(TV.formatsOf(v.name + " " + (c.name || ""))).join(" ");
+                var c = D.catOf(v), vc = TV.codecOf(v.name + " " + (c.name || "")), q = (String(v.name).match(/\b(4K|UHD|FHD|HD|MULTI|VOSTFR|VF|VO)\b/gi) || []).concat(TV.formatsOf(v.name + " " + (c.name || "")), vc ? [vc] : []).join(" ");
                 items.push({ label: [c.tag, q, c.name].filter(Boolean).join(" · ") || v.name, check: v === item && !pref, focus: v === item && !pref, run: function () {
                     if (url) TV.stremio.forget(url);
                     if (v === item) { if (pref) { TV.toast(T("Version changed: {name}", { name: n })); draw(); } return; }
@@ -814,6 +909,12 @@
         backPress: function () { close(); },
         // (2.1) a phone: a tap on an episode, an extra or a face takes the focus straight there (js/ui.js pointStrips)
         pointAt: function (el) {
+            /* (2.1.3, iPhone) a button or a season: the focus straight to it. The arrows' walk toward it went through the
+               buttons in between (they flashed), and on a phone held upright, where the buttons are on two lines, Right
+               from Play went down to Trailer, Up came back to Play, and Versions never opened */
+            var b = btnNav ? btnNav.tiles.indexOf(btnNav.tiles.filter(function (t) { return t.contains(el); })[0]) : -1;
+            if (b >= 0) { var was = zone; zone = "btns"; if (btnNav.index !== b) btnNav.focus(b); if (was !== "btns") paint(); return true; }
+            for (var si = 0; si < seasonEls.length; si++) if (seasonEls[si].contains(el)) { zone = "seasons"; pickSeason(si); return true; }
             var list = [], ids = [];
             if (epStrip) { list.push(epStrip); ids.push("eps"); }
             extras.forEach(function (x) { list.push(x.strip); ids.push(x.id); });
@@ -833,10 +934,7 @@
                 if (code === K.LEFT || code === K.RIGHT) {
                     var n = seasonIndex + (code === K.LEFT ? -1 : 1);
                     if (n < 0 || n >= seasonKeys.length) { TV.sound.edge(); return; }
-                    seasonIndex = n; TV.sound.tick();
-                    var eps = seasons[seasonKeys[seasonIndex]] || [];
-                    epStrip.items = eps; epStrip.index = 0; epStrip.scroll = 0; epStrip.build(); epStrip.focus(0, true);
-                    paint(); enrichSeason();
+                    TV.sound.tick(); pickSeason(n);
                 }
                 return;
             }

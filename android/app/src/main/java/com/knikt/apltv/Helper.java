@@ -244,14 +244,9 @@ final class Helper {
     private void relay(OutputStream out, Req r, Got g, String type) throws IOException {
         byte[] buf = new byte[65536];
         int n = readSome(g.in, buf);
-        StringBuilder hd = new StringBuilder("HTTP/1.1 ").append(g.status).append(" ").append(g.status == 200 ? "OK" : "Status").append("\r\n");
-        String o = allowOrigin(r);
-        if (o != null) hd.append("Access-Control-Allow-Origin: ").append(o).append("\r\nVary: Origin\r\n");
-        hd.append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\n");
-        hd.append("Content-Type: ").append(type).append("\r\nCache-Control: no-store\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n");
         OutputStream bo = new BufferedOutputStream(out, 65536 + 16);
         r.sent = true;
-        bo.write(hd.toString().getBytes(StandardCharsets.UTF_8));
+        bo.write(chunkedHead(r, g.status, type));
         while (n > 0) {
             bo.write((Integer.toHexString(n) + "\r\n").getBytes(StandardCharsets.US_ASCII));
             bo.write(buf, 0, n);
@@ -260,6 +255,21 @@ final class Helper {
         }
         bo.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
         bo.flush();
+    }
+    private byte[] chunkedHead(Req r, int status, String type) {
+        StringBuilder hd = new StringBuilder("HTTP/1.1 ").append(status).append(" ").append(status == 200 ? "OK" : "Status").append("\r\n");
+        String o = allowOrigin(r);
+        if (o != null) hd.append("Access-Control-Allow-Origin: ").append(o).append("\r\nVary: Origin\r\n");
+        hd.append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\n");
+        hd.append("Content-Type: ").append(type).append("\r\nCache-Control: no-store\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n");
+        return hd.toString().getBytes(StandardCharsets.UTF_8);
+    }
+    private static void chunk(OutputStream bo, String s) throws IOException {
+        byte[] b = s.getBytes(StandardCharsets.UTF_8);
+        if (b.length == 0) return;
+        bo.write((Integer.toHexString(b.length) + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        bo.write(b);
+        bo.write(CRLF);
     }
     private static final byte[] CRLF = { '\r', '\n' };
     /* Fills buf as far as the stream allows (a gzip stream gives a few bytes at a time); 0 at the end */
@@ -539,6 +549,42 @@ final class Helper {
             try (Got g = get(u, t)) {
                 relay(out, r, g, g.type.toLowerCase(Locale.US).contains("json") ? "application/json; charset=utf-8" : "text/plain; charset=utf-8");
             } catch (Exception e) { if (!r.sent) { log("fetch failed " + redact(u) + ": " + e.getMessage()); json(out, r, 502, err(e.getMessage())); } else throw e; }
+            return;
+        }
+        /* (2.1.3) A provider's list (Xtream) read here one item at a time, only the fields the app keeps, as rows (XList; the
+           Samsung and LG helper's /xlist): the page no longer reads and holds the provider's whole JSON (js/helper.js xlist,
+           js/data.js xBig). Body: { url, kind, ua }. The rows go out as they come; the answer begins with the first 256 KB of
+           them, so a list that fails early still gets an error the page reads (it then asks itself), and a cut after that
+           ends the answer without its last chunk: a failed request, never a short list. */
+        if (p.equals("/xlist") && post) {
+            JSONObject b = parse(r.body);
+            final String kind = b == null ? "" : b.optString("kind");
+            if (b == null || !b.optString("url").matches("(?i)^https?://.*") || !XList.FIELDS.containsKey(kind)) { json(out, r, 400, err("bad request")); return; }
+            String u = b.getString("url"), ua = b.optString("ua");
+            java.util.Map<String, String> hd = null;
+            if (!ua.isEmpty() && ua.length() < 200) { hd = new java.util.HashMap<>(); hd.put("User-Agent", ua); }      // the one this provider wants
+            long t0 = System.currentTimeMillis();
+            try (Got g = get(u, 240000, 0, false, hd)) {
+                if (g.status != 200) { log("list " + kind + ": HTTP " + g.status); json(out, r, g.status >= 400 ? g.status : 502, err("HTTP " + g.status)); return; }
+                final OutputStream bo = new BufferedOutputStream(out, 65536 + 16);
+                final String head = "{\"v\":1,\"kind\":" + XList.quote(kind) + ",\"fields\":" + new JSONArray(Arrays.asList(XList.keys(kind))) + ",\"rows\":[";
+                int n = XList.read(new InputStreamReader(g.in, StandardCharsets.UTF_8), kind, part -> {
+                    if (!r.sent) { r.sent = true; bo.write(chunkedHead(r, 200, "application/json; charset=utf-8")); chunk(bo, head); }
+                    else chunk(bo, ",");
+                    chunk(bo, part);
+                });
+                if (!r.sent) { r.sent = true; bo.write(chunkedHead(r, 200, "application/json; charset=utf-8")); chunk(bo, head); }
+                chunk(bo, "]}");
+                bo.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                bo.flush();
+                log("list " + kind + ": " + n + " in " + (System.currentTimeMillis() - t0) + " ms");
+            } catch (XList.NotAList e) {
+                log("list " + kind + ": not a list");
+                if (!r.sent) json(out, r, 422, err("not a list"));
+            } catch (Exception e) {
+                if (!r.sent) { log("list " + kind + " failed " + redact(u) + ": " + e.getMessage()); json(out, r, 502, err(e.getMessage())); }
+                else { log("list " + kind + " cut: " + e.getMessage()); throw e; }
+            }
             return;
         }
         if (p.equals("/epg") && post) {

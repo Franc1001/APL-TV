@@ -1,8 +1,8 @@
 {
- "version": "2.1.2",
+ "version": "2.1.3",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Phones gone over again: real text fields, one tap, Zoom to Fill; Top 100 and genres find your series again; Stalker logos page by page",
+ "notes": "Backup servers, profiles with their own language and Sports, kids profiles by age, HEVC and AV1, Tizen 4 package, iPhone gone over again",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

@@ -130,6 +130,10 @@
         stillFor = stillOk() ? stillFor + 1 : 0;
         if (stillFor >= 3) stillGo();
     }
+    /* (2.1.3) The pages under a full-screen video are not seen (css/tv.css: .is-fullscreen .top, .views and .detail at
+       opacity 0): the top bar's clock, written when the minute changes (js/ui.js), brought the page back every minute
+       ("shown again after 58 s (change: #clock.status__clock childList)", crash reports #117 and #123) */
+    function under(t) { return document.body.classList.contains("is-fullscreen") && !!t.closest("#top, #views, .detail"); }
     function stillGo() {
         stillFor = 0;
         if (!stillObs) stillObs = new MutationObserver(function (list) {
@@ -139,7 +143,7 @@
                 if (list[i].type === "attributes" && list[i].oldValue === t.getAttribute(list[i].attributeName)) continue;
                 if (t && t.nodeType !== 1) t = t.parentNode;
                 // the hidden bar's own time and clock change by themselves: anything else is shown, the page comes back
-                if (!t || !t.closest || !t.closest(".osd__bar, .osd__clock, .osd__shade")) {
+                if (!t || !t.closest || !t.closest(".osd__bar, .osd__clock, .osd__shade") && !under(t)) {
                     stillEnd("change: " + (t ? (t.id ? "#" + t.id : "") + "." + String(t.className || t.nodeName).split(" ").slice(0, 2).join(".") + " " + list[i].type + (list[i].attributeName ? " " + list[i].attributeName : "") : "?"));
                     return;
                 }
@@ -1298,6 +1302,15 @@
                     TV.player.play(a.url, popts);
                     return;
                 }
+                // (2.1.3) a playlist with backup servers: the same video from the next one
+                var again = vod === o && !/^HTTP 401|^held |DECOD|FORMAT_UNSUPPORTED|NOT_SUPPORTED|^CODECS/i.test(String(e)) && TV.data.urlAgain && TV.data.urlAgain(o.item, o.urlNow || o.url, o.srvTried = o.srvTried || {});
+                if (again) {
+                    o.urlNow = again;
+                    TV.toast(T("{name}: its server doesn't answer, a backup server is tried", { name: (TV.data.sourceOf(o.item) || {}).name || "" }), true);
+                    stateBox.classList.add("is-on"); errBox.classList.remove("is-on");
+                    TV.player.play(again, popts);
+                    return;
+                }
                 // a format the screen cannot decode (HEVC 10-bit on a small Android box, an old Samsung…)
                 var dec = /DECOD|FORMAT_UNSUPPORTED|NOT_SUPPORTED/i.test(String(e));
                 // refused right after a video of the same provider was left (#27: Next pressed before the end)
@@ -1305,6 +1318,8 @@
                 if (/^held /.test(String(e))) { error(T("This video cannot be played."), String(e), T("With an account for one screen, wait a few minutes, then try again.")); return; }
                 // (2.0) refused by the provider (an account that ended: js/player.js refusedFor)
                 if (/^HTTP 401/.test(String(e))) { error(T("Your provider refuses this video."), String(e), T("Your subscription may have ended: check it with your provider.")); return; }
+                var ck = TV.player.codecInfo && TV.player.codecInfo(e);
+                if (ck) { error(T("This video can't play on a computer."), String(e), codecHint(ck)); return; }
                 error(dec ? T("This screen cannot decode this video.") : T("This video cannot be played."), String(e),
                       dec ? T("Try another version of it, if there is one.") : T("Try again later, or try another version if there is one."));
             }
@@ -1793,6 +1808,13 @@
     });
 
     /* ---------- shared ---------- */
+    /* (2.1.3, #97) What a computer can't decode in a stream, by its name (js/player.js codecInfo) */
+    function codecHint(f) {
+        return f.picture && f.sound ? T("Its picture is in {picture} and its sound in {sound}, formats this computer can't play. It plays on a TV.", f)
+             : f.sound ? T("Its sound is in {sound}, a format this computer can't play. It plays on a TV.", f)
+             : f.picture ? T("Its picture is in {picture}, a format this computer can't decode. It plays on a TV.", f)
+             : T("Its format can't be played on this computer. It plays on a TV.");
+    }
     function error(title, detail, hint) {
         if (pip) { TV.toast(title, true); finish(); return; }
         errBox.innerHTML = "<h3>" + esc(title) + "</h3><p>" + esc(hint || T("Try another channel, or try again later.")) + (detail ? "<br><small style='opacity:.6'>" + esc(detail) + "</small>" : "") + "</p>";
@@ -2264,7 +2286,7 @@
     };
 
     TV.osd = {
-        live: live, vod: vodPlay, isOpen: function () { return open && !pip; }, tap: liveTap, leave: function () { if (open) finish(); }, screenNav: screen, buffering: buffering, error: error, number: number,
+        live: live, vod: vodPlay, isOpen: function () { return open && !pip; }, tap: liveTap, leave: function () { if (open) finish(); }, screenNav: screen, buffering: buffering, error: error, codecHint: codecHint, number: number,
         close: function () { if (open) finish(); }, current: function () { return ch; }, voice: voice,
         // (2.0) picture in picture: playing() is true in the corner too (isOpen() is the full screen player only)
         playing: function () { return open; }, pipYield: pipYield,
