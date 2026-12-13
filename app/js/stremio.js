@@ -690,6 +690,9 @@
         if (s.url && /^https?:\/\//i.test(s.url)) {
             var px = h.proxyHeaders && h.proxyHeaders.request;
             if (!px || !Object.keys(px).length) return s.url;
+            /* (2.1.4) the helper's /bt/proxy/ (service.js proxyStream, Helper.java proxy) needs no torrent engine: the
+               iPhone's App Store build, which has none, plays these links too (#84) */
+            if (!srv && TV.helper && TV.helper.base && (TV.TIZEN || TV.WEBOS || TV.ANDROID || TV.DESKTOP || TV.IOS)) srv = TV.helper.base() + "/bt";
             if (!srv) return "";
             // headers the screen cannot send itself: through the Stremio server, as Stremio does
             var m = s.url.match(/^(https?:\/\/[^\/]+)(\/[^?]*)?(\?.*)?$/), q = "d=" + encodeURIComponent(m[1]);

@@ -163,7 +163,7 @@ final class Helper {
     }
 
     private static final class Req {
-        String method, path, query = "", origin = null, lang = "", remote = "", range = null;
+        String method, path, query = "", origin = null, lang = "", remote = "", range = null, ua = null;
         Map<String, String> q = new HashMap<>();
         byte[] body = new byte[0];
         boolean sent = false;          // the answer has begun (relay): an error after that can only cut it
@@ -200,6 +200,7 @@ final class Helper {
                 else if (k.equals("origin")) r.origin = v;
                 else if (k.equals("accept-language")) r.lang = v;
                 else if (k.equals("range")) r.range = v;
+                else if (k.equals("user-agent")) r.ua = v;           // (2.1.4) passed on by proxy()
             }
             if (length > 0 && length <= 8000000) {          // the phone editor's playlist, sealed: a third bigger
                 byte[] b = new byte[length]; int got = 0;
@@ -322,6 +323,7 @@ final class Helper {
         // (2.0) APL TV's own torrent engine (Bt.java): for this device only, its cache in the app's cache folder
         if (p.startsWith("/bt/")) {
             if (!isLocal(r)) { json(out, r, 403, err("local only")); return; }
+            if (p.startsWith("/bt/proxy/")) { proxy(r, out); return; }           // (2.1.4) no torrent engine needed
             Bt.setup(ctx.getCacheDir(), this::log);
             List<String> trs = new ArrayList<>();
             for (String kv : r.query.split("&")) if (kv.startsWith("tr=")) { try { trs.add(URLDecoder.decode(kv.substring(3), "UTF-8")); } catch (Exception ignored) {} }
@@ -1022,6 +1024,77 @@ final class Helper {
         } catch (IOException e) {
             return "<!doctype html><meta charset=utf-8><p>APL TV</p>";
         }
+    }
+
+    /* (2.1.4) GET /bt/proxy/d=<site>&h=<name:value>…/<path>?<query>: a Stremio addon's link that needs headers the
+       player can't send itself (behaviorHints.proxyHeaders), made by js/stremio.js linkOf, as Stremio's own server does
+       and as service.js proxyStream on the TVs (#84): asked of the site with those headers and the player's byte range,
+       passed on as it comes. These links answered 404 before. */
+    private void proxy(Req r, OutputStream out) throws IOException {
+        Matcher m = Pattern.compile("^/bt/proxy/([^/]+)(/.*)?$").matcher(r.path);
+        String site = "";
+        Map<String, String> given = new HashMap<>();
+        if (m.find()) for (String kv : m.group(1).split("&")) {
+            int i = kv.indexOf('=');
+            String k = i < 0 ? kv : kv.substring(0, i), v;
+            try { v = URLDecoder.decode(i < 0 ? "" : kv.substring(i + 1), "UTF-8"); } catch (Exception e) { continue; }
+            if (k.equals("d")) site = v.replaceAll("/+$", "");
+            else if (k.equals("h")) { int c = v.indexOf(':'); if (c > 0) given.put(v.substring(0, c).trim(), v.substring(c + 1).trim()); }
+        }
+        if (!site.matches("(?i)^https?://[^/?#\\s]+$")) { json(out, r, 400, err("bad proxy link")); return; }
+        String target = site + (m.group(2) != null ? m.group(2) : "/") + (r.query.isEmpty() ? "" : "?" + r.query);
+        boolean head = "HEAD".equals(r.method), hasUa = false;
+        HttpURLConnection c = null;
+        int status = 0;
+        for (int hops = 0; ; hops++) {
+            c = (HttpURLConnection) new URL(target).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(30000);
+            c.setRequestMethod(head ? "HEAD" : "GET");
+            c.setRequestProperty("Accept-Encoding", "identity");      // the bytes as they are: the player's ranges count them
+            for (Map.Entry<String, String> h : given.entrySet()) {
+                if (h.getKey().matches("(?i)^(host|connection|content-length|transfer-encoding)$")) continue;
+                c.setRequestProperty(h.getKey(), h.getValue());
+                if (h.getKey().equalsIgnoreCase("user-agent")) hasUa = true;
+            }
+            if (!hasUa) c.setRequestProperty("User-Agent", r.ua != null ? r.ua : UA);
+            if (r.range != null) c.setRequestProperty("Range", r.range);
+            try { status = c.getResponseCode(); }
+            catch (IOException e) { c.disconnect(); log("stremio proxy: " + e.getMessage()); json(out, r, 502, err(String.valueOf(e.getMessage()))); return; }
+            String loc = c.getHeaderField("Location");
+            if (status >= 300 && status < 400 && loc != null && hops < 5) { target = new URL(new URL(target), loc).toString(); c.disconnect(); continue; }
+            break;
+        }
+        if (status >= 400) log("stremio proxy: HTTP " + status + " from " + redact(target).replaceAll("^(https?://[^/]+).*$", "$1"));
+        StringBuilder hd = new StringBuilder("HTTP/1.1 ").append(status).append(status == 200 ? " OK" : status == 206 ? " Partial Content" : " Status").append("\r\n");
+        String o = allowOrigin(r);
+        if (o != null) hd.append("Access-Control-Allow-Origin: ").append(o).append("\r\nVary: Origin\r\n");
+        String[][] keep = { { "Content-Type", "content-type" }, { "Content-Length", "content-length" }, { "Content-Range", "content-range" },
+                            { "Accept-Ranges", "accept-ranges" }, { "Last-Modified", "last-modified" }, { "ETag", "etag" } };
+        boolean ranges = false;
+        for (String[] k : keep) {
+            String v = c.getHeaderField(k[1]);
+            if (v == null) continue;
+            hd.append(k[0]).append(": ").append(v).append("\r\n");
+            if (k[1].equals("accept-ranges")) ranges = true;
+        }
+        if (!ranges && status == 206) hd.append("Accept-Ranges: bytes\r\n");
+        hd.append("Connection: close\r\n\r\n");
+        r.sent = true;
+        BufferedOutputStream bo = new BufferedOutputStream(out, 65536);
+        try {
+            bo.write(hd.toString().getBytes(StandardCharsets.UTF_8));
+            if (!head) {
+                InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+                if (in != null) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    try { while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); } finally { try { in.close(); } catch (IOException ignored) {} }
+                }
+            }
+            bo.flush();
+        } finally { c.disconnect(); }       // the player left (a seek, Back): the site is let go
     }
 
     /* ---------- outgoing requests (redirects, gzip, providers with a broken certificate) ---------- */

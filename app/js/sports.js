@@ -2124,8 +2124,11 @@
             // a finished match whose score the title gives otherwise: another match
             var tsc = /(^|[^0-9])(\d{1,2})\s*[-:]\s*(\d{1,2})([^0-9]|$)/.exec(v.title.replace(LONG_DASH, "-"));
             if (done && tsc && !scoreRe.test(v.title.replace(LONG_DASH, "-"))) return;
+            /* (2.1.4) a club's own channel last: an official broadcaster elsewhere (0.6) before it (0.3). Before, a club's
+               "highlights" counted as the competition's own and came before the broadcasters ("not the real official
+               summary", 13/12) */
             var tier = known(mine, ch) ? 3 : known(R.local, ch) ? 2 : R.own.indexOf(ch) >= 0 ? 1 :
-                       side && SUMMARY.test(f) ? 1 : known(R.every, ch) ? 0 : -1;
+                       known(R.every, ch) ? 0.6 : side && SUMMARY.test(f) ? 0.3 : -1;
             if (tier < 0) return;
             // within a tier YouTube's order; "résumé" in the title gains three places, a question or a quote loses some
             var score = tier * 100 - i + (SUMMARY.test(f) ? 3 : 0) - (/\?/.test(v.title) ? 2 : 0) - (/["«»“”]/.test(v.title) ? 5 : 0) + (done && tsc ? 8 : 0);
@@ -2134,6 +2137,7 @@
         });
         /* (2.1.3) the other good ones, best first: a video its channel keeps off other apps (YouTube's error 150, as
            the leagues' own) is followed by the next one in the app, before YouTube's app (12/12: Safari on an iPhone) */
+        good.forEach(function (x) { x.v.tier = x.tier; });
         if (best) best.alts = good.filter(function (x) { return x.v !== best.v; }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return x.v; }).slice(0, 4);
         return best;
     }
@@ -2181,13 +2185,18 @@
        back when the screen started it muted), ◀ ▶ 10 s, Back closes. A video its channel keeps for YouTube, or a
        helper too old to have the page: TizenTube or the TV's YouTube app, as before. */
     var yt = { open: false, el: null, v: null, st: -1, t: 0, d: 0, muted: false, ok: false, timer: null, barTimer: null, pre: null }, ytFailed = {};
+    /* (2.1.4) the channels that keep their videos off other apps (YouTube's error 101 or 150: Ligue 1's, LaLiga's,
+       CANAL+'s, beIN's, seen 13/12), for 30 days: their summary opens in YouTube's app straight away, the official one */
+    var noEmbed = TV.load("sportsNoEmbed", {}) || {};
+    function embedRefused(v) { var t = v && v.channel && noEmbed[S.fold(v.channel)]; return !!t && Date.now() - t < 30 * 86400000; }
+    function refusedBy(v) { if (!v || !v.channel) return; noEmbed[S.fold(v.channel)] = Date.now(); TV.save("sportsNoEmbed", noEmbed); }
     function mmss(s) { s = Math.max(0, Math.floor(s || 0)); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
     /* The player inside the app comes with APL TV 1.1's own install (Samsung: config.xml lets the frame in and the
        service has the page; LG: the service; Android: the page in the .apk). A screen still on an older install, with
        1.1 from the automatic updates: the YouTube app straight away, not 9 s of waiting first */
     function ytHere() { var U = global.TV_UPDATE; return !U || !U.installed || U.cmp(U.installed, "1.1.0") >= 0; }
     function openVideo(v) {
-        if (!(TV.helper && TV.helper.PORT && ytHere() && !ytFailed[v.id])) { openVideoApp(v); return; }
+        if (!(TV.helper && TV.helper.PORT && ytHere() && !ytFailed[v.id] && !embedRefused(v))) { openVideoApp(v); return; }
         if ((yt.pre && yt.pre.id === v.id) || !TV.helper.ready) { ytPlay(v); return; }
         /* The helper's page must answer first (#64: a TV where the helper never starts showed the browser's
            "connection refused" page in the frame until the 9 s timer gave up): the YouTube app straight away otherwise */
@@ -2212,11 +2221,11 @@
     function ytPrepareSoon(v) {
         clearTimeout(prepTimerYt);
         prepTimerYt = setTimeout(function () {
-            if (!v || yt.open || ytFailed[v.id] || !TV.helper || !TV.helper.PORT || !ytHere() || (TV.helper.down && TV.helper.down()) || (yt.pre && yt.pre.id === v.id)) return;
+            if (!v || yt.open || ytFailed[v.id] || embedRefused(v) || !TV.helper || !TV.helper.PORT || !ytHere() || (TV.helper.down && TV.helper.down()) || (yt.pre && yt.pre.id === v.id)) return;
             if (!sheet.open || sheet.zone !== "btns" || sheet.nav.index !== sheet.videoAt) return;
             ytShell(v, true);
             yt.el.className = "ytp is-pre";
-            yt.pre = { id: v.id, ready: false };
+            yt.pre = { id: v.id, ready: false, v: v };
             TV.log("sports: summary player made ready ahead: " + v.id);
         }, 700);
     }
@@ -2258,7 +2267,7 @@
         if (own && ev.source && ev.source !== own.contentWindow) return;
         if (!yt.open) {                                                     // made ready ahead: only its readiness
             if (yt.pre && m.ready) { yt.pre.ready = true; yt.d = m.d || 0; }
-            if (yt.pre && m.error !== undefined) { ytFailed[yt.pre.id] = 1; ytDrop(); }
+            if (yt.pre && m.error !== undefined) { ytFailed[yt.pre.id] = 1; if (m.error === 101 || m.error === 150) refusedBy(yt.pre.v); ytDrop(); }
             return;
         }
         if (m.note) { TV.log("sports: summary player: " + m.note); return; }
@@ -2293,8 +2302,13 @@
     function ytGiveUp(why) {
         var v = yt.v;
         ytFailed[v.id] = 1;
-        // (2.1.3) kept off other apps by its channel (101, 150): the next good video of the same match, still in the app
-        var rest = /error (101|150)/.test(why) ? (v.alts || []).filter(function (x) { return !ytFailed[x.id]; }) : [];
+        if (/error (101|150)/.test(why)) refusedBy(v);
+        /* (2.1.3) kept off other apps by its channel (101, 150): the next good video of the same match, still in the app.
+           (2.1.4) only one as official as it (the same tier: your country's broadcaster, the competition's own…); else
+           this one in the YouTube app (TizenTube on Samsung). Before, Ligue 1's, LaLiga's, CANAL+'s or beIN's summary
+           (all kept off other apps) gave way to a club's or another country's video ("other videos, not the official
+           ones", 13/12) */
+        var rest = /error (101|150)/.test(why) ? (v.alts || []).filter(function (x) { return !ytFailed[x.id] && (x.tier || 0) >= (v.tier || 0); }) : [];
         if (rest.length) {
             var next = rest[0];
             next.alts = rest.slice(1);

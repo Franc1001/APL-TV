@@ -11,7 +11,7 @@
     "use strict";
 
     var TV = global.TV, el = TV.el, esc = TV.esc, T = TV.t, D = TV.data;
-    TV.VERSION = "2.1.3";
+    TV.VERSION = "2.1.4";
     TV.DONATE = "https://ko-fi.com/knikt";     // the Ko-fi page for donations (Settings > About, README, .github/FUNDING.yml)
     var BASE = [
         { id: "home", sym: "home", label: T("Home") },
@@ -606,8 +606,18 @@
             var watched = D.recentlyWatched().slice(0, 12).map(function (it) { return { title: it.title || it.name, kind: it.kind, poster: TV.sized(it.poster || "", "w342"), data: { title: it.id } }; });
             var lc = D.channel(TV.pref("lastChannel")), ln = lc && TV.epg.now(lc), lcur = ln && ln.cur;
             var last = lc ? { name: lc.name, num: lc.num, logo: lc.logo || "", now: lcur ? lcur[2] : "", progress: lcur ? Math.round(TV.epg.progress(lcur) * 100) / 100 : 0, data: { channel: lc.id } } : null;
-            send({ v: 1, app: "APLTVMedia.TV", at: Date.now(), lang: TV.lang, continueWatching: cont, lastChannel: last, channels: chans, recentlyWatched: watched,
-                   favorites: !!D.favChannels().length });
+            var shelfNow = { v: 1, app: "APLTVMedia.TV", at: Date.now(), lang: TV.lang, continueWatching: cont, lastChannel: last, channels: chans, recentlyWatched: watched,
+                             favorites: !!D.favChannels().length };
+            send(shelfNow);
+            /* (2.1.4, heeeedi's PR #109) APL Launcher's Top Shelf: a picture of what is on now for the last channel (the one
+               the Favorite Channels row shows, js/ui.js card.channel), not just its small logo; a programme without one (the
+               news, sport…) keeps the logo. Sent again once found: the first answer stays at once (Android's shelfNow, when
+               APL TV leaves the screen) */
+            if (last && lcur && TV.epg.artOf) TV.epg.artOf(lc, lcur).then(function (art) {
+                if (!art) return;
+                last.image = art; shelfNow.at = Date.now();
+                send(shelfNow);
+            }, function () {});
         } catch (e) { TV.log("shelf: " + e.message); }
     }
     setInterval(function () { if (!document.hidden) pushShelf(); }, 5 * 60 * 1000);

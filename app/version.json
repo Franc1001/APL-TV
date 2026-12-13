@@ -1,8 +1,8 @@
 {
- "version": "2.1.3",
+ "version": "2.1.4",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Backup servers, profiles with their own language and Sports, kids profiles by age, HEVC and AV1, Tizen 4 package, iPhone gone over again",
+ "notes": "Official video summaries, trailers in 1080p, Stremio addons that need headers, the computer window as you left it",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"
