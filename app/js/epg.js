@@ -216,10 +216,15 @@
             var map = epgMap();
             Object.keys(map).forEach(function (k) { if (map[k].id && (map[k].src || src.id) === src.id) ids[map[k].id] = 1; });   // the guides chosen by hand
             var all = Object.keys(ids), big = bigGuide(all.length), now0 = Date.now();
-            var from = now0 - (big ? 2 : 4) * 3600 * 1000, to = now0 + (big ? 12 : 26) * 3600 * 1000, descUntil = now0 + (big ? 3 : 6) * 3600 * 1000;
+            /* (2.1.5) a device of 1.5 GB or less (TV.LOW_RAM): 7 hours (1 before, 6 after), plots for the next 2. A Fire TV
+               Stick of 0.9 GB with two playlists (360,000 movies and series, 9,000 channels) lost its page as the second
+               guide or the public ones came on top (crash reports #128 and #135); the later hours still come when the
+               guide is scrolled to them (wantLater) */
+            var tight = big && TV.LOW_RAM, before = tight ? 1 : big ? 2 : 4, after = tight ? 6 : big ? 12 : 26;
+            var from = now0 - before * 3600 * 1000, to = now0 + after * 3600 * 1000, descUntil = now0 + (tight ? 2 : big ? 3 : 6) * 3600 * 1000;
             win[src.id] = big ? { url: e.url, from: from, to: to } : null;
             laterTo = {};
-            TV.log("guide: asking the helper for " + all.length + " channels" + (big ? ", " + BATCH + " at a time, 14 hours" : ""));
+            TV.log("guide: asking the helper for " + all.length + " channels" + (big ? ", " + BATCH + " at a time, " + (before + after) + " hours" : ""));
             var parts = [], keep = {}, have = {}, guideAll = null, total = 0;
             for (var i = 0; i < all.length || i === 0; i += big ? BATCH : Math.max(all.length, 1)) parts.push(all.slice(i, i + (big ? BATCH : all.length)));
             function ask(list, first) {
@@ -504,11 +509,13 @@
         /* (2.0) APL TV's server has them made ready (tools/guides, every 6 hours): 30 countries. (2.0.3) A big account 12, a
            screen with little memory 6: each country's answer is one more list for the page to read and keep, and the
            crash reports of 09/12 were big accounts and small screens closing while the guides came. */
-        var viaCloud = TV.SMALL || TV.LOW_RAM ? 6 : TV.data.big && TV.data.big() ? 12 : 30;
+        // (2.1.5) 1.5 GB or less: 2 there too (crash report #128: a Fire TV Stick of 0.9 GB closed as 6 countries came in)
+        var viaCloud = TV.LOW_RAM ? 2 : TV.SMALL ? 6 : TV.data.big && TV.data.big() ? 12 : 30;
         var codes = Object.keys(by).filter(function (k) { return by[k].length >= 3; }).sort(function (a, b) { return by[b].length - by[a].length; }).slice(0, TV.cloud && TV.cloud.ok() ? viaCloud : heavy);
         if (!codes.length) return Promise.resolve();
         TV.log("extra guides: " + total + " channels without programmes, countries " + codes.join(" "));
-        var from = Date.now() - 4 * 3600 * 1000, to = Date.now() + 26 * 3600 * 1000, found = 0;
+        // (2.1.5) 1.5 GB or less: the hours the provider's guide keeps there (1 before, 6 after), not 30
+        var from = Date.now() - (TV.LOW_RAM ? 1 : 4) * 3600 * 1000, to = Date.now() + (TV.LOW_RAM ? 6 : 26) * 3600 * 1000, found = 0;
         /* (2.0) A country's public guide from APL TV's data server (tools/data/worker.js): the server has read
            iptv-epg.org's and epg.pw's files (the United States': 60 MB compressed) and gives back only the channels
            asked for, as the helper gave them. The S7 read 12 countries' files in 96 s for 1,421 channels. Not there
@@ -523,7 +530,12 @@
                 if (!j) return false;
                 if (g !== gen) return true;
                 var n = 0;
-                Object.keys(j.chans || {}).forEach(function (k) { var l = slim(j.chans[k]); (byName[k] || []).forEach(function (c) { extra[c.id] = l; n++; }); });
+                Object.keys(j.chans || {}).forEach(function (k) {
+                    var got = j.chans[k];
+                    // (2.1.5) 1.5 GB or less: only the hours kept here (the server sends its whole window)
+                    if (TV.LOW_RAM && Array.isArray(got)) got = got.filter(function (p) { return p[1] > from && p[0] < to; });
+                    var l = slim(got); (byName[k] || []).forEach(function (c) { extra[c.id] = l; n++; });
+                });
                 found += n;
                 TV.log("extra guide " + code.toUpperCase() + " (APL TV's server): " + n + " of " + still.length + " channels");
                 if (n) fire();

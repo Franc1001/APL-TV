@@ -1,8 +1,8 @@
 {
- "version": "2.1.4",
+ "version": "2.1.5",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Official video summaries, trailers in 1080p, Stremio addons that need headers, the computer window as you left it",
+ "notes": "A lighter TV guide on Fire TV Sticks and other devices of 1.5 GB or less",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

@@ -88,9 +88,13 @@
            remote, or the network gone just before, then nothing; a TV turns itself off after hours without the remote).
            Nothing to report, unless Android said what went wrong. */
         if (onScreen && !java && !page && !(exit && exit.reason && exit.reason !== "user request")) {
-            var lines = p.lines || [], lastLine = String(lines[lines.length - 1] || "");
-            var standby = p.saver || (p.idle > 30 * 60000 && !p.playing) || /network: off\s*$/.test(lastLine);
-            if (standby) { TV.log("last session ended " + (p.saver ? "under the screen saver" : /network: off/.test(lastLine) ? "with the network gone" : "after " + Math.round(p.idle / 60000) + " min without the remote") + ": the TV's standby, not reported"); return null; }
+            /* (2.1.5) the network gone and never back, even when the player's tries came after it (crash report #134: a
+               Samsung went to standby while a channel played; "network: off", then 3 min of reconnections, then nothing) */
+            var lines = p.lines || [], netLast = "";
+            for (var li = lines.length - 1; li >= 0 && !netLast; li--) if (/ network: \w/.test(String(lines[li]))) netLast = String(lines[li]);
+            var netGone = / network: off\s*$/.test(netLast);
+            var standby = p.saver || (p.idle > 30 * 60000 && !p.playing) || netGone;
+            if (standby) { TV.log("last session ended " + (p.saver ? "under the screen saver" : netGone ? "with the network gone" : "after " + Math.round(p.idle / 60000) + " min without the remote") + ": the TV's standby, not reported"); return null; }
         }
         if (!onScreen && !java) return null;
         var kind = "closed", why = "", reason = "";
