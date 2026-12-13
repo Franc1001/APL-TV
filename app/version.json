@@ -1,8 +1,8 @@
 {
- "version": "2.1.5",
+ "version": "2.2.0",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "A lighter TV guide on Fire TV Sticks and other devices of 1.5 GB or less",
+ "notes": "Search from every tab, your Stremio catalogs in Movies and Series, your playlist's own information first, pictures of what's on",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

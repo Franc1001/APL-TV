@@ -108,6 +108,19 @@
             progNext();
         });
     }
+    /* (2.2, #105) The backdrop of the very title a guide names by its TMDB id (movie/603, tv/1399): that one or nothing */
+    function backdropOf(kind, id) {
+        if (!on() || !/^\d+$/.test(String(id))) return Promise.resolve("");
+        if (!progMem) progMem = TV.load("progArt", {}) || {};
+        var key = "id:" + kind + "/" + id;
+        if (key in progMem) return Promise.resolve(progMem[key]);
+        return tmdb("/" + (kind === "tv" ? "tv" : "movie") + "/" + id, "language=" + TV.locale).then(function (j) {
+            var url = j && j.backdrop_path ? img(j.backdrop_path, "w780") : "";
+            progMem[key] = url;
+            clearTimeout(progNext.save); progNext.save = setTimeout(function () { TV.save("progArt", progMem); }, 3000);
+            return url;
+        }, function () { return ""; });
+    }
     /* A title's IMDb id alone (a small request: Stremio's addons want it, js/stremio.js keeps it) */
     function imdbIdOf(kind, id) {
         if (!on() || !id) return Promise.resolve("");
@@ -1033,5 +1046,5 @@
     function testKey(k) {
         return TV.fetchJSON(API + "/configuration?api_key=" + encodeURIComponent(String(k || "").trim()), { timeout: 12000, noProxy: true }).then(function (j) { return !!(j && j.images); }, function () { return false; });
     }
-    TV.meta = { goodOnes: goodOnes, sagaWord: sagaWord, airing: airing, extrasOf: extrasOf, trendingToday: trendingToday, segments: segments, setKey: setKey, testKey: testKey, keySource: function () { return global.TV_KEYS && global.TV_KEYS.tmdb ? "setup" : (TV.load("tmdbKey", "") ? "settings" : (viaServer ? "server" : "")); }, certs: certs, certBadge: certBadge, ageCountries: COUNTRIES, ageCountry: ageCountry, themeWords: themeWords, themes: themes, themeMatch: themeMatch, themeTitles: themeTitles, bannerSafe: bannerSafe, bannerKnown: bannerKnown, allAges: allAges, similar: similar, byPerson: byPerson, collection: collection, genres: genres, genreTitles: genreTitles, topRated: topRated, trending: trending, person: person, lookup: lookup, tallArt: tallArt, posters: posters, imdbIdOf: imdbIdOf, searchTitles: searchTitles, progArt: progArt, want: want, clearQueue: clearQueue, season: season, img: img, fmt: fmt, imdbBadge: imdbBadge, known: known, enabled: on };
+    TV.meta = { goodOnes: goodOnes, sagaWord: sagaWord, airing: airing, extrasOf: extrasOf, trendingToday: trendingToday, segments: segments, setKey: setKey, testKey: testKey, keySource: function () { return global.TV_KEYS && global.TV_KEYS.tmdb ? "setup" : (TV.load("tmdbKey", "") ? "settings" : (viaServer ? "server" : "")); }, certs: certs, certBadge: certBadge, ageCountries: COUNTRIES, ageCountry: ageCountry, themeWords: themeWords, themes: themes, themeMatch: themeMatch, themeTitles: themeTitles, bannerSafe: bannerSafe, bannerKnown: bannerKnown, allAges: allAges, similar: similar, byPerson: byPerson, collection: collection, genres: genres, genreTitles: genreTitles, topRated: topRated, trending: trending, person: person, lookup: lookup, tallArt: tallArt, posters: posters, imdbIdOf: imdbIdOf, searchTitles: searchTitles, progArt: progArt, backdropOf: backdropOf, want: want, clearQueue: clearQueue, season: season, img: img, fmt: fmt, imdbBadge: imdbBadge, known: known, enabled: on };
 })(window);

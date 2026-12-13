@@ -1699,9 +1699,11 @@
        nor from Live TV or the Guide, whose pages already show the picture beside the list. */
     var PIP = [1296, 708, 576, 324], pip = false, pipEl = null, pipCss = null, vodOpts = null, pipShown = 0;
     var PIP_LAYERS = [".bg", ".views", ".detail", ".match", ".sfav", ".scal", ".person", ".sheet"];
-    function pipCan() {
+    /* anywhere: also from Live TV and the Guide (Back Keeps Playing); the player's Picture in Picture button stays
+       away from them, where the picture already sits beside the list */
+    function pipCan(anywhere) {
         var b = document.body.classList;
-        return open && !pip && !TV.PHONE && !TV.PORTRAIT && !b.contains("in-live") && !b.contains("in-guide") && !(TV.multiview && TV.multiview.isOpen());
+        return open && !pip && !TV.PHONE && !TV.PORTRAIT && (anywhere || (!b.contains("in-live") && !b.contains("in-guide"))) && !(TV.multiview && TV.multiview.isOpen());
     }
     // bottom right of the picture's whole size (a computer's window can be wider than 16:9: js/player.js FULL)
     function pipRect() { var F = TV.player.FULL, w = 576, h = 324, m = 48; PIP = [F[0] + F[2] - w - m, F[1] + F[3] - h - m, w, h]; return PIP; }
@@ -1738,7 +1740,7 @@
         pipEl.classList.toggle("is-paused", st === "PAUSED");
     }
     function pipStart() {
-        if (!pipCan()) return;
+        if (!pipCan(true)) return;
         closePop(true); hideBar(); clearTimeout(nextTimer);
         if (pauseOn) hidePause();
         root.classList.remove("has-list");
@@ -1777,6 +1779,10 @@
         TV.log("pip: full screen again");
     }
     function pipEnd() { if (pip) finish(); }
+    /* (2.2) Settings › Playback › Back Keeps Playing (off by default): Back in the player sends the movie or channel into
+       the corner, the pages usable beside it; ⏹ closes it. Not where the corner can't be (Live TV and the Guide already
+       show the picture beside the list, multiview, a phone). */
+    function cornerOnBack() { return TV.pref("backToCorner") === true && pipCan(true); }
     // a computer's window made bigger or smaller: the corner follows its new bottom right
     global.addEventListener("resize", function () {
         if (pip) setTimeout(function () { if (!pip) return; pipRect(); pipHole(true); pipFrame(true); TV.player.setRect(PIP); }, 80);
@@ -1901,6 +1907,7 @@
         }
         if (TV.isBack(code)) {
             if (shown) { hideBar(); return; }
+            if (cornerOnBack()) { pipStart(); return; }
             finish();
         }
     }
@@ -1949,6 +1956,8 @@
         }
         if (TV.isBack(code)) {
             if (scrub) { cancelSeek(); return; }
+            // (2.2) Settings › Playback › Back Keeps Playing: into the corner, nothing stops (the bar first goes, as now)
+            if (cornerOnBack()) { if (shown && TV.player.state() !== "PAUSED") { hideBar(); return; } pipStart(); return; }
             /* (2.0) Back with nothing on the screen no longer leaves at once: the bar shows and says so; Back again
                within 3 s leaves (a press by mistake stopped the movie) */
             if (Date.now() - backArmed <= 3000) { backArmed = 0; finish(); return; }
@@ -2292,7 +2301,9 @@
         playing: function () { return open; }, pipYield: pipYield,
         // (2.0) js/party.js: the movie or episode playing ({ item, ep }), in the corner too
         vodNow: function () { return open && mode === "vod" && vod ? { item: vod.item, ep: vod.ep || null } : null; },
-        pip: { on: function () { return pip; }, full: pipFull, end: pipEnd, title: pipTitle }
+        pip: { on: function () { return pip; }, full: pipFull, end: pipEnd, title: pipTitle,
+               // (2.2) APL Launcher's Home (js/app.js homeKey): into the corner when it can; false when it can't
+               start: function () { pipStart(); return pip; } }
     };
     TV.subtitles = { options: SUB, apply: applySubStyle, sample: sampleSub, hash: osSum, speed: speedFactor, parse: parseSubs };
     // (2.1, #92) Swedish, Danish, Norwegian, Finnish, Greek, Romanian, Hungarian, Czech, Hebrew and Ukrainian too; then Icelandic,

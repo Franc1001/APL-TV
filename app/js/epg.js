@@ -137,12 +137,32 @@
        a programme without a real title ("Journal", "Météo", "Programmes de nuit"…): the logo stays. */
     var NO_ART = /^(le |la |les )?(journal|jt|info|infos|flash|news|m[ée]t[ée]o|weather|direct|live|en direct|programmes? de nuit|fin des programmes|t[ée]l[ée]achat|teleshopping|no information|pas d'information|[àa] suivre|coming up|off air|hors antenne|pause|interlude)\b/i;
     var NOT_ART_CAT = /\b(sports?|news|info|actualit[ée]s?|xxx|adult[eos]*|18\+|ppv|radio)\b/i;
+    /* (2.2, #105) In this order: the guide's own picture when it loads and is landscape (a poster of 961 x 1439 cropped to
+       a 16:9 card loses most of it; a broken address is as good as none); then TMDB's backdrop of the title the guide
+       names by its TMDB id (that very title, or nothing: never a remake's); then TMDB's by the programme's title. The
+       card shows the last picture of the channel, or its logo, when none of them is there. */
+    var picOk = {};
+    function picTest(url) {
+        if (url in picOk) return Promise.resolve(picOk[url]);
+        return new Promise(function (res) {
+            var im = new Image(), done = false, slow = setTimeout(function () { fin(false, true); }, 8000);
+            function fin(ok, timedOut) { if (done) return; done = true; clearTimeout(slow); if (!timedOut) picOk[url] = ok; res(ok); }
+            im.onload = function () { fin(im.naturalWidth >= 1.2 * im.naturalHeight); };
+            im.onerror = function () { fin(false); };
+            im.src = url;
+        });
+    }
     function artOf(ch, p) {
         if (!p) return Promise.resolve("");
-        if (p[5]) return Promise.resolve(p[5]);
+        var bits = String(p[5] || "").split("\n"), url = /^https?:\/\//i.test(bits[0]) ? bits[0] : "", tm = /^tmdb:(movie|tv)\/(\d+)$/.exec(bits[1] || "");
         var t = String(p[2] || "").trim(), cat = TV.data.catOf ? TV.data.catOf(ch) : null;
-        if (t.length < 3 || NO_ART.test(t) || (cat && NOT_ART_CAT.test(cat.name || "")) || !TV.meta || !TV.meta.progArt) return Promise.resolve("");
-        return TV.meta.progArt(t);
+        var byTitle = !(t.length < 3 || NO_ART.test(t) || (cat && NOT_ART_CAT.test(cat.name || "")));
+        return (url ? picTest(url) : Promise.resolve(false)).then(function (ok) {
+            if (ok) return url;
+            if (!TV.meta) return "";
+            if (tm && TV.meta.backdropOf) return TV.meta.backdropOf(tm[1], tm[2]);
+            return byTitle && TV.meta.progArt ? TV.meta.progArt(t) : "";
+        });
     }
 
     /* ---------- XMLTV through the helper ---------- */
@@ -334,7 +354,8 @@
             var p = keep[i];
             s[i] = Math.round(p[0] / 1000) - BASE; e[i] = Math.round(p[1] / 1000) - BASE; t[i] = unq(p[2]);
             if (p[3] && p[0] < plotUntil) { var pl = unq(p[3]); d = d || new Array(n); d[i] = pl.length > 240 ? pl.slice(0, 240) + "…" : pl; }
-            if (p[4] && p[0] < plotUntil && /^https?:\/\//i.test(p[4])) { im = im || new Array(n); im[i] = p[4]; }
+            // (2.2, #105) an address, and/or after a line break the guide's TMDB id ("\ntmdb:movie/603", service.js progPic)
+            if (p[4] && p[0] < plotUntil && /^(https?:\/\/|\ntmdb:)/i.test(p[4])) { im = im || new Array(n); im[i] = p[4]; }
         }
         return { s: s, e: e, t: t, d: d, im: im, n: n };
     }

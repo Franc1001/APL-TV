@@ -828,6 +828,8 @@ window.TV_LANG_ES = {
     "Automatic Preview": "Vista previa automática",
     "In Live TV, staying on a channel plays it behind the list. Off: a channel only plays when you press OK.":
         "En TV en directo, al quedarte en un canal, se reproduce detrás de la lista. Desactivado: un canal solo se reproduce al pulsar OK.",
+    "Back Keeps Playing": "Atrás sigue reproduciendo",
+    "Back in the player keeps the movie or channel playing in a corner while you browse. Stop closes it. Off: Back stops it, as before.": "Atrás en el reproductor mantiene la película o el canal en una esquina mientras navegas. Detener lo cierra. Desactivado: Atrás detiene la reproducción, como antes.",
     "Autoplay Next Episode": "Reproducir automáticamente el siguiente episodio",
     "Off: near the end of an episode, the next one is only offered (with the series' picture, never a spoiler).":
         "Desactivado: cerca del final de un episodio, solo se propone el siguiente (con la imagen de la serie, nunca un spoiler).",
@@ -1200,6 +1202,10 @@ window.TV_LANG_ES = {
     "Keep the Channel in the Guide": "Mantener el canal en la guía",
     "In the TV Guide, the channel you were watching keeps playing behind it while you look at the others. OK changes the channel.": "En la guía de TV, el canal que veías sigue detrás mientras miras los demás. OK cambia de canal.",
     /* Playlists turned off and on, their subscription's end, the background loading (#36) */
+    "Catalogs in Movies and Series": "Catálogos en Películas y Series",
+    "The lists of your addons (Popular, New, Featured, a catalog addon's) in Movies and Series, under Genres. Off: their titles only show in Search.": "Las listas de tus addons (Populares, Nuevos, Destacados, las de un addon de catálogo) en Películas y Series, dentro de Géneros. Desactivado: sus títulos solo aparecen en Buscar.",
+    "Playlist Information First": "Información de la lista primero",
+    "On a title's page, an episode and a cover: this playlist's own plot, genres, director, cast, runtime, year, rating and backdrop, TMDB only filling what it lacks. Off: TMDB's first.": "En la página de un título, un episodio y una carátula: la sinopsis, los géneros, la dirección, el reparto, la duración, el año, la nota y el fondo de esta lista, y TMDB solo completa lo que falta. Desactivado: primero los de TMDB.",
     "Use This Playlist": "Usar esta lista",
     "Off: its channels, movies and series leave APL TV until you turn it on again. Nothing is deleted.": "Desactivada: sus canales, películas y series salen de APL TV hasta que la vuelvas a activar. No se borra nada.",
     "Loading in the Background": "Cargando en segundo plano",
@@ -1968,5 +1974,8 @@ window.TV_LANG_ES = {
     "Add a Backup Server": "Añadir un servidor de respaldo",
     "Its address, like http://example.com:8080. The same username and password are used.": "Su dirección, como http://example.com:8080. Se usan el mismo usuario y la misma contraseña.",
     "The playlist's other address (M3U).": "La otra dirección de la lista (M3U).",
-    "This address is already there": "Esta dirección ya está"
+    "This address is already there": "Esta dirección ya está",
+    /* 2.2 search */
+    "Search Suggestions": "Sugerencias de búsqueda",
+    "In Search, after each letter the cursor moves to the letter most titles continue with (any language). Off: it stays on the letter you typed.": "En la búsqueda, tras cada letra el cursor pasa a la letra con la que continúan más títulos (cualquier idioma). Desactivado: se queda en la letra escrita."
 };

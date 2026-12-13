@@ -80,7 +80,7 @@ var svcCopy = (function () {
     var fs0 = require("fs"), mf = SVC_DIR + "/meta.json", meta = null;
     try { meta = JSON.parse(fs0.readFileSync(mf, "utf8")); } catch (e) { return null; }
     try {
-        if (!meta.version || meta.bad || vcmp(meta.version, "2.1.5") <= 0) return null;    // the installed version (VERSION below)
+        if (!meta.version || meta.bad || vcmp(meta.version, "2.2.0") <= 0) return null;    // the installed version (VERSION below)
         if ((meta.tries || 0) >= 2) { meta.bad = "did not start twice"; fs0.writeFileSync(mf, JSON.stringify(meta)); return null; }
         meta.tries = (meta.tries || 0) + 1;
         fs0.writeFileSync(mf, JSON.stringify(meta));
@@ -119,7 +119,7 @@ function reqOpts(target, more) {
     return o;
 }
 
-var PORT = 8765, VERSION = "2.1.5";
+var PORT = 8765, VERSION = "2.2.0";
 var IDLE_MS = 15 * 60 * 1000, SESSION_MS = 20 * 60 * 1000;
 var UA = "APL TV/" + VERSION + " (" + (global.APLTV_PLATFORM || "Tizen") + ")";
 
@@ -866,6 +866,23 @@ function epLine(inner, title) {
     return [num, sub].filter(Boolean).join(" · ");
 }
 function withEp(inner, title, desc) { var ep = epLine(inner, title); return (ep ? ep + (desc ? "\n" + desc : "") : desc).slice(0, 320); }
+/* (2.2, #105) A programme's picture for the channel cards: an explicit backdrop (<image type="backdrop">, or one said
+   to be landscape) before the <icon>, which is often a poster; and the TMDB id the guide gives (<episode-num
+   system="themoviedb.org">movie/603</episode-num>), after a line break, so the app asks TMDB for that very title */
+function progPic(inner) {
+    var url = "";
+    if (inner.indexOf("<image") >= 0) {
+        var bd = inner.match(/<image\b[^>]*\btype="backdrop"[^>]*>\s*([^<\s]+)\s*<\/image>/) || inner.match(/<image\b[^>]*\borient="L"[^>]*>\s*([^<\s]+)\s*<\/image>/);
+        if (bd) url = bd[1];
+    }
+    if (!url) url = (inner.match(/<icon[^>]*src="([^"]*)"/) || [])[1] || "";
+    url = url ? decodeXml(url).trim() : "";
+    if (inner.indexOf("themoviedb") >= 0) {
+        var tm = inner.match(/<episode-num[^>]*system="themoviedb(?:\.org)?"[^>]*>\s*(movie|tv)\/(\d+)/i);
+        if (tm) return url + "\ntmdb:" + tm[1].toLowerCase() + "/" + tm[2];
+    }
+    return url;
+}
 function decodeXml(s) {
     return String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&(amp|lt|gt|quot|apos|#(\d+)|#x([0-9a-f]+));/gi, function (m, n, d, h) {
         if (d) return String.fromCharCode(parseInt(d, 10));
@@ -1181,8 +1198,7 @@ function loadXmltv(target, cb, fresh) {
                 if (!ch || !st || sp < from || st > to) continue;
                 var title = ownStr(decodeXml((inner.match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1]));
                 var desc = withEp(inner, title, decodeXml((inner.match(/<desc[^>]*>([\s\S]*?)<\/desc>/) || [])[1]));
-                var pic = (inner.match(/<icon[^>]*src="([^"]*)"/) || [])[1];                // (2.0) the programme's picture, for the channel cards
-                pic = pic ? decodeXml(pic) : "";
+                var pic = progPic(inner);                // (2.0) the programme's picture, for the channel cards (2.2: its backdrop first, and its TMDB id)
                 var a = tmp[ch] || (tmp[ch = ownStr(ch)] = { s: [], e: [], t: [], o: [], l: [], d: entry.ram ? [] : null });
                 a.s.push(Math.round(st / 1000) - GUIDE_BASE); a.e.push(Math.round(sp / 1000) - GUIDE_BASE); a.t.push(title);
                 if (!desc && !pic) { a.o.push(-1); a.l.push(0); if (a.d) a.d.push(null); }
@@ -1246,8 +1262,8 @@ function matchXmltv(target, names, from, to, cb) {
                 var st = xmltvTime((m[2].match(/start="([^"]*)"/) || [])[1]), sp = xmltvTime((m[2].match(/stop="([^"]*)"/) || [])[1]);
                 if (!st || sp < from || st > to) continue;
                 var pt = decodeXml((m[3].match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1]);
-                var pp = (m[3].match(/<icon[^>]*src="([^"]*)"/) || [])[1];
-                var p = [st, sp, pt, withEp(m[3], pt, decodeXml((m[3].match(/<desc[^>]*>([\s\S]*?)<\/desc>/) || [])[1]))].concat(pp ? [decodeXml(pp)] : []);
+                var pp = progPic(m[3]);
+                var p = [st, sp, pt, withEp(m[3], pt, decodeXml((m[3].match(/<desc[^>]*>([\s\S]*?)<\/desc>/) || [])[1]))].concat(pp ? [pp] : []);
                 who.forEach(function (n) { (out[n] = out[n] || []).push(p); });
                 count++;
             }

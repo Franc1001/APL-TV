@@ -716,6 +716,9 @@
             else if (r && r.dur && item.kind === "movie") { var b = el("div", "card__bar"); b.innerHTML = "<i style='width:" + Math.round(100 * r.pos / r.dur) + "%'></i>"; art.appendChild(b); }
             var tags = TV.card.tags(item);
             if (tags) art.insertBefore(tags, rate);      // before the IMDb mark, which steps down for "New Episode" (css/tv2.css)
+            // (2.2, #104) Playlist Information First: the playlist's rating with its own mark, never TMDB's as IMDb
+            var ownRate = item.rating > 0 && TV.data.ownInfo && TV.data.ownInfo(item);
+            if (ownRate) rate.innerHTML = "<span class='imdb'><b>★</b><span>" + TV.meta.fmt(item.rating) + "</span></span>";
             c._art = function () {
                 /* The provider's cover first; if it is missing, broken or still not there after 10 s (a server that does
                    not answer), TMDB's, then TMDB's others (#111: covers stayed empty with their title, TMDB's poster
@@ -730,8 +733,8 @@
                 if (TV.meta.enabled()) TV.meta.want(item, function (m) {
                     if (!m) return;
                     found = m; fromTmdb();
-                    if (m.imdb || (!item.year && m.year)) TV.later(function () {
-                        if (m.imdb) rate.innerHTML = TV.meta.imdbBadge(m.imdb);
+                    if ((m.imdb && !ownRate) || (!item.year && m.year)) TV.later(function () {
+                        if (m.imdb && !ownRate) rate.innerHTML = TV.meta.imdbBadge(m.imdb);
                         if (!item.year && m.year && sub.className.indexOf("is-cal") < 0) sub.textContent = m.year;
                     });
                 });
@@ -840,31 +843,45 @@
                 loadShot();
                 cardLogo(logo, ch, txt);
             };
-            // (2.0) the last picture seen on this channel (Recently Watched Channels, Android): read again each time Home comes
-            // back; else a picture of what is on now (the guide's, or TMDB's for a movie or a series), on every TV
+            /* A picture of what is on now (the guide's, or TMDB's for a movie or a series: js/epg.js artOf), on every TV.
+               (2.2, #105) Before it, and when there is none, the last picture seen on this channel (Recently Watched
+               Channels, Android; read again each time Home comes back): it showed even over the programme's own picture
+               before, an ad break or a transition sometimes */
             function loadShot() {
-                if (!(opts && opts.shot && TV.shots)) { loadProg(); return; }
+                loadProg();
+                if (!(opts && opts.shot && TV.shots)) return;
                 TV.shots.get(ch.id).then(function (img) {
-                    if (!img) { loadProg(); return; }
-                    if (img === art._shot) return;
+                    if (!img || img === art._shot) return;
                     art._shot = img;
-                    TV.later(function () { art.style.backgroundImage = "url(\"" + img + "\")"; art.classList.add("has-shot"); });
+                    if (!art._progUrl) TV.later(function () { if (!art._progUrl) { art.style.backgroundImage = "url(\"" + img + "\")"; art.classList.add("has-shot"); } });
+                });
+            }
+            // the programme's picture gone or broken: the channel's last picture, or its logo
+            function fallBack() {
+                art._progUrl = "";
+                TV.later(function () {
+                    if (art._progUrl) return;
+                    if (art._shot) { art.style.backgroundImage = "url(\"" + art._shot + "\")"; art.classList.add("has-shot"); }
+                    else { art.style.backgroundImage = ""; art.classList.remove("has-shot"); }
                 });
             }
             function loadProg() {
-                if (art._shot || !TV.epg.artOf) return;
-                var n = TV.epg.now(ch), p = n && n.cur, key = p ? p[0] + "|" + p[2] : "";
+                if (!TV.epg.artOf) return;
+                // the picture's address is in the key: a guide refreshed with a corrected one is tried at once
+                var n = TV.epg.now(ch), p = n && n.cur, key = p ? p[0] + "|" + p[2] + "|" + (p[5] || "") : "";
                 if (key === art._prog) return;
                 art._prog = key;
+                if (!p) { if (art._progUrl) fallBack(); return; }
                 TV.epg.artOf(ch, p).then(function (url) {
-                    if (art._shot || art._prog !== key) return;
-                    if (!url) { if (art._progUrl) { art._progUrl = ""; TV.later(function () { art.style.backgroundImage = ""; art.classList.remove("has-shot"); }); } return; }
+                    if (art._prog !== key) return;
+                    if (!url) { if (art._progUrl) fallBack(); return; }
                     var im = new Image();
                     im.onload = function () {
-                        if (art._shot || art._prog !== key) return;
+                        if (art._prog !== key) return;
                         art._progUrl = url;
-                        TV.later(function () { art.style.backgroundImage = TV.cssUrl(url); art.classList.add("has-shot"); });
+                        TV.later(function () { if (art._progUrl === url) { art.style.backgroundImage = TV.cssUrl(url); art.classList.add("has-shot"); } });
                     };
+                    im.onerror = function () { if (art._prog === key) fallBack(); };
                     im.src = url;
                 });
             }
@@ -1586,6 +1603,8 @@
         }
         function onKey(e) {
             var c = e.keyCode;
+            // OK still held from the press that opened this keyboard: its repeats are not a "Done"
+            if (c === 13 && e.repeat) { e.preventDefault(); return; }
             if (c === 13 || c === TV.KEY.DONE) { e.preventDefault(); e.stopPropagation(); if (TV.swallowEnter) TV.swallowEnter(); finish(true); }
             else if (c === TV.KEY.CANCEL || c === TV.KEY.RETURN || c === 27) { e.preventDefault(); e.stopPropagation(); if (TV.swallowEnter) TV.swallowEnter(); finish(c === TV.KEY.RETURN ? true : false); }
         }

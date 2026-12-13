@@ -15,6 +15,53 @@
     var root, inner, bgEl, item = null, meta = null, btnNav = null, zone = "btns", zones = ["btns"], isOpen = false, token = 0;
     var seasons = {}, seasonKeys = [], infoErr = "", seasonIndex = 0, seasonEls = [], seasonRow = null, epStrip = null, tmdbTv = 0;
     var certInfo = null, mainEl, sectionEl, castStrip = null, castEl = null, extras = [], extraLists = {}, onCloseCb = null, history = [], lastClosed = null;
+    var own = null, ownOn = false;
+
+    /* (2.2, #104) Playlist Information First (an Xtream playlist's setting, off by default): the playlist's own values,
+       field by field (its plot, genres, director, cast, runtime, year, rating, age rating, backdrop), from its list or
+       from the title's own answer (get_vod_info, get_series_info); TMDB's only for what it lacks or gives unusable (a
+       runtime of 0, an empty backdrop). The logo, the trailer and the rows below still come from TMDB. */
+    function listOf(v, re) {
+        var l = Array.isArray(v) ? v.map(function (x) { return x && typeof x === "object" ? x.name : x; }) : String(v || "").split(re || /\s*,\s*/);
+        return l.map(function (x) { return String(x || "").trim(); }).filter(function (x) { return x.length > 1; });
+    }
+    function ownOf(i) {
+        i = i || {};
+        var o = {}, plot = String(i.plot || i.description || "").trim();
+        if (plot.length > 3) o.overview = plot;
+        var g = listOf(i.genre || i.genres, /\s*[,|\/]\s*/); if (g.length) o.genres = g;
+        var d = listOf(i.director || i.directors); if (d.length) o.director = d;
+        var c = listOf(i.cast || i.actors); if (c.length) o.cast = c;
+        var secs = parseInt(i.duration_secs, 10) || 0, hms = /^(\d+):(\d\d)(?::(\d\d))?$/.exec(String(i.duration || "").trim());
+        if (!secs && hms) secs = hms[3] !== undefined ? hms[1] * 3600 + hms[2] * 60 + +hms[3] : hms[1] * 60 + +hms[2];
+        if (!secs && parseInt(i.episode_run_time, 10) > 0) secs = parseInt(i.episode_run_time, 10) * 60;
+        if (secs >= 60) o.runtime = Math.round(secs / 60);
+        var r = parseFloat(String(i.rating || "").replace(",", "."));
+        if (r > 0 && r <= 10) o.rating = r;
+        var y = parseInt(String(i.releasedate || i.releaseDate || i.release_date || i.year || "").slice(0, 4), 10);
+        if (y > 1880 && y < 2100) o.year = y;
+        var bd = Array.isArray(i.backdrop_path) ? i.backdrop_path[0] : i.backdrop_path;
+        if (bd && /^https?:\/\//i.test(bd)) o.backdrop = bd;
+        var age = String(i.age || i.mpaa_rating || i.certification || "").trim();
+        if (age && age.length <= 12 && /[0-9A-Za-z]/.test(age)) o.age = age;
+        return o;
+    }
+    // TMDB's page with the playlist's values over it
+    function withOwn(m, it) {
+        if (!ownOn) return m;
+        var x = {}, o = own || {};
+        Object.keys(m).forEach(function (k) { x[k] = m[k]; });
+        x.title = it.title || it.name || m.title;
+        ["overview", "genres", "director", "cast", "runtime", "backdrop"].forEach(function (k) { if (o[k]) x[k] = o[k]; });
+        x.year = o.year || it.year || m.year;
+        // its own rating with its own mark, not as IMDb's
+        var rate = o.rating || it.rating;
+        if (rate) { x.imdb = 0; x._rate = rate; }
+        if (o.age) x._age = o.age;
+        return x;
+    }
+    // the playlist's backdrop stays: TMDB's comes only when it has none
+    function ownBg(it) { return ownOn && !!((own && own.backdrop) || it.backdrop); }
 
     function build() {
         root = TV.$("detail");
@@ -68,6 +115,7 @@
         else if (opts.push && item && !isOpen && lastClosed) history.push(lastClosed);
         else if (!opts.push && !opts.back) history = [];
         // a new title starts on its first button (Play): the button kept from the title before made OK play its trailer
+        own = null; ownOn = !!(D.ownInfo && D.ownInfo(it));
         item = it; meta = null; certInfo = null; seasons = {}; seasonKeys = []; infoErr = ""; seasonIndex = 0; epStrip = null; castStrip = null; extras = []; extraLists = {}; zone = "btns"; tmdbTv = 0; btnNav = null;
         var my = ++token;
         // its Stremio versions asked again at each opening (from the cache, at once): Stream Filters changed since are applied
@@ -100,7 +148,7 @@
             meta = m;
             stremioFor(it, m, my);
             if (it.kind === "series") tmdbTv = m.tmdbId;
-            if (m.backdrop) setBg(m.backdrop);
+            if (m.backdrop && !ownBg(it)) setBg(m.backdrop);
             drawSoon();
             loadExtras(my);
             if (TV.DEV) TV.log("detail complete in " + (Date.now() - t0) + " ms");
@@ -116,6 +164,7 @@
         provider.then(function (info) {
             if (my !== token) return null;
             var tmdbId = 0;
+            if (ownOn && info && info.info) { own = ownOf(info.info); if (own.backdrop) setBg(own.backdrop); }
             if (it.kind === "movie" && info && info.info) {
                 tmdbId = parseInt(info.info.tmdb_id, 10) || 0;
                 it._plot = info.info.plot || info.info.description || "";
@@ -146,7 +195,7 @@
             var changed = m !== meta;
             meta = m;
             if (it.kind === "series") tmdbTv = m.tmdbId;
-            if (changed && m.backdrop) setBg(m.backdrop);
+            if (changed && m.backdrop && !ownBg(it)) setBg(m.backdrop);
             if (changed) { drawSoon(); extraLists = {}; loadExtras(my); }
             stremioFor(it, m, my);
             if (it.kind === "series") enrichSeason();
@@ -243,7 +292,7 @@
 
     /* ---------- drawing ---------- */
     function draw() {
-        var it = item, m = meta || {};
+        var it = item, m = withOwn(meta || {}, item);
         var keepZone = zone, keepBtn = btnNav ? btnNav.index : 0, keep = {};
         if (epStrip) keep.eps = epStrip.index;
         if (castStrip) keep.cast = castStrip.index;
@@ -261,10 +310,10 @@
             if (m.logo && logoSeen[m.logo] !== -1) { var im = el("img", "detail__logo"); im.onload = function () { logoSeen[m.logo] = 1; if (title.parentNode) title.parentNode.replaceChild(im, title); }; im.src = m.logo; }
         }
         var bits = [];
-        var age = TV.meta.certBadge(certInfo);
+        var age = m._age ? "<span class='age'>" + esc(m._age) + "</span>" : TV.meta.certBadge(certInfo);
         if (age) bits.push(age);
         if (m.imdb) bits.push(TV.meta.imdbBadge(m.imdb));
-        else if (it.rating) bits.push("<span>★ " + TV.meta.fmt(it.rating) + "</span>");
+        else if (m._rate || it.rating) bits.push("<span>★ " + TV.meta.fmt(m._rate || it.rating) + "</span>");
         if (m.year || it.year) bits.push("<span>" + (m.year || it.year) + "</span>");
         if (m.genres && m.genres.length) bits.push("<span>" + esc(m.genres.join(", ")) + "</span>");
         if (it.kind === "movie" && (m.runtime || it._dur)) bits.push("<span>" + esc(TV.runtime(m.runtime || Math.round(it._dur / 60))) + "</span>");
@@ -409,8 +458,9 @@
         else if (r && r.dur) { var b = el("div", "card__bar"); b.innerHTML = "<i style='width:" + Math.round(100 * Math.min(1, r.pos / r.dur)) + "%'></i>"; art.appendChild(b); }
         c.appendChild(art);
         c.appendChild(el("div", "ep__n", esc(T("Episode {n}", { n: ep.episode })) + (ep.dur ? " · " + esc(TV.runtime(Math.round(ep.dur / 60))) : "") + (ep.fromStremio ? " · Stremio" : "")));
-        c.appendChild(el("div", "ep__t", esc(ep._name || ep.title || T("Episode {n}", { n: ep.episode }))));
-        c.appendChild(el("div", "ep__d", esc(ep._plot || ep.plot || "")));
+        // (2.2, #104) Playlist Information First: the episode's own name and text, TMDB's only when it has none
+        c.appendChild(el("div", "ep__t", esc((ownOn ? ep.title || ep._name : ep._name || ep.title) || T("Episode {n}", { n: ep.episode }))));
+        c.appendChild(el("div", "ep__d", esc((ownOn ? ep.plot || ep._plot : ep._plot || ep.plot) || "")));
         c._art = function () {
             /* The provider's picture of the episode, then TMDB's, then the series' backdrop or poster rather than black (#49);
                (2.1.3, #111) the next one when a picture does not load or is a provider's "no picture" (a broken link left

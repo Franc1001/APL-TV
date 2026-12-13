@@ -1195,9 +1195,23 @@ final class Helper {
     private static final String ID = "id=\"", CH = "channel=\"", START = "start=\"", STOP = "stop=\"";
     private static final Pattern TITLE = Pattern.compile("<title[^>]*>(.*?)</title>", Pattern.DOTALL), DESC = Pattern.compile("<desc[^>]*>(.*?)</desc>", Pattern.DOTALL),
         NAME = Pattern.compile("<display-name[^>]*>(.*?)</display-name>", Pattern.DOTALL), PIC = Pattern.compile("<icon[^>]*src=\"([^\"]*)\""),
+        // (2.2, #105) a backdrop before the icon (often a poster), and the guide's TMDB id (js: service.js progPic)
+        BACKDROP = Pattern.compile("<image\\b[^>]*\\btype=\"backdrop\"[^>]*>\\s*([^<\\s]+)\\s*</image>"), LANDPIC = Pattern.compile("<image\\b[^>]*\\borient=\"L\"[^>]*>\\s*([^<\\s]+)\\s*</image>"),
+        TMDBID = Pattern.compile("<episode-num[^>]*system=\"themoviedb(?:\\.org)?\"[^>]*>\\s*(movie|tv)/(\\d+)", Pattern.CASE_INSENSITIVE),
         CDATA = Pattern.compile("<!\\[CDATA\\[(.*?)\\]\\]>", Pattern.DOTALL), ENT = Pattern.compile("&(amp|lt|gt|quot|apos|#(\\d+)|#x([0-9a-fA-F]+));");
 
     private static String grab(Pattern p, String s) { Matcher m = p.matcher(s); return m.find() ? m.group(1) : null; }
+    private static String progPic(String inner) {
+        String url = null;
+        if (inner.contains("<image")) { url = grab(BACKDROP, inner); if (url == null) url = grab(LANDPIC, inner); }
+        if (url == null) url = grab(PIC, inner);
+        url = url == null ? "" : decodeXml(url).trim();
+        if (inner.contains("themoviedb")) {
+            Matcher m = TMDBID.matcher(inner);
+            if (m.find()) return url + "\ntmdb:" + m.group(1).toLowerCase() + "/" + m.group(2);
+        }
+        return url.isEmpty() ? null : url;
+    }
     /* A programme's episode, put before its plot (#67), as in service.js: <episode-num system="onscreen"> ("S13E06"),
        else xmltv_ns ("12.5." counts from zero), and its <sub-title> */
     private static final Pattern SUB = Pattern.compile("<sub-title[^>]*>(.*?)</sub-title>", Pattern.DOTALL),
@@ -1366,7 +1380,7 @@ final class Helper {
                 Prog p = new Prog();
                 p.st = st; p.sp = sp; p.title = decodeXml(grab(TITLE, inner));
                 if (room.light) p.desc = "";
-                else { p.desc = withEp(inner, p.title, decodeXml(grab(DESC, inner))); String pc = grab(PIC, inner); if (pc != null) p.pic = decodeXml(pc); }
+                else { p.desc = withEp(inner, p.title, decodeXml(grab(DESC, inner))); p.pic = progPic(inner); }
                 List<Prog> l = mine.chans.get(ch);
                 if (l == null) { l = new ArrayList<>(); mine.chans.put(ch, l); }
                 l.add(p);
@@ -1472,7 +1486,7 @@ final class Helper {
             Prog p = new Prog();
             p.st = st; p.sp = sp; p.title = decodeXml(grab(TITLE, inner));
             if (room.light) p.desc = "";
-            else { p.desc = withEp(inner, p.title, decodeXml(grab(DESC, inner))); String pc = grab(PIC, inner); if (pc != null) p.pic = decodeXml(pc); }
+            else { p.desc = withEp(inner, p.title, decodeXml(grab(DESC, inner))); p.pic = progPic(inner); }
             for (String n : who) { List<Prog> l = out.get(n); if (l == null) { l = new ArrayList<>(); out.put(n, l); } l.add(p); }
             if ((++count[0] & 2047) == 0) room(room, null);
         });

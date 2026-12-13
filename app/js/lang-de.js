@@ -761,6 +761,8 @@ window.TV_LANG_DE = {
     "in {n} s": "in {n} s",
     "Automatic Preview": "Automatische Vorschau",
     "In Live TV, staying on a channel plays it behind the list. Off: a channel only plays when you press OK.": "Im Live-TV läuft ein Sender hinter der Liste, wenn du darauf bleibst. Aus: Ein Sender startet erst, wenn du OK drückst.",
+    "Back Keeps Playing": "Zurück spielt weiter",
+    "Back in the player keeps the movie or channel playing in a corner while you browse. Stop closes it. Off: Back stops it, as before.": "Zurück im Player lässt den Film oder Sender in einer Ecke weiterlaufen, während du stöberst. Stopp beendet ihn. Aus: Zurück beendet die Wiedergabe wie bisher.",
     "Autoplay Next Episode": "Nächste Folge automatisch abspielen",
     "Off: near the end of an episode, the next one is only offered (with the series' picture, never a spoiler).": "Aus: Gegen Ende einer Folge wird die nächste nur angeboten (mit dem Bild der Serie, nie mit einem Spoiler).",
     "Violence and Torture": "Gewalt und Folter",
@@ -1085,6 +1087,10 @@ window.TV_LANG_DE = {
     "This portal's movies only open for a MAG box. Install the latest APL TV once (LG: the .ipk or the Homebrew Channel; Samsung: APL Launcher Setup), then they play.": "Die Filme dieses Portals lassen sich nur mit einer MAG-Box öffnen. Installier einmalig das neueste APL TV (LG: die .ipk oder der Homebrew Channel; Samsung: APL Launcher Setup), dann laufen sie.",
     "Keep the Channel in the Guide": "Sender im Programm weiterlaufen lassen",
     "In the TV Guide, the channel you were watching keeps playing behind it while you look at the others. OK changes the channel.": "Im TV-Programm läuft der Sender, den du gerade siehst, im Hintergrund weiter, während du dir andere ansiehst. Mit OK wechselst du den Sender.",
+    "Catalogs in Movies and Series": "Kataloge in Filme und Serien",
+    "The lists of your addons (Popular, New, Featured, a catalog addon's) in Movies and Series, under Genres. Off: their titles only show in Search.": "Die Listen deiner Addons (Beliebt, Neu, Empfohlen, die eines Katalog-Addons) in Filme und Serien, unter Genres. Aus: Ihre Titel erscheinen nur in der Suche.",
+    "Playlist Information First": "Playlist-Infos zuerst",
+    "On a title's page, an episode and a cover: this playlist's own plot, genres, director, cast, runtime, year, rating and backdrop, TMDB only filling what it lacks. Off: TMDB's first.": "Auf der Seite eines Titels, bei einer Folge und auf einem Cover: Handlung, Genres, Regie, Besetzung, Laufzeit, Jahr, Bewertung und Hintergrundbild dieser Playlist, TMDB ergänzt nur, was fehlt. Aus: zuerst die von TMDB.",
     "Use This Playlist": "Diese Playlist verwenden",
     "Off: its channels, movies and series leave APL TV until you turn it on again. Nothing is deleted.": "Aus: Die Sender, Filme und Serien dieser Playlist verschwinden aus APL TV, bis du die Playlist wieder einschaltest. Es wird nichts gelöscht.",
     "Loading in the Background": "Laden im Hintergrund",
@@ -1837,5 +1843,8 @@ window.TV_LANG_DE = {
     "Add a Backup Server": "Ersatzserver hinzufügen",
     "Its address, like http://example.com:8080. The same username and password are used.": "Seine Adresse, etwa http://example.com:8080. Benutzername und Passwort bleiben dieselben.",
     "The playlist's other address (M3U).": "Die andere Adresse der Playlist (M3U).",
-    "This address is already there": "Diese Adresse ist schon da"
+    "This address is already there": "Diese Adresse ist schon da",
+    /* 2.2 search */
+    "Search Suggestions": "Suchvorschläge",
+    "In Search, after each letter the cursor moves to the letter most titles continue with (any language). Off: it stays on the letter you typed.": "In der Suche springt der Cursor nach jedem Buchstaben auf den Buchstaben, mit dem die meisten Titel weitergehen (in jeder Sprache). Aus: Er bleibt auf dem getippten Buchstaben."
 };

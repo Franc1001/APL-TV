@@ -168,6 +168,8 @@
         rows.push({ label: T("Video Format"), value: (VC.filter(function (x) { return x[0] === (TV.pref("videoCodec") || "auto"); })[0] || VC[0])[1], acc: "chevron",
             desc: T("When a title has versions in several formats, the one you choose comes first. This screen decodes: {list}.", { list: ["H.264"].concat(TV.codecPlays("HEVC") ? ["HEVC"] : [], TV.codecPlays("AV1") ? ["AV1"] : []).join(", ") }),
             run: function () { choose(T("Video Format"), "videoCodec", VC); } });
+        // (2.2) Back sends the video into the corner instead of stopping it (js/osd.js cornerOnBack); not on a phone
+        if (!TV.PHONE) rows.push(toggleRow(T("Back Keeps Playing"), "backToCorner", T("Back in the player keeps the movie or channel playing in a corner while you browse. Stop closes it. Off: Back stops it, as before.")));
         rows.push(toggleRow(T("Autoplay Next Episode"), "autoNext", T("Off: near the end of an episode, the next one is only offered (with the series' picture, never a spoiler).")));
         rows.push(toggleRow(T("Pause Live TV (Timeshift)"), "timeshift", T("Pause a channel and go back in it (◀ ▶ 10 s): APL TV keeps it from the moment you pause, up to an hour. Play/Pause or the first button of the bar pauses, Stop goes back to live.")));
         rows.push({ label: T("Live Stream Format"), value: TV.pref("liveFormat") === "m3u8" ? "HLS (m3u8)" : "MPEG-TS", desc: T("For Xtream accounts. Try HLS if channels stutter or do not start."),
@@ -235,6 +237,7 @@
             run: function () { push(hiddenChansPage()); } });
         rows.push(toggleRow(T("Interface Sounds"), "sounds", T("The sounds of APL Launcher when you move and press OK.")));
         rows.push(toggleRow(T("Animations"), "motion", T("Off: everything appears at once."), applyMotion));
+        rows.push(toggleRow(T("Search Suggestions"), "searchSuggest", T("In Search, after each letter the cursor moves to the letter most titles continue with (any language). Off: it stays on the letter you typed.")));
         if (TV.saver) {
             var scr = TV.saver.screen(), sp = TV.pref("screenSaver"), om = TV.pref("oledMode");
             // (2.0) true black, on every screen: on by itself for the OLED screens APL TV knows (the Steam Deck OLED too)
@@ -1172,6 +1175,10 @@
             rows.push({ label: T("Username"), value: s.user });
             rows.push({ label: T("Password"), value: "••••••••", secret: true });
             if (s.account && s.account.max) rows.push({ label: T("Screens at Once"), value: String(s.account.max) });
+            // (2.2, #104) its own plots, genres, cast, runtimes, ratings and backdrops first, TMDB's only for what it lacks
+            rows.push({ label: T("Playlist Information First"), value: s.ownInfo ? T("On") : T("Off"),
+                desc: T("On a title's page, an episode and a cover: this playlist's own plot, genres, director, cast, runtime, year, rating and backdrop, TMDB only filling what it lacks. Off: TMDB's first."),
+                run: function () { var on = !s.ownInfo; s.ownInfo = on; D.updateSource(id, { ownInfo: on }); redraw(); } });
         } else if (s.type === "stalker") {
             /* (2.0) both can be typed again here: a portal that refused the MAC said "check your details and try again",
                and this page had no way to change them (the playlist had to be deleted and added again) */
@@ -1240,6 +1247,10 @@
             rows.push({ label: T("How to Add an Addon"), icon: "info", acc: "chevron", desc: T("Step by step: from the catalog, with a link, with an addon's settings."), run: function () { push(stremioGuidePage(id)); } });
             rows.push({ label: T("Your Addons"), value: String((s.addons || []).length), acc: "chevron", desc: T("See, set up, order or remove the addons of your Stremio account, without Stremio's app."), run: function () { push(addonsPage(id)); } });
             rows.push({ label: T("Add an Addon"), icon: "plus", acc: "chevron", desc: T("From Stremio's catalog in a press, or its link pasted from your phone."), run: function () { push(addAddonPage(id)); } });
+            // (2.2, #106) the catalogs of the addons (Cinemeta's Popular, New, Featured…) as chips in Movies and Series
+            rows.push({ label: T("Catalogs in Movies and Series"), value: s.noCatalogs ? T("Off") : T("On"),
+                desc: T("The lists of your addons (Popular, New, Featured, a catalog addon's) in Movies and Series, under Genres. Off: their titles only show in Search."),
+                run: function () { var off = !s.noCatalogs; s.noCatalogs = off; D.updateSource(id, { noCatalogs: off }); loadWithProgress(s, function () { replaceTop(sourcePage(id)); }); } });
             // your debrid service: the torrents of every addon as direct links (stremio.js)
             // (2.0) none of it in the iPhone and iPad App Store build (TV.NO_TORRENTS)
             if (!TV.NO_TORRENTS) {
