@@ -12,7 +12,7 @@ La TV en direct avec un vrai guide, les films et les séries avec leurs images, 
 **Téléphone et tablette :** iPhone · iPad · Android<br>
 **Ordinateur :** Windows · Mac · Linux · Steam Deck
 
-Gratuit. Créé par **Knikt** (Gero Corp.), l'auteur d'[APL Launcher](https://github.com/Knikt/APL-Launcher). [aplsuite.com](https://aplsuite.com)
+Gratuit. Créé par **Knikt** (Gero Corp.), l'auteur d'[APL Launcher](https://github.com/Knikt/APL-Launcher). [aplsuite.com](https://aplsuite.com) · [contact@aplsuite.com](mailto:contact@aplsuite.com)
 
 [![Latest version](https://img.shields.io/github/v/release/Knikt/APL-TV?label=version)](https://github.com/Knikt/APL-TV/releases/latest) [![r/APLSuite](https://img.shields.io/badge/reddit-r%2FAPLSuite-ff4500?logo=reddit&logoColor=white)](https://www.reddit.com/r/APLSuite/) [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-555)](LICENSE)
 
@@ -311,7 +311,7 @@ Les deux sont faits pour aller ensemble : APL TV a le look du launcher, ses sons
 
 ## Questions
 
-Pose ta question sur [r/APLSuite](https://www.reddit.com/r/APLSuite/), le subreddit d'APL TV et d'APL Launcher, ou dans une [issue](../../issues/new/choose).
+Pose ta question sur [r/APLSuite](https://www.reddit.com/r/APLSuite/), le subreddit d'APL TV et d'APL Launcher, ou dans une [issue](../../issues/new/choose). Pour tout ce qui est privé (presse, partenariats, licence), écris à [contact@aplsuite.com](mailto:contact@aplsuite.com).
 
 **Quelles playlists marchent ?** Les liens M3U, les comptes Xtream, les portails Stalker (l'adresse du portail et une adresse MAC), ton propre serveur Jellyfin, Emby ou Plex, et les addons Stremio. Ajoutes-en autant que tu veux : quand il y en a plusieurs, chaque catégorie affiche le nom de sa playlist.
 
@@ -364,6 +364,7 @@ APL TV est gratuit, et son code source est visible par tous : tu peux le lire, a
 
 - Les contributions sont les bienvenues : [CONTRIBUTING.md](CONTRIBUTING.md) te permet de modifier le code pour proposer ta modification ici en pull request (en ouvrir une veut dire accepter son accord des contributeurs).
 - Les noms et les logos (APL TV, APL Launcher, APL Suite) ne font pas partie de la licence : voir [TRADEMARKS.md](TRADEMARKS.md).
+- Pour tout usage que la licence n'autorise pas, écris à [contact@aplsuite.com](mailto:contact@aplsuite.com).
 - Les versions d'avant la 2.0 ont été publiées sous licence MIT et la gardent.
 - Les bibliothèques et les polices des autres gardent leur propre licence (listées dans les Crédits).
 

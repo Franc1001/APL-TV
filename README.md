@@ -12,7 +12,7 @@ Live TV with a real guide, movies and series with their artwork, a whole tab for
 **Phone and tablet:** iPhone · iPad · Android<br>
 **Computer:** Windows · Mac · Linux · Steam Deck
 
-Free. Created by **Knikt** (Gero Corp.), the maker of [APL Launcher](https://github.com/Knikt/APL-Launcher). [aplsuite.com](https://aplsuite.com)
+Free. Created by **Knikt** (Gero Corp.), the maker of [APL Launcher](https://github.com/Knikt/APL-Launcher). [aplsuite.com](https://aplsuite.com) · [contact@aplsuite.com](mailto:contact@aplsuite.com)
 
 [![Latest version](https://img.shields.io/github/v/release/Knikt/APL-TV?label=version)](https://github.com/Knikt/APL-TV/releases/latest) [![r/APLSuite](https://img.shields.io/badge/reddit-r%2FAPLSuite-ff4500?logo=reddit&logoColor=white)](https://www.reddit.com/r/APLSuite/) [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-555)](LICENSE)
 
@@ -311,7 +311,7 @@ The two are made to go together: APL TV has the launcher's look, its sounds and 
 
 ## Questions
 
-Ask on [r/APLSuite](https://www.reddit.com/r/APLSuite/), the subreddit of APL TV and APL Launcher, or in an [issue](../../issues/new/choose).
+Ask on [r/APLSuite](https://www.reddit.com/r/APLSuite/), the subreddit of APL TV and APL Launcher, or in an [issue](../../issues/new/choose). For anything private (press, partnerships, licensing), write to [contact@aplsuite.com](mailto:contact@aplsuite.com).
 
 **Which playlists work?** M3U links, Xtream logins, Stalker portals (the portal's address and a MAC address), your own Jellyfin, Emby or Plex server, and Stremio addons. Add as many as you want: when there are several, each category shows its playlist's name.
 
@@ -364,6 +364,7 @@ APL TV is free, and its source code is visible to everyone: you can read it, lea
 
 - Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) lets you change the code to propose your change here as a pull request (opening one means agreeing to its contributor agreement).
 - The names and logos (APL TV, APL Launcher, APL Suite) are not part of the license: see [TRADEMARKS.md](TRADEMARKS.md).
+- For any use the license doesn't allow, write to [contact@aplsuite.com](mailto:contact@aplsuite.com).
 - Versions before 2.0 were published under the MIT License and keep it.
 - Libraries and fonts from others keep their own licenses (listed under Credits).
 
