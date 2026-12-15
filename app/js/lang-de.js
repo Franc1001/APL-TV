@@ -1464,6 +1464,8 @@ window.TV_LANG_DE = {
     "When a title has versions in IMAX, 70 mm, Dolby Vision, HDR10+ or Dolby Atmos, they come first.": "Hat ein Titel Versionen in IMAX, 70 mm, Dolby Vision, HDR10+ oder Dolby Atmos, stehen sie ganz oben.",
     "Reduce Motion": "Animationen reduzieren",
     "No animations nor slides, and solid panels instead of glass. Lighter for a slow TV.": "Keine Animationen und Überblendungen, dazu undurchsichtige Flächen statt Glas. Das entlastet einen langsamen Fernseher.",
+    "Country for Sports": "Land für Sport",
+    "Who shows which competition where you live: Sports finds those channels in your lists, even before the TV guide has the match.": "Wer welchen Wettbewerb bei dir zeigt: Sport findet diese Sender in deinen Listen, noch bevor der TV-Guide das Spiel hat.",
     "Hide Scores": "Ergebnisse ausblenden",
     "Scores, results and scorers stay hidden in Sports, for the matches you will watch later. On a match's page, Show the Score.": "Spielstände, Ergebnisse und Torschützen bleiben im Bereich Sport verborgen, damit du Spiele später ohne Spoiler schauen kannst. Auf der Seite eines Spiels: „Ergebnis anzeigen“.",
     "Show, hide, move and rename the rows of Home, and make your own collections.": "Blende die Zeilen des Startbildschirms ein oder aus, verschieb und benenn sie um und leg eigene Sammlungen an.",

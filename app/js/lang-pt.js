@@ -1341,6 +1341,8 @@ window.TV_LANG_PT = {
     "When a title has versions in IMAX, 70 mm, Dolby Vision, HDR10+ or Dolby Atmos, they come first.": "Quando um título tem versões em IMAX, 70 mm, Dolby Vision, HDR10+ ou Dolby Atmos, elas vêm primeiro.",
     "Reduce Motion": "Reduzir movimento",
     "No animations nor slides, and solid panels instead of glass. Lighter for a slow TV.": "Sem animações nem deslizamentos, e painéis sólidos em vez de vidro. Mais leve para uma TV lenta.",
+    "Country for Sports": "País para esportes",
+    "Who shows which competition where you live: Sports finds those channels in your lists, even before the TV guide has the match.": "Quem transmite cada competição onde você mora: Esportes encontra esses canais nas suas listas, mesmo antes de o guia de TV ter a partida.",
     "Hide Scores": "Ocultar placares",
     "Scores, results and scorers stay hidden in Sports, for the matches you will watch later. On a match's page, Show the Score.": "Placares, resultados e autores dos gols ficam ocultos em Esportes, para as partidas que você vai assistir depois. Na página de uma partida: Mostrar o placar.",
     "Sports Channels": "Canais de esportes",

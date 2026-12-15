@@ -208,6 +208,11 @@
                 var was = TV.pref("lightMode");
                 choose(T("Light Mode"), "lightMode", LIGHT, function () { if (TV.pref("lightMode") !== was) setTimeout(function () { global.location.reload(); }, 300); });
             } });
+        // the country whose TV rights Sports follows ("On SuperSport where you live"): the screen's region, or yours
+        if (TV.sports && TV.sports.rightsCountries) rows.push({ label: T("Country for Sports"), acc: "chevron",
+            value: TV.pref("sportsCountry") && TV.pref("sportsCountry") !== "auto" ? countryName(TV.pref("sportsCountry")) : T("Automatic") + " (" + countryName(TV.sports.country()) + ")",
+            desc: T("Who shows which competition where you live: Sports finds those channels in your lists, even before the TV guide has the match."),
+            run: function () { choose(T("Country for Sports"), "sportsCountry", [["auto", T("Automatic")]].concat(TV.sports.rightsCountries().map(function (c) { return [c, countryName(c)]; })), function () { TV.sports.regionChanged(); }); } });
         rows.push(toggleRow(T("Hide Scores"), "spoilerFree", T("Scores, results and scorers stay hidden in Sports, for the matches you will watch later. On a match's page, Show the Score."), function () { document.body.classList.toggle("no-spoil", !!TV.pref("spoilerFree")); }));
         rows.push({ label: T("Home"), acc: "chevron", icon: "grid", desc: T("Show, hide, move and rename the rows of Home, and make your own collections."), run: function () { push(homePage()); } });
         var spc = sportsChans();
@@ -927,7 +932,7 @@
 
     /* ---------- languages, subtitles, hidden titles ---------- */
     function countryName(c) {
-        var n = { FR: "France", BE: "Belgique / België", CH: "Suisse / Schweiz", CA: "Canada", US: "United States", GB: "United Kingdom", DE: "Deutschland", ES: "España", IT: "Italia", NL: "Nederland", PT: "Portugal", BR: "Brasil" };
+        var n = { FR: "France", BE: "Belgique / België", CH: "Suisse / Schweiz", CA: "Canada", US: "United States", GB: "United Kingdom", DE: "Deutschland", ES: "España", IT: "Italia", NL: "Nederland", PT: "Portugal", BR: "Brasil", PL: "Polska", AL: "Shqipëria" };
         return n[c] || c;
     }
     function langChoices() { return TV.langs.list.map(function (c) { return [c, TV.langs.name(c)]; }); }

@@ -1171,6 +1171,8 @@ window.TV_LANG_IT = {
     "Because You Watched {title}": "Perché hai guardato {title}",
     "Top 10 Today": "Top 10 di oggi",
     "Show the Score": "Mostra il risultato",
+    "Country for Sports": "Paese per lo sport",
+    "Who shows which competition where you live: Sports finds those channels in your lists, even before the TV guide has the match.": "Chi trasmette quale competizione dove vivi: Sport trova quei canali nelle tue liste, anche prima che la guida TV abbia la partita.",
     "Hide Scores": "Nascondi i risultati",
     "Scores, results and scorers stay hidden in Sports, for the matches you will watch later. On a match's page, Show the Score.": "Risultati e marcatori restano nascosti in Sport, per le partite che guarderai più tardi. Nella pagina di una partita: Mostra il risultato.",
     "Reduce Motion": "Riduci il movimento",
