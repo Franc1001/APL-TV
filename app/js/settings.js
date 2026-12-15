@@ -218,6 +218,15 @@
         rows.push(toggleRow(T("Sports Tab"), "sportsTab", ownDesc(T("The Sports tab in the top bar. Off: it goes away, and Sports loads nothing at all.")), function () { TV.shell.retab(); }));
         // #48: the Guide tab can go too; Live TV and the player keep showing what's on
         rows.push(toggleRow(T("Guide Tab"), "guideTab", T("The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on."), function () { TV.shell.retab(); }));
+        // Live TV as cards (the channel full screen behind them) or as a list (the categories in a column, the channel in a picture)
+        rows.push({ label: T("Live TV Layout"), value: TV.pref("liveLayout") === "list" ? T("List") : T("Cards"), acc: "chevron",
+            desc: T("Cards: the channels in a row at the bottom, the channel full screen behind them. List: the categories in a column at the left, the channels one under the other, the channel in a picture at the right."),
+            run: function () {
+                TV.menu(T("Live TV Layout"), [["cards", T("Cards")], ["list", T("List")]].map(function (o) {
+                    var on = (TV.pref("liveLayout") === "list" ? "list" : "cards") === o[0];
+                    return { label: o[1], check: on, focus: on, run: function () { TV.setPref("liveLayout", o[0]); redraw(); } };
+                }));
+            } });
         rows.push({ label: T("Adult Content"), value: TV.pref("showAdult") ? T("Shown") : T("Hidden"), desc: T("Categories and channels for adults are hidden everywhere."),
             run: function () {
                 if (TV.pref("showAdult")) { TV.setPref("showAdult", false); D.rebuild(); redraw(); return; }

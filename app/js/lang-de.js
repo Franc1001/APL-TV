@@ -1105,6 +1105,11 @@ window.TV_LANG_DE = {
     "Your provider still counts the video you just left.": "Dein Anbieter zählt das Video, das du gerade verlassen hast, noch als aktive Verbindung.",
     "With an account for one screen, wait a few minutes, then try again.": "Wenn dein Konto nur ein Gerät erlaubt, warte ein paar Minuten und versuch es dann noch einmal.",
     "Guide Tab": "Programm-Tab",
+    /* Live TV Layout (Settings > Display) */
+    "Live TV Layout": "Live-TV-Ansicht",
+    "Cards": "Kacheln",
+    "List": "Liste",
+    "Cards: the channels in a row at the bottom, the channel full screen behind them. List: the categories in a column at the left, the channels one under the other, the channel in a picture at the right.": "Kacheln: die Sender in einer Reihe unten, der Sender im Vollbild dahinter. Liste: die Kategorien in einer Spalte links, die Sender untereinander, der Sender in einem Bild rechts.",
     "The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on.": "Der Tab „Programm“ in der oberen Leiste. Aus: Er verschwindet; Live-TV und der Player zeigen weiterhin, was läuft.",
     "Turn the Screen Off": "Bildschirm ausschalten",
     "User Agent": "User-Agent",
