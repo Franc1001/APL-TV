@@ -637,8 +637,8 @@
         // a tab: straight to its page (walking the arrows across the tabs opened each one on the way)
         var tabEl = d.item && d.item.classList.contains("tab") ? d.item : null;
         if (tabEl && TV.shell && TV.shell.tapTab && TV.shell.tapTab(tabEl)) return;
-        // (2.1) a phone's Live TV: the channel's picture at its top, touched: full screen (js/live.js stageTap)
-        if (TV.PORTRAIT && TV.live && TV.live.stageTap && onTabsScreen() && TV.live.stageTap(e.clientX, e.clientY)) return;
+        // (2.1) a phone's Live TV: the channel's picture at its top, touched: full screen (js/live.js stageTap); the List layout's too
+        if ((TV.PORTRAIT || (TV.live && TV.live.listMode && TV.live.listMode())) && TV.live && TV.live.stageTap && onTabsScreen() && TV.live.stageTap(e.clientX, e.clientY)) return;
         // the player (Live TV): its channel list, buttons and picture answer a tap where it is (js/osd.js)
         if (TV.osd && TV.osd.isOpen() && TV.osd.tap && TV.osd.tap(d.item && d.item.closest(".osd") ? d.item : d.target)) return;
         if (!d.item) return;                                   // nothing to press there

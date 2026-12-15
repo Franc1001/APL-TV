@@ -81,6 +81,57 @@
 .lv__nextitem b { font-weight: 700; color: #fff; }
 .lv__hint { position: absolute; right: 96px; top: 588px; font-size: 20px; color: rgba(255,255,255,0.72); }
 .lv__empty { position: absolute; left: 0; top: 50px; font-size: 26px; color: rgba(255,255,255,0.85); white-space: nowrap; }
+/* Live TV as a list (js/live.js listMode, Settings > Display > Live TV Layout): the categories in a column at the left,
+   the channels one under the other in the middle, the channel in a picture at the right (js/live.js PV, the same place
+   as .lv__pv) with what is on under it. The page is dark around the picture and clear where it plays (its shadow). */
+.lv__side, .lv__pv { display: none; }
+.lv--list .lv__scrim, .lv--list .lv__chips, .lv--list .lv__hint { display: none; }
+.lv--list .lv__pv { display: block; position: absolute; left: 1236px; top: 150px; width: 624px; height: 351px; border-radius: 26px;
+                    box-shadow: 0 0 0 4000px #0c0d13; pointer-events: none; }
+.lv--list .lv__side { display: block; position: absolute; left: 60px; top: 150px; bottom: 44px; width: 452px; border-radius: 34px;
+                      background: var(--glass), rgba(26,28,36,0.72); box-shadow: var(--glass-shadow); }
+.lvs__lens { position: absolute; left: 14px; right: 14px; top: 16px; height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 22px;
+             border-radius: 30px; font-size: 24px; font-weight: 600; color: rgba(255,255,255,0.78); background: rgba(255,255,255,0.1); }
+.lvs__lens.is-focused { background: var(--focus-bg); color: var(--focus-fg); }
+.lvs__clip { position: absolute; left: 14px; right: 14px; top: 92px; bottom: 14px; overflow: hidden; }
+.lvs__in { position: absolute; left: 0; right: 0; top: 0; transition: transform 220ms var(--ease); will-change: transform; }
+.lvs__row { position: absolute; left: 0; right: 0; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-radius: 30px;
+            font-size: 24px; font-weight: 500; color: rgba(255,255,255,0.82); white-space: nowrap; }
+.lvs__row.is-current { background: rgba(255,255,255,0.15); color: #fff; }
+.lvs__row.is-focused { background: var(--focus-bg); color: var(--focus-fg); }
+.lvs__row.is-focused .lrow__flag { background: rgba(0,0,0,0.08); color: #3a3a3c; }
+.lvs__icon { flex: none; display: flex; }
+.lvs__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lvs__n { flex: none; font-size: 19px; font-weight: 600; opacity: 0.66; }
+.lv--list .lv__cards { left: 532px; width: 684px; top: 150px; bottom: 44px; height: auto; border-radius: 34px; overflow: hidden;
+                       background: var(--glass), rgba(26,28,36,0.72); box-shadow: var(--glass-shadow); }
+.lv--list .lv__cards .lv__cardin { left: 12px; right: 12px; top: 12px; height: auto; }
+.lv--list .lv__cards.is-down .lcard { left: 0; right: 0; height: 84px; padding: 0 18px 0 4px; border-radius: 22px; grid-template-columns: 62px 122px 1fr; column-gap: 16px; }
+.lv--list .lcard__no { grid-column: 1; grid-row: 1 / 3; align-self: center; text-align: center; font-size: 22px; font-weight: 700; color: rgba(255,255,255,0.66); }
+.lv--list .lv__cards.is-down .lcard__art { grid-column: 2; width: 122px; height: 68px; border-radius: 12px; }
+.lv--list .lv__cards.is-down .lcard__logo { left: 10px; right: 10px; top: 8px; bottom: 12px; font-size: 16px; line-height: 1.15; overflow: hidden; word-break: break-word; }   /* (a channel without a logo: its name, small) */
+.lv--list .lcard__num, .lv--list .lcard__q { display: none; }
+.lv--list .lv__cards.is-down .lcard__t { grid-column: 3; font-size: 25px; }
+.lv--list .lv__cards.is-down .lcard__p { grid-column: 3; font-size: 20px; margin-top: 2px; }
+.lv--list .lv__cards.is-down .lcard.is-focused { transform: none; background: var(--focus-bg); color: var(--focus-fg); }
+.lv--list .lcard.is-focused .lcard__no, .lv--list .lcard.is-focused .lcard__p { color: inherit; opacity: 0.72; }
+.lv--list .lcard.is-playing .lcard__no { color: #4cc2ff; opacity: 1; }
+.lv--list .lv__empty { left: 24px; top: 24px; white-space: normal; width: 620px; }
+.lv--list .lv__stage { display: flex; position: absolute; left: 1236px; top: 150px; width: 624px; height: 351px; border-radius: 26px; overflow: hidden;
+                       flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: linear-gradient(160deg, #2a3044 0%, #161a26 100%); }
+.lv--list.has-play > .lv__stage { display: none; }
+.lv--list .lv__stagelogo { width: 260px; height: 130px; }
+.lv--list .lv__stageplay { width: 72px; height: 72px; }
+.lv--list .lv__wait { left: 1236px; right: auto; width: 624px; top: 290px; }
+.lv--list .lv__hero { left: 1236px; top: 526px; width: 624px; }
+.lv--list .lv__brand { height: 60px; gap: 16px; margin-bottom: 12px; }
+.lv--list .lv__logo { height: 56px; width: 160px; font-size: 28px; white-space: nowrap; overflow: hidden; }
+.lv--list .lv__title { font-size: 38px; letter-spacing: -0.5px; margin-bottom: 10px; text-shadow: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lv--list .lv__meta { font-size: 22px; gap: 14px; margin-bottom: 10px; }
+.lv--list .lv__meta .bar { width: 150px; }
+.lv--list .lv__desc { width: auto; font-size: 21px; text-shadow: none; }
+.lv--list .lv__next { left: 1236px; right: auto; width: 624px; top: auto; bottom: 44px; height: auto; display: flex; flex-direction: column; gap: 10px; }
+.lv--list .lv__next > .lv__nextitem { height: 48px; max-width: none; margin-left: 0; }    /* (no-gap: one under the other) */
 
 /* ---------- the guide over the picture: the channel plays behind, the grid sits on clear glass ---------- */
 .guide__hole { display: none; }
@@ -165,7 +216,7 @@
 .bg__img { transition: opacity 700ms ease; will-change: opacity; }
 
 /* Test switches (development builds) */
-.t-noslide .live__list, .t-noslide .row__strip, .t-noslide .vod__gridin, .t-noslide .guide__rows, .t-noslide .home, .t-noslide .lv__cardin, .t-noslide .lv__chipstrip { transition: none !important; }
+.t-noslide .live__list, .t-noslide .row__strip, .t-noslide .vod__gridin, .t-noslide .guide__rows, .t-noslide .home, .t-noslide .lv__cardin, .t-noslide .lv__chipstrip, .t-noslide .lvs__in { transition: none !important; }
 .t-noscale .card, .t-noscale .lcard, .t-noscale .ep, .t-noscale .pcard, .t-noscale .chip, .t-noscale .btn, .t-noscale .tab, .t-noscale .crow, .t-noscale .lrow, .t-noscale .srow { transition: none !important; }
 .t-noshadow .card__art, .t-noshadow .card.is-focused .card__art { box-shadow: none !important; }
 .t-noart .card__img { display: none; }
@@ -1510,7 +1561,7 @@ html.is-native .nat-x { overflow-x: auto !important; overflow-y: hidden !importa
 html.is-native .nat-x::-webkit-scrollbar { display: none; }
 html.is-native .nat-y > .live__list, html.is-native .nat-y > .vod__gridin, html.is-native .nat-x > .row__strip, html.is-native .nat-x > .lv__cardin,
 html.is-native .nat-y > .lv__cardin, html.is-native .nat-y > .search__in, html.is-native .nat-x > .vod__chipstrip,
-html.is-native .nat-x > .lv__chipstrip, html.is-native .nat-y > .match__scroll, html.is-native .nat-y > .sfav__list { transform: none !important; transition: none !important; }
+html.is-native .nat-x > .lv__chipstrip, html.is-native .nat-y > .match__scroll, html.is-native .nat-y > .sfav__list, html.is-native .nat-y > .lvs__in { transform: none !important; transition: none !important; }
 /* a whole page (Home, a library, a title's page, a person, Sports): it fills its screen and scrolls inside it */
 html.is-native .nat-page { top: 0; bottom: 0; height: auto; transform: none !important; transition: none !important; }
 html.is-native .sports.nat-page { position: absolute; }
@@ -1835,6 +1886,12 @@ html[class] .osd--vod .osd__bar::before { display: none; }
 .no-gap .lv__next > .dot { margin-left: calc(14px + 14px); }
 .no-gap .lv__nextitem > * + * { margin-left: 12px; }
 .no-gap .lv__nextitem > .dot { margin-left: calc(14px + 12px); }
+.no-gap .lvs__lens > * + * { margin-left: 14px; }
+.no-gap .lvs__lens > .dot { margin-left: calc(14px + 14px); }
+.no-gap .lvs__row > * + * { margin-left: 12px; }
+.no-gap .lvs__row > .dot { margin-left: calc(14px + 12px); }
+.no-gap .lv--list .lv__stage > * + * { margin-top: 18px; }
+.no-gap .lv--list .lv__next > * + * { margin-top: 10px; }
 .no-gap .detail__seen > * + * { margin-left: 6px; }
 .no-gap .detail__seen > .dot { margin-left: calc(14px + 6px); }
 .no-gap .ep__seen > * + * { margin-left: 6px; }
@@ -1934,6 +1991,9 @@ html.has-tx .alert__msg { font-size: calc(29px * var(--tx, 1)); }
 html.has-tx .lv__desc { font-size: calc(24px * var(--tx, 1)); }
 html.has-tx .lcard__t { font-size: calc(22px * var(--tx, 1)); }
 html.has-tx .lcard__p { font-size: calc(19px * var(--tx, 1)); }
+html.has-tx .lv--list .lv__cards.is-down .lcard__t { font-size: calc(25px * var(--tx, 1)); }
+html.has-tx .lv--list .lv__cards.is-down .lcard__p { font-size: calc(20px * var(--tx, 1)); }
+html.has-tx .lv--list .lv__desc { font-size: calc(21px * var(--tx, 1)); }
 html.has-tx .pv__sub { font-size: calc(24px * var(--tx, 1)); }
 html.has-tx .pz__plot { font-size: calc(25px * var(--tx, 1)); }
 html.has-tx.is-portrait .hero__meta { font-size: calc(22px * var(--tx, 1)); }

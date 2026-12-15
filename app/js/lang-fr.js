@@ -1127,6 +1127,11 @@ window.TV_LANG_FR = {
     "With an account for one screen, wait a few minutes, then try again.": "Avec un abonnement pour un seul écran, attends quelques minutes, puis réessaie.",
     /* The Guide tab can go (#48) */
     "Guide Tab": "Onglet Guide",
+    /* Live TV Layout (Settings > Display) */
+    "Live TV Layout": "Disposition de la TV en direct",
+    "Cards": "Cartes",
+    "List": "Liste",
+    "Cards: the channels in a row at the bottom, the channel full screen behind them. List: the categories in a column at the left, the channels one under the other, the channel in a picture at the right.": "Cartes : les chaînes en rangée en bas, la chaîne en plein écran derrière. Liste : les catégories en colonne à gauche, les chaînes les unes sous les autres, la chaîne dans une image à droite.",
     "The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on.": "L'onglet Guide TV dans la barre du haut. Désactivé : il disparaît ; la TV en direct et le lecteur montrent toujours ce qui passe.",
     /* Screen off on LG (#49), a playlist's user agent */
     "Turn the Screen Off": "Éteindre l'écran",

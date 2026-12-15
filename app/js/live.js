@@ -19,8 +19,14 @@
     // (iPhone 08/12) upright, the channel at the very top, under the status bar (the tabs went to the bottom)
     /* (iPhone 08/12) the phone layout: upright, the channel across the top under the status bar; sideways (TV.WIDE), at the
        left, 56 % of the room between the island and the home bar's side (css/tv2.css --lvw) */
+    /* Live TV as a list (Settings > Display > Live TV Layout > List): the categories in a column at the left, the
+       channels one under the other in the middle, the channel in a picture at the right with what is on under it.
+       The TV's layout only (a phone held upright keeps its own). PV: where that picture plays, in page pixels
+       (css/tv2.css .lv--list .lv__pv) */
+    var PV = [1236, 150, 624, 351];
+    function listMode() { return !TV.PORTRAIT && TV.pref("liveLayout") === "list"; }
     function rectNow() {
-        if (!TV.PORTRAIT) return FULL;
+        if (!TV.PORTRAIT) return listMode() ? PV.slice() : FULL;
         // (2.1) under the page's top (Channels | Guide | Sports and your picture: js/app.js paintHead)
         var top = TV.safe.top + (TV.headRoom ? TV.headRoom() : 0);
         if (TV.WIDE) { var vw = Math.round((TV.PW - TV.safe.left - TV.safe.right) * 0.56); return [TV.safe.left, top, vw, Math.round(vw * 9 / 16)]; }
@@ -28,11 +34,14 @@
     }
     var root, stage, hero, wait, chipStrip, cardsBox, nextBox, hint, cards, chipEls = [], cats = [], catIndex = 0, chipScroll = 0, lens = false, lensEl = null;
     var zone = "cards", playing = null, playOpts = null, visible = false, built = false, previewTimer = null, chipTimer = null;
+    var pv, side, sideLens, sideList, shownCat = null;      // the List layout: the picture's place, the categories' column
 
     function build() {
         root = TV.$("v-live");
         root.innerHTML = "";
         root.appendChild(el("div", "lv__scrim"));
+        pv = el("div", "lv__pv");                // List layout: the page dark around the picture, clear where it plays
+        root.appendChild(pv);
         stage = el("div", "lv__stage");          // (iPhone 08/12) upright, nothing playing yet: the channel's logo where its picture goes
         root.appendChild(stage);
         wait = el("div", "lv__wait is-hidden", "<div class='osd__spin'></div>");
@@ -53,16 +62,53 @@
         root.appendChild(hint);
         cards = new TV.HList({ clip: cardsBox, inner: inner, step: 336, viewW: 1728, render: renderCard, onFocus: onCardFocus,
             onWindow: function (a, b) { for (var i = a; i < b; i++) { var c = cards.items[i]; if (c) TV.prefetchLogo(c.logo); } } });
+        // List layout: the search, then every category one under the other
+        side = el("div", "lv__side");
+        sideLens = el("div", "lvs__lens", TV.icon("search", 26) + "<span>" + esc(T("Search")) + "</span>");
+        side.appendChild(sideLens);
+        var sideClip = el("div", "lvs__clip"), sideIn = el("div", "lvs__in");
+        sideClip.appendChild(sideIn);
+        side.appendChild(sideClip);
+        root.appendChild(side);
+        sideList = new TV.HList({ clip: sideClip, inner: sideIn, step: 66, viewW: 800, vert: true, render: renderSide, onFocus: onSideFocus });
         built = true;
+    }
+    function renderSide(c, j) {
+        if (!c) return el("div", "lvs__row");
+        var icon = c.id === "fav" ? TV.icon("star", 22) : c.mine ? TV.icon("tv", 22) : isPinned(c) ? TV.icon("pin", 22) : "";
+        var r = el("div", "lvs__row" + (j === catIndex ? " is-current" : ""),
+            (icon ? "<span class='lvs__icon'>" + icon + "</span>" : "") + "<span class='lvs__name'>" + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + "</span>" +
+            (c.count ? "<span class='lvs__n'>" + c.count + "</span>" : ""));
+        return r;
+    }
+    /* a category reached in the column (a finger on a phone or a tablet; the arrows go through paintChips): its channels
+       a moment later, as the chips do */
+    function onSideFocus(i) {
+        if (i === catIndex) return;
+        catIndex = i; lens = false; zone = "chips"; cards.setActive(false); paintChips();
+        clearTimeout(chipTimer);
+        chipTimer = setTimeout(function () { loadCategory(); }, 380);
+    }
+    function idOf(id) { for (var i = 0; i < cats.length; i++) if (cats[i].id === id) return i; return -1; }
+    /* the categories made again for the layout in use (the List has no "Categories" entry: they are all in its column) */
+    function recat() {
+        var id = cats[catIndex] && cats[catIndex].id;
+        cats = categories();
+        var at = idOf(id);
+        catIndex = at >= 0 ? at : Math.max(0, Math.min(catIndex, cats.length - 1));
+        buildChips(); paintChips();
     }
     /* (2.0, iPhone 08/12) a phone held upright: the channels one under the other down to the tabs, as phone apps list
        them (css/tv2.css .is-portrait .lcard), the remote's Up and Down moving in them; sideways, the row of cards */
     function shapeCards() {
-        var tall = TV.PORTRAIT, h = cardsBox.clientHeight;
-        var step = tall ? 128 : 336, view = tall ? Math.max(256, (h || 700) - 20) : 1728;
+        var lst = listMode(), tall = TV.PORTRAIT || lst;
+        root.classList.toggle("lv--list", lst);
+        cardsBox.classList.toggle("is-down", tall);
+        var h = cardsBox.clientHeight;
+        var step = lst ? 92 : tall ? 128 : 336, view = lst ? Math.max(276, (h || 880) - 24) : tall ? Math.max(256, (h || 700) - 20) : 1728;
+        if (lst) sideList.viewW = Math.max(200, sideList.clip.clientHeight || 800);
         if (cards.vert === tall && cards.step === step && cards.viewW === view) return false;
         cards.vert = tall; cards.step = step; cards.viewW = view;
-        cardsBox.classList.toggle("is-down", tall);
         return true;
     }
 
@@ -81,7 +127,8 @@
         pins.forEach(function (id) { if (byId[id]) list.push(byId[id]); });
         shown.forEach(function (c) { if (pins.indexOf(c.id) < 0) list.push(c); });
         // first: every category in a list (a big account has hundreds: too many to scroll through here)
-        list.unshift({ id: "pick", name: T("Categories"), count: 0 });
+        // (the List layout: none, its column has them all)
+        if (!listMode()) list.unshift({ id: "pick", name: T("Categories"), count: 0 });
         return list;
     }
     function pinned() { var p = TV.pref("pinnedCats"); return Array.isArray(p) ? p : []; }
@@ -120,9 +167,15 @@
     /* (2.0) The chips made again only when what they show changed (coming back to Live TV made them all again) */
     var chipsSig = "";
     function buildChips() {
-        var sig = cats.map(function (c) { return c.id + ":" + c.count + ":" + c.name + (isPinned(c) ? ":p" : ""); }).join("|");
-        if (sig === chipsSig && chipEls.length) return;
+        var sig = (listMode() ? "L|" : "") + cats.map(function (c) { return c.id + ":" + c.count + ":" + c.name + (isPinned(c) ? ":p" : ""); }).join("|");
+        if (sig === chipsSig && (chipEls.length || sideList.items.length)) return;
         chipsSig = sig;
+        if (listMode()) {                    // the List layout: the column, no chips
+            chipStrip.innerHTML = ""; chipEls = []; lensEl = null; lens = false;
+            sideList.set(cats, catIndex);
+            return;
+        }
+        sideList.set([], 0);
         chipStrip.innerHTML = "";
         // the magnifier, left of the categories: opens the quick search (the one of the Search tab) from here
         lensEl = el("div", "chip chip--lens", TV.icon("search", 24));
@@ -138,6 +191,14 @@
     }
     function paintChips() {
         var focusOn = zone === "chips" && TV.shell.focusOn() === "view";
+        if (listMode()) {
+            sideLens.classList.toggle("is-focused", focusOn && lens);
+            if (sideList.index !== catIndex) sideList.focus(catIndex, true);
+            sideList.setActive(focusOn && !lens);
+            for (var k in sideList.cards) sideList.cards[k].classList.toggle("is-current", +k === catIndex);
+            if (focusOn && lens) TV.lift(sideLens);
+            return;
+        }
         if (lensEl) lensEl.classList.toggle("is-focused", focusOn && lens);
         chipEls.forEach(function (e, i) {
             e.classList.toggle("is-focused", focusOn && !lens && i === catIndex);
@@ -155,6 +216,7 @@
     function loadCategory(keepId) {
         var c = cats[catIndex];
         if (!c || c.id === "pick") return;
+        shownCat = c.id;
         TV.setPref("liveCat", c.id);
         var items = D.channelsIn(c.id), idx = 0;
         var want = keepId || (playing && playing.id);
@@ -187,6 +249,7 @@
         if (!cur) b.style.display = "none";
         art.appendChild(b);
         if (D.isFav(ch.id)) art.appendChild(el("div", "lcard__fav", TV.icon("star", 22)));
+        if (listMode()) c.appendChild(el("span", "lcard__no", String(ch.num)));      // the List layout: the number before the logo
         c.appendChild(art);
         c.appendChild(el("div", "lcard__t", esc(ch.name)));
         var p = el("div", "lcard__p", cur ? esc(cur[2]) : "&nbsp;");
@@ -222,7 +285,7 @@
         var logo = el("div", "lv__logo");
         TV.logoBox(logo, ch);
         hero.innerHTML = "";
-        if (stage && TV.PORTRAIT) {
+        if (stage && (TV.PORTRAIT || listMode())) {
             stage.innerHTML = "";
             var big = el("div", "lv__stagelogo");
             TV.logoBox(big, ch);
@@ -242,7 +305,7 @@
         if (cur && cur[3]) hero.appendChild(el("div", "lv__desc", esc(cur[3])));
         // What comes next on this channel
         nextBox.innerHTML = "";
-        TV.epg.range(ch, now, now + 8 * 3600000).filter(function (p) { return p[0] > now; }).slice(0, 4).forEach(function (p) {
+        TV.epg.range(ch, now, now + 8 * 3600000).filter(function (p) { return p[0] > now; }).slice(0, listMode() ? 3 : 4).forEach(function (p) {
             nextBox.appendChild(el("div", "lv__nextitem", "<b>" + TV.hhmm(p[0]) + "</b><span>" + esc(p[2]) + "</span>"));
         });
     }
@@ -310,7 +373,7 @@
         return best;
     }
     // (2.1) a channel started again (its backup, MPEG-TS for HLS): at the size its picture has now, not the one it began with
-    function rectAgain(rect) { return TV.osd && TV.osd.isOpen() ? FULL : visible && TV.PORTRAIT && !(TV.multiview && TV.multiview.isOpen()) ? rectNow() : rect; }
+    function rectAgain(rect) { return TV.osd && TV.osd.isOpen() ? FULL : visible && (TV.PORTRAIT || listMode()) && !(TV.multiview && TV.multiview.isOpen()) ? rectNow() : rect; }
     function takeOver(ch, rect, more) {
         var next = backupOf(ch);
         if (!next) return false;
@@ -418,7 +481,7 @@
             var toGuide = !visible && last && document.body.classList.contains("in-guide") && (TV.pref("guideKeep") || TV.pref("autoPreview"));
             if (toGuide) { TV.player.setRect(FULL); if (TV.views.guide && TV.views.guide.playing) TV.views.guide.playing(last.id); }
             else if (!visible) { TV.player.stop(); playing = null; markPlaying(); }
-            else if (TV.PORTRAIT) TV.player.setRect(rectNow());
+            else if (TV.PORTRAIT || listMode()) TV.player.setRect(rectNow());     // (the List layout: back in its picture)
         }, function onZap(c) { playing = c; });
     }
     function select(id) {
@@ -564,22 +627,68 @@
         return any;
     }
 
+    /* ---------- the List layout's keys ----------
+       The column of categories: ▲ ▼ through them (their channels come a moment later), ▲ at the top: the search,
+       ▶ to the channels. The channels: ▲ ▼ through them, ◀ back to the categories, ▲ at the first one: the tabs. */
+    function toList() {
+        clearTimeout(chipTimer);
+        if (cats[catIndex] && shownCat !== cats[catIndex].id) loadCategory();
+        if (!cards.items.length) { TV.sound.edge(); return; }
+        lens = false; zone = "cards"; cards.setActive(true); paintChips(); TV.sound.tick();
+    }
+    function listKey(code) {
+        var K = TV.KEY;
+        if (zone === "chips") {
+            if (lens) {
+                if (code === K.DOWN) { if (cats.length) { lens = false; TV.sound.tick(); paintChips(); } else TV.sound.edge(); return true; }
+                if (code === K.RIGHT) { toList(); return true; }
+                if (code === K.UP) return false;
+                if (code === K.LEFT) TV.sound.edge();
+                return code === K.LEFT;
+            }
+            if (code === K.UP || code === K.DOWN) {
+                if (code === K.UP && catIndex === 0) { lens = true; TV.sound.tick(); paintChips(); return true; }      // (its channels still come)
+                var n = catIndex + (code === K.UP ? -1 : 1);
+                if (n >= cats.length) { TV.sound.edge(); return true; }
+                catIndex = n; TV.sound.tick(); paintChips();
+                clearTimeout(chipTimer);
+                chipTimer = setTimeout(function () { loadCategory(); }, 380);
+                return true;
+            }
+            if (code === K.RIGHT) { toList(); return true; }
+            if (code === K.LEFT) { TV.sound.edge(); return true; }
+            return false;
+        }
+        switch (code) {
+            case K.UP: return cards.move(-1);                // the first channel: up to the tabs
+            case K.DOWN: if (!cards.move(1)) TV.sound.edge(); return true;
+            case K.LEFT: lens = false; zone = "chips"; cards.setActive(false); paintChips(); TV.sound.tick(); return true;
+            case K.RIGHT: TV.sound.edge(); return true;
+            case K.PLAY: case K.PLAYPAUSE: if (cards.current()) fullScreen(cards.current()); return true;
+        }
+        return false;
+    }
+
     /* ---------- the screen ---------- */
     var view = {
         show: function () {
             if (!built) build();
             visible = true;
             document.body.classList.add("in-live");
+            var reshaped = shapeCards();             // (first: the List layout or the cards, which the categories follow)
             cats = categories();
-            buildChips();
             var want = TV.pref("liveCat");
             if (want === "fav" && !D.favIds().length) want = null;
-            catIndex = D.favIds().length ? 1 : Math.min(4, cats.length - 1);   // after Categories: Favorites, or your first category
+            // Favorites, or your first category (after Categories, Favorites, Recent and All Channels)
+            catIndex = D.favIds().length ? idOf("fav") : Math.min(idOf("all") + 1, cats.length - 1);
             for (var i = 0; i < cats.length; i++) if (cats[i].id === want) { catIndex = i; break; }
+            buildChips();
             zone = "cards";
             paintChips();
-            if (shapeCards()) cards.refresh();
+            if (reshaped) cards.refresh();
             loadCategory(TV.pref("lastChannel"));
+            // the List layout: a channel still playing (back from the Guide, a video in the corner) goes into its picture
+            if (listMode() && current() && !TV.osd.isOpen() && !TV.multiview.isOpen()) TV.player.setRect(rectNow());
             this.blur();
         },
         hide: function (next) {
@@ -597,6 +706,13 @@
            category did nothing, and it took several taps (an iPhone); each channel on the way was also asked for */
         pointAt: function (el) {
             if (!built) return false;
+            if (listMode()) {
+                if (sideLens.contains(el)) { if (zone !== "chips" || !lens) { clearTimeout(chipTimer); zone = "chips"; lens = true; cards.setActive(false); paintChips(); } return true; }
+                for (var s in sideList.cards) if (sideList.cards[s] && sideList.cards[s].contains(el)) {
+                    if (zone !== "chips" || lens || catIndex !== +s) { clearTimeout(chipTimer); zone = "chips"; lens = false; catIndex = +s; cards.setActive(false); paintChips(); }
+                    return true;
+                }
+            }
             for (var i = 0; i < chipEls.length; i++) if (chipEls[i] && chipEls[i].contains(el)) {
                 if (zone !== "chips" || catIndex !== i) { clearTimeout(chipTimer); zone = "chips"; catIndex = i; cards.setActive(false); paintChips(); }
                 return true;
@@ -613,6 +729,7 @@
             var K = TV.KEY, d = TV.digit(code);
             if (d >= 0) { TV.osd.number(d, function (num) { var at = cards && cards.current && cards.current(), ch = findNumber(num, at && at.src); if (ch) { select(ch.id); fullScreen(ch); } else TV.toast(T("No channel {n}", { n: num })); }); return true; }
             if (code === K.CH_UP || code === K.CH_DOWN) { lens = false; zone = "cards"; cards.setActive(true); paintChips(); if (!cards.move(code === K.CH_UP ? -1 : 1)) TV.sound.edge(); return true; }
+            if (listMode()) return listKey(code);
             if (zone === "chips") {
                 if (code === K.LEFT || code === K.RIGHT) {
                     if (lens) { if (code === K.LEFT) TV.sound.edge(); else { lens = false; TV.sound.tick(); paintChips(); } return true; }
@@ -656,7 +773,8 @@
             if (zone === "chips") { clearTimeout(chipTimer); loadCategory(); if (cards.items.length) { zone = "cards"; cards.setActive(true); paintChips(); } return; }
             var ch = cards.current();
             // (iPhone 08/12) upright: a channel plays first in the picture at the top, as phone apps do; the same one again: full screen
-            if (ch && TV.PORTRAIT && !(playing && playing.id === ch.id && TV.player.state() !== "NONE")) { clearTimeout(previewTimer); playChannel(ch, rectNow()); return; }
+            // (the List layout on a tablet too: a tap plays it in the picture at the right, a second one full screen)
+            if (ch && (TV.PORTRAIT || (listMode() && TV.PHONE)) && !(playing && playing.id === ch.id && TV.player.state() !== "NONE")) { clearTimeout(previewTimer); playChannel(ch, rectNow()); return; }
             if (ch) fullScreen(ch);
         },
         canHold: function () { return zone === "cards" ? !!cards.current() : zone === "chips" && !lens && !!(cats[catIndex] && (cats[catIndex].kind || cats[catIndex].mine)); },
@@ -832,7 +950,7 @@
     /* (2.1) a phone: a tap on the channel's picture at the top of the page plays it full screen, as YouTube's (it did
        nothing: only OK on its line did) */
     function stageTap(x, y) {
-        if (!visible || !TV.PORTRAIT) return false;
+        if (!visible || !(TV.PORTRAIT || listMode())) return false;
         var r = rectNow();
         if (x < r[0] || x > r[0] + r[2] || y < r[1] || y > r[1] + r[3]) return false;
         var ch = playing || (cards && cards.current());
@@ -841,10 +959,11 @@
         fullScreen(ch);
         return true;
     }
-    TV.live = { stageTap: stageTap, current: current, playingNow: function () { return playing; }, play: function (ch, ctx) { fullScreen(ch, ctx); }, findNumber: findNumber, playChannel: function (ch, rect, url, more) { playChannel(ch, rect, url, more); }, pickCategory: pickCategory, guideMenu: guideMenu };
+    TV.live = { stageTap: stageTap, current: current, playingNow: function () { return playing; }, play: function (ch, ctx) { fullScreen(ch, ctx); }, findNumber: findNumber, playChannel: function (ch, rect, url, more) { playChannel(ch, rect, url, more); }, pickCategory: pickCategory, guideMenu: guideMenu, listMode: listMode };
     // a phone turned while Live TV shows: the picture at the top (upright) or behind everything (sideways)
     if (TV.turned) TV.turned(function () {
         if (visible && playing && !TV.osd.isOpen() && !(TV.multiview && TV.multiview.isOpen())) TV.player.setRect(rectNow());
         if (built && shapeCards()) cards.refresh();
+        if (built && visible) recat();              // (the List layout is the TV's only: a phone turned changes it)
     });
 })(window);
