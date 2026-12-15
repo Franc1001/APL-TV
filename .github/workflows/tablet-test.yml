@@ -1,0 +1,43 @@
+# A test copy of this branch for your own tablet only (never published): "APL TV Test", a separate app
+# (com.knikt.apltv.test) that installs next to APL TV without touching it, signed with a throwaway key.
+# Download it from the run's artifacts; it is kept 3 days.
+name: Tablet test build
+on:
+  push:
+    branches: [tablet-test]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Android SDK 35 and Pillow
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          python3 -m pip install --quiet pillow
+      - name: A separate test app
+        run: |
+          sed -i 's/applicationId "com.knikt.apltv"/applicationId "com.knikt.apltv.test"/' android/app/build.gradle
+          sed -i 's/android:authorities="com.knikt.apltv.shelf"/android:authorities="com.knikt.apltv.test.shelf"/; s/android:label="APL TV"/android:label="APL TV Test"/' android/app/src/main/AndroidManifest.xml
+          grep -n 'applicationId' android/app/build.gradle
+      - name: Build
+        env:
+          GRADLE: gradle
+          APL_KEYSTORE_DIR: ${{ runner.temp }}/key
+        run: python3 tools/make-android.py --release --new-key
+      - uses: actions/upload-artifact@v4
+        with:
+          name: APL-TV-Test-apk
+          path: dist/apl-tv-v*-android*.apk
+          retention-days: 3
