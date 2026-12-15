@@ -1872,8 +1872,8 @@ html[class] .osd--vod .osd__bar::before { display: none; }
 .no-gap .sh__cap > .dot { margin-left: calc(14px + 14px); }
 .no-gap .sh__ours > * + * { margin-left: 8px; }
 .no-gap .sh__ours > .dot { margin-left: calc(14px + 8px); }
-.no-gap .sh__team > * + * { margin-left: 22px; }
-.no-gap .sh__team > .dot { margin-left: calc(14px + 22px); }
+.no-gap .sh__team > * + * { margin-left: 18px; }
+.no-gap .sh__team > .dot { margin-left: calc(14px + 18px); }
 .no-gap .sh__kicker > * + * { margin-left: 12px; }
 .no-gap .sh__kicker > .dot { margin-left: calc(14px + 12px); }
 .no-gap .sh__tv > * + * { margin-left: 10px; }
@@ -1882,8 +1882,8 @@ html[class] .osd--vod .osd__bar::before { display: none; }
 .no-gap .sh__btns > .dot { margin-left: calc(14px + 20px); }
 .no-gap .sh__dots > * + * { margin-left: 10px; }
 .no-gap .sh__dots > .dot { margin-left: calc(14px + 10px); }
-.no-gap .sh__score > * + * { margin-left: 16px; }
-.no-gap .sh__score > .dot { margin-left: calc(14px + 16px); }
+.no-gap .sh__score > * + * { margin-left: 14px; }
+.no-gap .sh__score > .dot { margin-left: calc(14px + 14px); }
 .no-gap .match__tabs > * + * { margin-left: 14px; }
 .no-gap .match__tabs > .dot { margin-left: calc(14px + 14px); }
 .no-gap .mev__l > * + * { margin-left: 12px; }
