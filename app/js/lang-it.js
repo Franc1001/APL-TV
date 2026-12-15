@@ -1648,6 +1648,8 @@ window.TV_LANG_IT = {
     "Ticks, progress bars, the keyboard's cursor and, if you like, the selection.": "Le spunte, le barre di avanzamento, il cursore della tastiera e, se vuoi, la selezione.",
     "Selection in the Accent Color": "Selezione nel colore di accento",
     "The row, button or tab you are on in your accent colour instead of white.": "La riga, il pulsante o la scheda su cui sei nel tuo colore di accento invece del bianco.",
+    "Font": "Carattere",
+    "The letters of APL TV. Each profile can have its own.": "Le lettere di APL TV. Ogni profilo può avere il suo.",
     "Glass": "Vetro",
     "How much of what is behind shows through the panels. Solid: no glass at all, the easiest to read.": "Quanto si vede attraverso i pannelli. Pieno: niente vetro, il più facile da leggere.",
     "Movie and Series Cards": "Schede di film e serie",

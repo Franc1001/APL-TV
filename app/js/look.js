@@ -43,6 +43,8 @@
         ["graphite", T("Graphite"), "#98989d", "#1c1c1e"]
     ];
     var GLASS = [["clear", T("See-Through")], ["normal", T("Standard")], ["frosted", T("Frosted")], ["solid", T("Solid")]];
+    // the letters (css/tv.css html.font-*): Inter, APL TV's own, or one of five open-licence fonts in app/fonts
+    var FONTS = [["inter", "Inter"], ["roboto", "Roboto"], ["poppins", "Poppins"], ["montserrat", "Montserrat"], ["dmsans", "DM Sans"], ["firasans", "Fira Sans"]];
     var CARDS = [["poster", T("Posters")], ["landscape", T("Landscape")]];
     var BAR = [["words", T("Words")], ["icons", T("Icons")], ["both", T("Icons and Words")]];
     var ANIM = [["off", T("Off")], ["aurora", T("Aurora")], ["stars", T("Stars")]];
@@ -80,13 +82,15 @@
         h.classList.toggle("has-accent", ac[0] !== "blue");            // the progress bars in the colour (white with the default blue)
         h.classList.toggle("focus-accent", !!TV.pref("focusAccent"));
         GLASS.forEach(function (x) { h.classList.toggle("glass-" + x[0], x[0] === g && g !== "normal"); });
+        var fo = find(FONTS, TV.pref("font"))[0];
+        FONTS.forEach(function (x) { h.classList.toggle("font-" + x[0], x[0] === fo && fo !== "inter"); });
         var bar = find(BAR, TV.pref("topBar"))[0];
         h.classList.toggle("bar-icons", bar === "icons");
         h.classList.toggle("bar-both", bar === "both");
         animLayer();
     }
 
-    var KEYS = { theme: 1, accent: 1, focusAccent: 1, glass: 1, topBar: 1, animBg: 1, reduceMotion: 1 };
+    var KEYS = { theme: 1, accent: 1, focusAccent: 1, glass: 1, font: 1, topBar: 1, animBg: 1, reduceMotion: 1 };
     TV.onPref(function (k) {
         // the cards: Home made again the next time it shows, Movies and Series too
         if (k === "cardShape") { ["home", "movies", "series"].forEach(function (v) { var x = TV.views && TV.views[v]; if (x && x.later) x.later(); else if (x && x.invalidate) x.invalidate(); }); return; }
@@ -124,6 +128,7 @@
             { label: T("Selection in the Accent Color"), value: TV.pref("focusAccent") ? T("On") : T("Off"),
               desc: T("The row, button or tab you are on in your accent colour instead of white."),
               run: function () { TV.setPref("focusAccent", !TV.pref("focusAccent")); redraw(); } },
+            row(T("Font"), "font", FONTS, T("The letters of APL TV. Each profile can have its own."), "inter"),
             row(T("Glass"), "glass", GLASS, T("How much of what is behind shows through the panels. Solid: no glass at all, the easiest to read."), "normal"),
             row(T("Movie and Series Cards"), "cardShape", CARDS, T("In the rows of Home, Movies and Series: the poster, or a wide picture of the movie with its title. Light Mode keeps the posters."), "poster"),
             row(T("Top Bar"), "topBar", BAR, T("The tabs at the top in words, in icons (the name shows on the tab you are on), or both."), "words"),
