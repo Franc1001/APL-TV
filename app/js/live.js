@@ -41,7 +41,9 @@
         root = TV.$("v-live");
         root.innerHTML = "";
         root.appendChild(el("div", "lv__scrim"));
-        pv = el("div", "lv__pv");                // List layout: the page dark around the picture, clear where it plays
+        // the List layout: the page's background around the picture (four pieces), and the picture's shaded edges
+        root.appendChild(el("div", "lv__frame", "<i></i><i></i><i></i><i></i>"));
+        pv = el("div", "lv__pv");
         root.appendChild(pv);
         stage = el("div", "lv__stage");          // (iPhone 08/12) upright, nothing playing yet: the channel's logo where its picture goes
         root.appendChild(stage);
@@ -64,7 +66,7 @@
         cards = new TV.HList({ clip: cardsBox, inner: inner, step: 336, viewW: 1728, render: renderCard, onFocus: onCardFocus,
             onWindow: function (a, b) { for (var i = a; i < b; i++) { var c = cards.items[i]; if (c) TV.prefetchLogo(c.logo); } } });
         // List layout: the search, then every category one under the other
-        side = el("div", "lv__side");
+        side = el("div", "lv__side glass");
         sideLens = el("div", "lvs__lens", TV.icon("search", 26) + "<span>" + esc(T("Search")) + "</span>");
         side.appendChild(sideLens);
         sideSort = el("div", "lvs__head");
@@ -106,6 +108,7 @@
     function shapeCards() {
         var lst = listMode(), tall = TV.PORTRAIT || lst;
         root.classList.toggle("lv--list", lst);
+        cardsBox.classList.toggle("glass", lst);           // the list's panel follows Appearance > Glass
         cardsBox.classList.toggle("is-down", tall);
         var h = cardsBox.clientHeight;
         var step = lst ? 92 : tall ? 128 : 336, view = lst ? Math.max(276, (h || 880) - 24) : tall ? Math.max(256, (h || 700) - 20) : 1728;
@@ -693,6 +696,10 @@
         clearTimeout(chipTimer);
         chipTimer = setTimeout(function () { loadCategory(); }, 380);
     }
+    /* an arrow held in the List layout's column: 1 category at each repeat, 2 after a second and a half, 4 after three
+       seconds (700 categories), the last one reached exactly. Only the column: a category's channels go one by one (each
+       line drawn on the way, its logo too: farther jumps made a weak TV's list stutter, measured with the CPU 6x slower) */
+    function stride() { var ms = TV.heldMs ? TV.heldMs() : 0; return ms > 3000 ? 4 : ms > 1500 ? 2 : 1; }
     function listKey(code) {
         var K = TV.KEY;
         if (zone === "chips") {
@@ -712,8 +719,8 @@
             }
             if (code === K.UP || code === K.DOWN) {
                 if (code === K.UP && catIndex === 0) { sortF = true; TV.sound.tick(); paintChips(); return true; }      // (its channels still come)
-                var n = catIndex + (code === K.UP ? -1 : 1);
-                if (n >= cats.length) { TV.sound.edge(); return true; }
+                var n = Math.max(0, Math.min(cats.length - 1, catIndex + (code === K.UP ? -1 : 1) * stride()));
+                if (n === catIndex) { TV.sound.edge(); return true; }
                 toCat(n);
                 return true;
             }
