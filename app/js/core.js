@@ -293,7 +293,7 @@
     var PER_PREF = { audioLang: 1, audioLang2: 1, subLang: 1, subLang2: 1, subSize: 1, subColor: 1, subBg: 1, subPos: 1,
                      startTab: 2, lastChannel: 2, startPlay: 2, moviesCat: 2, seriesCat: 2, moviesSort: 2, seriesSort: 2, moviesHideWatched: 2, seriesHideWatched: 2,
                      liveCat: 2, sportsFav: 2, spoilerFree: 2, ntfyTopic: 2, mvSaved: 2,
-                     theme: 1, accent: 1, focusAccent: 1,           // (2.0) js/look.js: each profile its own colours
+                     theme: 1, accent: 1, focusAccent: 1, font: 1,   // (2.0) js/look.js: each profile its own colours (and letters)
                      language: 1, sportsTab: 1 };                   // (2.1.3) #116 its interface's language (js/i18n.js), #114 its Sports tab
     var pprefs = profileId !== "main" ? (TV.load("prefs@" + profileId, {}) || {}) : null, kidNow = false;
     function prefsReload() { prefs = TV.load("prefs", {}) || {}; pprefs = profileId !== "main" ? (TV.load("prefs@" + profileId, {}) || {}) : null; }
