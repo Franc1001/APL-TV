@@ -191,7 +191,8 @@
        title, a gap, the background: pressing what had the focus elsewhere opened the wrong thing, or played the film). */
     var ITEMS = ".card, .schip, .lcard, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, " +
                 ".sfav__tile, .sfav__key, .setup__row, .scal__day, .tab, .chip, .pv__btn, .pv__tab, .osd__skip, .osd__nextcard, .mvt, " +
-                ".kb__key, .search__field, .who__p, .who__manage, .rate__b, .pin__k";
+                ".kb__key, .search__field, .who__p, .who__manage, .rate__b, .pin__k, " +
+                ".lvs__row, .lvs__lens, .lvs__head";       // (Live TV's List layout: its column; never focused by keys on a tablet, so never learned)
     var LEARNED = {}, itemSel = null;
     function items() { if (!itemSel) { var k = Object.keys(LEARNED); itemSel = ITEMS + (k.length ? ", ." + k.join(", .") : ""); } return itemSel; }
     function itemAt(x, y, el) {
@@ -549,7 +550,7 @@
         }, 600);
         e.preventDefault();
     }, true);
-    var MENU_ITEMS = ".card, .lcard, .gcell, .ep, .mvt";
+    var MENU_ITEMS = ".card, .lcard, .gcell, .ep, .mvt, .lvs__row";
     function unpress(d) { if (!d) return; clearTimeout(d.pressT); if (d.pressed) { d.pressed.classList.remove("is-pressed"); d.pressed = null; } }
     function okHeld(item) {
         bringFocus(item, function () {
@@ -699,7 +700,7 @@
 
     /* (2.0) The mouse over the screen (a computer, a Steam Deck's trackpad): what is under it takes the focus, as in a
        computer's app; the page stays where it is meanwhile. Not the tabs nor the category chips (their focus opens them). */
-    var HOVER = ".card, .schip, .lcard, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, .sfav__tile, .setup__row, .scal__day";
+    var HOVER = ".card, .schip, .lcard, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, .sfav__tile, .setup__row, .scal__day, .lvs__row, .lvs__lens, .lvs__head";
     var hoverAt = 0, hoverEl = null, hoverTimer = null;
     function hoverFocus(t) {
         if (down || drag || glide || (wheel && wheel.anim)) return;
