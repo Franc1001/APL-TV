@@ -46,6 +46,8 @@
        from 1970: it was compared with Date.now() here, so every press looked held and the steps of the
        timeline grew by themselves.) */
     TV.isHeld = function () { return (keyDown || Date.now() - upAt < 60) && Date.now() - downAt > ARROW_HOLD_MS; };
+    // how long the key has been held (0: a press): a long list goes faster the longer an arrow stays down (Live TV's List)
+    TV.heldMs = function () { return TV.isHeld() ? Date.now() - downAt : 0; };
 
     /* ---------- motion helpers ----------
        TV.calm(fn, ms): fn runs once no key has come for ms, so the motion of the last press is over

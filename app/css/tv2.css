@@ -83,13 +83,24 @@
 .lv__empty { position: absolute; left: 0; top: 50px; font-size: 26px; color: rgba(255,255,255,0.85); white-space: nowrap; }
 /* Live TV as a list (js/live.js listMode, Settings > Display > Live TV Layout): the categories in a column at the left,
    the channels one under the other in the middle, the channel in a picture at the right (js/live.js PV, the same place
-   as .lv__pv) with what is on under it. The page is dark around the picture and clear where it plays (its shadow). */
+   as .lv__pv) with what is on under it. Around the picture, the page's own background (Appearance's theme, an OLED's
+   black) in four still pieces, each showing its part of the one gradient (.bg itself clipped with a hole made a weak
+   TV's list stutter: measured with the CPU 6x slower). The picture's edges fade like a shadow. The panels are glass
+   (Appearance > Glass; Light Mode: flat). */
+.lv__frame { display: none; }
+.lv--list .lv__frame { display: block; }
+.lv__frame > i { position: absolute; background: radial-gradient(120% 100% at 20% 0%, #2a3550 0%, #161c2b 48%, #0d1018 100%); background-size: 100vw 100vh; background-repeat: no-repeat; }
+html:not(.is-oled)[class*="theme-"] .lv__frame > i { background-image: radial-gradient(120% 100% at 20% 0%, var(--theme-a) 0%, var(--theme-b) 48%, var(--theme-c) 100%); }
+html.is-oled .lv__frame > i { background: #000; }
+.lv__frame > i:nth-child(1) { left: 0; top: 0; width: 100%; height: 151px; background-position: 0 0; }
+.lv__frame > i:nth-child(2) { left: 0; top: 500px; width: 100%; bottom: 0; background-position: 0 -500px; }
+.lv__frame > i:nth-child(3) { left: 0; top: 149px; width: 1237px; height: 353px; background-position: 0 -149px; }
+.lv__frame > i:nth-child(4) { left: 1859px; top: 149px; right: 0; height: 353px; background-position: -1859px -149px; }
 .lv__side, .lv__pv { display: none; }
 .lv--list .lv__scrim, .lv--list .lv__chips, .lv--list .lv__hint { display: none; }
-.lv--list .lv__pv { display: block; position: absolute; left: 1236px; top: 150px; width: 624px; height: 351px; border-radius: 26px;
-                    box-shadow: 0 0 0 4000px #0c0d13, inset 0 0 38px 14px #0c0d13; pointer-events: none; }      /* (its edges fade into the page) */
-.lv--list .lv__side { display: block; position: absolute; left: 60px; top: 150px; bottom: 44px; width: 452px; border-radius: 34px;
-                      background: var(--glass), rgba(26,28,36,0.72); box-shadow: var(--glass-shadow); }
+.lv--list .lv__pv { display: block; position: absolute; left: 1236px; top: 150px; width: 624px; height: 351px; pointer-events: none;
+                    box-shadow: inset 0 0 34px 12px rgba(0,0,0,0.62), inset 0 0 6px 2px rgba(0,0,0,0.5); }      /* (its edges fade, a shadow) */
+.lv--list .lv__side { display: block; position: absolute; left: 60px; top: 150px; bottom: 44px; width: 452px; border-radius: 34px; }
 .lvs__lens { position: absolute; left: 14px; right: 14px; top: 16px; height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 22px;
              border-radius: 30px; font-size: 24px; font-weight: 600; color: rgba(255,255,255,0.78); background: rgba(255,255,255,0.1); }
 .lvs__lens.is-focused { background: var(--focus-bg); color: var(--focus-fg); }
@@ -107,8 +118,7 @@
 .lvs__icon { flex: none; display: flex; }
 .lvs__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lvs__n { flex: none; font-size: 19px; font-weight: 600; opacity: 0.66; }
-.lv--list .lv__cards { left: 532px; width: 684px; top: 150px; bottom: 44px; height: auto; border-radius: 34px; overflow: hidden;
-                       background: var(--glass), rgba(26,28,36,0.72); box-shadow: var(--glass-shadow); }
+.lv--list .lv__cards { position: absolute; left: 532px; width: 684px; top: 150px; bottom: 44px; height: auto; border-radius: 34px; overflow: hidden; }
 .lv--list .lv__cards .lv__cardin { left: 12px; right: 12px; top: 12px; height: auto; }
 .lv--list .lv__cards.is-down .lcard { left: 0; right: 0; height: 84px; padding: 0 18px 0 4px; border-radius: 22px; grid-template-columns: 62px 122px 1fr; column-gap: 16px; }
 .lv--list .lcard__no { grid-column: 1; grid-row: 1 / 3; align-self: center; text-align: center; font-size: 22px; font-weight: 700; color: rgba(255,255,255,0.66); }
@@ -122,7 +132,7 @@
 .lv--list .lcard.is-playing .lcard__no { color: #4cc2ff; opacity: 1; }
 .lv--list .lv__empty { left: 24px; top: 24px; white-space: normal; width: 620px; }
 .lv--list .lv__stage { display: flex; position: absolute; left: 1236px; top: 150px; width: 624px; height: 351px; border-radius: 26px; overflow: hidden;
-                       flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: linear-gradient(160deg, #2a3044 0%, #161a26 100%); }
+                       flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: linear-gradient(160deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%); }
 .lv--list.has-play > .lv__stage { display: none; }
 .lv--list .lv__stagelogo { width: 260px; height: 130px; }
 .lv--list .lv__stageplay { width: 72px; height: 72px; }
@@ -135,6 +145,10 @@
 .lv--list .lv__meta .bar { width: 150px; }
 .lv--list .lv__desc { width: auto; font-size: 21px; text-shadow: none; }
 .lv--list .lv__next { left: 1236px; right: auto; width: 624px; top: auto; bottom: 44px; height: auto; display: flex; flex-direction: column; gap: 10px; }
+/* a weak TV's graphics chip: a line added, lit or moved in the column or the list lays out and paints only itself, and
+   the two panels nothing outside them (CSS containment) */
+.lvs__row, .lv--list .lv__cards .lcard { contain: layout paint style; }
+.lv--list .lv__side, .lv--list .lv__cards { contain: strict; }
 .lv--list .lv__next > .lv__nextitem { height: 48px; max-width: none; margin-left: 0; }    /* (no-gap: one under the other) */
 
 /* ---------- the guide over the picture: the channel plays behind, the grid sits on clear glass ---------- */
@@ -1258,6 +1272,12 @@ html.lite .glass, html.lite .tabs, html.lite .status, html.lite .osd__bar, html.
 html.lite .glass::before, html.lite .tabs::before, html.lite .status::before, html.lite .osd__bar::before, html.lite .osd__list::before,
 html.lite .menu__panel::before, html.lite .btn::before, html.lite .chip::before { display: none; }
 html.lite .menu, html.lite .alert { background-color: rgb(30,32,38) !important; }
+/* (Light Mode keeps Appearance > Glass: See-Through and Frosted show through flat, without blur or a lit edge, nothing
+   the graphics chip draws again; Standard and Solid stay solid) */
+html.lite.glass-clear .glass, html.lite.glass-clear .tabs, html.lite.glass-clear .status, html.lite.glass-clear .osd__bar,
+html.lite.glass-clear .osd__list, html.lite.glass-clear .menu__panel { background: rgba(30,32,38,0.5); }
+html.lite.glass-frosted .glass, html.lite.glass-frosted .tabs, html.lite.glass-frosted .status, html.lite.glass-frosted .osd__bar,
+html.lite.glass-frosted .osd__list, html.lite.glass-frosted .menu__panel { background: rgba(30,32,38,0.84); }
 html.lite .tab.is-focused, html.lite .btn.is-focused, html.lite .chip.is-focused, html.lite .lrow.is-focused, html.lite .crow.is-focused, html.lite .gcell.is-focused,
 html.lite .srow.is-focused, html.lite .kb__key.is-focused, html.lite .scal__day.is-focused, html.lite .gcell.is-now.is-focused { box-shadow: none; }
 html.lite .card.is-focused .card__art { box-shadow: 0 0 0 5px #fff !important; }
