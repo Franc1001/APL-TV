@@ -1106,6 +1106,7 @@ window.TV_LANG_DE = {
     "With an account for one screen, wait a few minutes, then try again.": "Wenn dein Konto nur ein Gerät erlaubt, warte ein paar Minuten und versuch es dann noch einmal.",
     "Guide Tab": "Programm-Tab",
     /* Live TV Layout (Settings > Display) */
+    "Most Channels": "Meiste Sender",
     "Live TV Layout": "Live-TV-Ansicht",
     "Cards": "Kacheln",
     "List": "Liste",

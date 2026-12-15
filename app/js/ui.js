@@ -281,7 +281,12 @@
             c.style.left = this.vert ? "" : (j * this.step) + "px";
             c.style.top = this.vert ? (j * this.step) + "px" : "";
             this.cards[j] = c; this.inner.appendChild(c);
-            if (j === this.index && this.active) { c.classList.add("is-focused"); this.marked = j; }
+            if (j === this.index && this.active) {
+                // (a jump to a card not drawn yet: the one focused before lets go, or two stayed lit)
+                var was = this.cards[this.marked];
+                if (was && was !== c) was.classList.remove("is-focused");
+                c.classList.add("is-focused"); this.marked = j;
+            }
         }
     };
     HList.prototype.mark = function () {
@@ -1056,8 +1061,8 @@
         var D = TV.data, name = (c.tag ? c.tag + " · " : "") + c.name;
         function done() { if (after) after(); }
         var items = [];
-        // a first choice of the screen that asks (Live TV: pin it to the front)
-        if (first) items.push({ label: first.label, icon: first.icon, run: function () { first.run(done); } });
+        // the first choices of the screen that asks (Live TV: pin it to the front; the List layout: move it up or down)
+        [].concat(first || []).forEach(function (f) { items.push({ label: f.label, icon: f.icon, run: function () { f.run(done); } }); });
         items.push({ label: T("Hide This Category"), icon: "eyeOff", run: function () {
             TV.alert({ title: T("Hide “{name}”?", { name: name }), message: T("Its channels, movies and series will no longer appear anywhere in APL TV. You can bring it back in Settings, Countries and Categories."), buttons: [
                 { label: T("Cancel") },

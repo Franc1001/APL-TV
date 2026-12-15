@@ -87,13 +87,17 @@
 .lv__side, .lv__pv { display: none; }
 .lv--list .lv__scrim, .lv--list .lv__chips, .lv--list .lv__hint { display: none; }
 .lv--list .lv__pv { display: block; position: absolute; left: 1236px; top: 150px; width: 624px; height: 351px; border-radius: 26px;
-                    box-shadow: 0 0 0 4000px #0c0d13; pointer-events: none; }
+                    box-shadow: 0 0 0 4000px #0c0d13, inset 0 0 38px 14px #0c0d13; pointer-events: none; }      /* (its edges fade into the page) */
 .lv--list .lv__side { display: block; position: absolute; left: 60px; top: 150px; bottom: 44px; width: 452px; border-radius: 34px;
                       background: var(--glass), rgba(26,28,36,0.72); box-shadow: var(--glass-shadow); }
 .lvs__lens { position: absolute; left: 14px; right: 14px; top: 16px; height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 22px;
              border-radius: 30px; font-size: 24px; font-weight: 600; color: rgba(255,255,255,0.78); background: rgba(255,255,255,0.1); }
 .lvs__lens.is-focused { background: var(--focus-bg); color: var(--focus-fg); }
-.lvs__clip { position: absolute; left: 14px; right: 14px; top: 92px; bottom: 14px; overflow: hidden; }
+.lvs__head { position: absolute; left: 14px; right: 14px; top: 88px; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 20px; }
+.lvs__title { font-size: 19px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255,255,255,0.62); white-space: nowrap; }
+.lvs__sort { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 21px; font-size: 20px; font-weight: 600; color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.1); white-space: nowrap; }
+.lvs__head.is-focused .lvs__sort { background: var(--focus-bg); color: var(--focus-fg); }
+.lvs__clip { position: absolute; left: 14px; right: 14px; top: 146px; bottom: 14px; overflow: hidden; }
 .lvs__in { position: absolute; left: 0; right: 0; top: 0; transition: transform 220ms var(--ease); will-change: transform; }
 .lvs__row { position: absolute; left: 0; right: 0; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-radius: 30px;
             font-size: 24px; font-weight: 500; color: rgba(255,255,255,0.82); white-space: nowrap; }
@@ -1888,6 +1892,8 @@ html[class] .osd--vod .osd__bar::before { display: none; }
 .no-gap .lv__nextitem > .dot { margin-left: calc(14px + 12px); }
 .no-gap .lvs__lens > * + * { margin-left: 14px; }
 .no-gap .lvs__lens > .dot { margin-left: calc(14px + 14px); }
+.no-gap .lvs__sort > * + * { margin-left: 8px; }
+.no-gap .lvs__sort > .dot { margin-left: calc(14px + 8px); }
 .no-gap .lvs__row > * + * { margin-left: 12px; }
 .no-gap .lvs__row > .dot { margin-left: calc(14px + 12px); }
 .no-gap .lv--list .lv__stage > * + * { margin-top: 18px; }

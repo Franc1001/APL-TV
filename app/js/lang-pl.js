@@ -1151,6 +1151,7 @@ window.TV_LANG_PL = {
     /* The Guide tab can go (#48) */
     "Guide Tab": "Karta Przewodnik",
     /* Live TV Layout (Settings > Display) */
+    "Most Channels": "Najwięcej kanałów",
     "Live TV Layout": "Układ TV na żywo",
     "Cards": "Karty",
     "List": "Lista",

@@ -1224,6 +1224,7 @@ window.TV_LANG_ES = {
     /* The Guide tab can go (#48) */
     "Guide Tab": "Pestaña Guía",
     /* Live TV Layout (Settings > Display) */
+    "Most Channels": "Más canales",
     "Live TV Layout": "Diseño de TV en directo",
     "Cards": "Tarjetas",
     "List": "Lista",

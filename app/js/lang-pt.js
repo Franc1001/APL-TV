@@ -1224,6 +1224,7 @@ window.TV_LANG_PT = {
     /* The Guide tab can go (#48) */
     "Guide Tab": "Aba Guia",
     /* Live TV Layout (Settings > Display) */
+    "Most Channels": "Mais canais",
     "Live TV Layout": "Disposição da TV ao vivo",
     "Cards": "Cartões",
     "List": "Lista",

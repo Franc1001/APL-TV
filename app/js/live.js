@@ -34,7 +34,8 @@
     }
     var root, stage, hero, wait, chipStrip, cardsBox, nextBox, hint, cards, chipEls = [], cats = [], catIndex = 0, chipScroll = 0, lens = false, lensEl = null;
     var zone = "cards", playing = null, playOpts = null, visible = false, built = false, previewTimer = null, chipTimer = null;
-    var pv, side, sideLens, sideList, shownCat = null;      // the List layout: the picture's place, the categories' column
+    var pv, side, sideLens, sideSort, sideList, shownCat = null;      // the List layout: the picture's place, the categories' column
+    var sortF = false;                                       // the List layout: the Sort By button focused (under the search)
 
     function build() {
         root = TV.$("v-live");
@@ -66,6 +67,8 @@
         side = el("div", "lv__side");
         sideLens = el("div", "lvs__lens", TV.icon("search", 26) + "<span>" + esc(T("Search")) + "</span>");
         side.appendChild(sideLens);
+        sideSort = el("div", "lvs__head");
+        side.appendChild(sideSort);
         var sideClip = el("div", "lvs__clip"), sideIn = el("div", "lvs__in");
         sideClip.appendChild(sideIn);
         side.appendChild(sideClip);
@@ -85,7 +88,7 @@
        a moment later, as the chips do */
     function onSideFocus(i) {
         if (i === catIndex) return;
-        catIndex = i; lens = false; zone = "chips"; cards.setActive(false); paintChips();
+        catIndex = i; lens = false; sortF = false; zone = "chips"; cards.setActive(false); paintChips();
         clearTimeout(chipTimer);
         chipTimer = setTimeout(function () { loadCategory(); }, 380);
     }
@@ -125,11 +128,55 @@
         var pins = pinned(), shown = (cat ? cat.live.cats : []).filter(function (c) { return (adult || !c.adult) && !c.off; }), byId = {};
         shown.forEach(function (c) { byId[c.id] = c; list[2].count += c.count; });
         pins.forEach(function (id) { if (byId[id]) list.push(byId[id]); });
-        shown.forEach(function (c) { if (pins.indexOf(c.id) < 0) list.push(c); });
+        var rest = shown.filter(function (c) { return pins.indexOf(c.id) < 0; });
+        if (listMode()) { rest = sortCats(rest); realCats = shown.length; }      // (the List layout: its Sort By)
+        rest.forEach(function (c) { list.push(c); });
         // first: every category in a list (a big account has hundreds: too many to scroll through here)
         // (the List layout: none, its column has them all)
         if (!listMode()) list.unshift({ id: "pick", name: T("Categories"), count: 0 });
         return list;
+    }
+    /* the List layout's Sort By: the playlist's order (with the moves you made), A to Z, or the most channels first */
+    var realCats = 0;
+    function catSort() { var v = TV.pref("liveCatSort"); return v === "az" || v === "count" ? v : "playlist"; }
+    function sortCats(list) {
+        var how = catSort();
+        if (how === "playlist") return list;
+        var withAt = list.map(function (c, i) { return [c, i]; });
+        withAt.sort(function (a, b) {
+            if (how === "count") return (b[0].count - a[0].count) || a[1] - b[1];
+            var x = ((a[0].tag ? a[0].tag + " " : "") + a[0].name).toLowerCase(), y = ((b[0].tag ? b[0].tag + " " : "") + b[0].name).toLowerCase();
+            return x < y ? -1 : x > y ? 1 : a[1] - b[1];
+        });
+        return withAt.map(function (r) { return r[0]; });
+    }
+    function sortLabel() { var how = catSort(); return how === "az" ? T("A to Z") : how === "count" ? T("Most Channels") : T("Playlist Order"); }
+    function sortMenu() {
+        var cur = catSort();
+        TV.menu(T("Sort By"), [["playlist", T("Playlist Order")], ["az", T("A to Z")], ["count", T("Most Channels")]].map(function (o) {
+            return { label: o[1], check: cur === o[0], focus: cur === o[0], run: function () { TV.setPref("liveCatSort", o[0]); recat(); } };
+        }));
+    }
+    /* Move Up / Down (OK held on a category, the playlist's order): next to the category above or below it in the
+       column, kept as your order of the categories (the one Edit on Your Phone sets: the TV and the phone share it) */
+    function canMove(c, dir) {
+        var nb = cats[catIndex + dir];
+        return listMode() && catSort() === "playlist" && cats[catIndex] === c && !!c.kind && !isPinned(c) && !!nb && !!nb.kind && !nb.mine && !isPinned(nb);
+    }
+    function moveCat(c, dir) {
+        var cat = D.catalog();
+        if (!cat || !canMove(c, dir)) return false;
+        var nb = cats[catIndex + dir], all = cat.live.cats.slice(), a = all.indexOf(c);
+        if (a < 0 || all.indexOf(nb) < 0) return false;
+        all.splice(a, 1);
+        var at = all.indexOf(nb);
+        all.splice(dir < 0 ? at : at + 1, 0, c);
+        var ord = TV.pref("catOrder") || {}, copy = {}, k;
+        for (k in ord) copy[k] = ord[k];
+        copy.live = all.map(D.catKey);
+        TV.setPref("catOrder", copy);
+        D.rebuild();
+        return true;
     }
     function pinned() { var p = TV.pref("pinnedCats"); return Array.isArray(p) ? p : []; }
     function isPinned(c) { return !!c && pinned().indexOf(c.id) >= 0; }
@@ -167,11 +214,12 @@
     /* (2.0) The chips made again only when what they show changed (coming back to Live TV made them all again) */
     var chipsSig = "";
     function buildChips() {
-        var sig = (listMode() ? "L|" : "") + cats.map(function (c) { return c.id + ":" + c.count + ":" + c.name + (isPinned(c) ? ":p" : ""); }).join("|");
+        var sig = (listMode() ? "L|" + catSort() + "|" : "") + cats.map(function (c) { return c.id + ":" + c.count + ":" + c.name + (isPinned(c) ? ":p" : ""); }).join("|");
         if (sig === chipsSig && (chipEls.length || sideList.items.length)) return;
         chipsSig = sig;
         if (listMode()) {                    // the List layout: the column, no chips
             chipStrip.innerHTML = ""; chipEls = []; lensEl = null; lens = false;
+            sideSort.innerHTML = "<span class='lvs__title'>" + esc(T("Categories")) + " · " + realCats + "</span><span class='lvs__sort'>" + TV.icon("sort", 22) + "<span>" + esc(sortLabel()) + "</span></span>";
             sideList.set(cats, catIndex);
             return;
         }
@@ -192,11 +240,14 @@
     function paintChips() {
         var focusOn = zone === "chips" && TV.shell.focusOn() === "view";
         if (listMode()) {
+            if (lens) sortF = false;
             sideLens.classList.toggle("is-focused", focusOn && lens);
+            sideSort.classList.toggle("is-focused", focusOn && sortF);
             if (sideList.index !== catIndex) sideList.focus(catIndex, true);
-            sideList.setActive(focusOn && !lens);
+            sideList.setActive(focusOn && !lens && !sortF);
             for (var k in sideList.cards) sideList.cards[k].classList.toggle("is-current", +k === catIndex);
             if (focusOn && lens) TV.lift(sideLens);
+            if (focusOn && sortF) TV.lift(sideSort);
             return;
         }
         if (lensEl) lensEl.classList.toggle("is-focused", focusOn && lens);
@@ -628,41 +679,57 @@
     }
 
     /* ---------- the List layout's keys ----------
-       The column of categories: ▲ ▼ through them (their channels come a moment later), ▲ at the top: the search,
-       ▶ to the channels. The channels: ▲ ▼ through them, ◀ back to the categories, ▲ at the first one: the tabs. */
+       The column of categories: ▲ ▼ through them (their channels come a moment later), ▲ at the top: Sort By, then the
+       search, ◀ all the way up, ▶ to the channels. The channels: ▲ ▼ through them, ◀ back to the categories, ▲ at the first one: the tabs. */
     function toList() {
         clearTimeout(chipTimer);
         if (cats[catIndex] && shownCat !== cats[catIndex].id) loadCategory();
         if (!cards.items.length) { TV.sound.edge(); return; }
-        lens = false; zone = "cards"; cards.setActive(true); paintChips(); TV.sound.tick();
+        lens = false; sortF = false; zone = "cards"; cards.setActive(true); paintChips(); TV.sound.tick();
+    }
+    /* a category in the column, its channels a moment later */
+    function toCat(i) {
+        lens = false; sortF = false; catIndex = i; TV.sound.tick(); paintChips();
+        clearTimeout(chipTimer);
+        chipTimer = setTimeout(function () { loadCategory(); }, 380);
     }
     function listKey(code) {
         var K = TV.KEY;
         if (zone === "chips") {
-            if (lens) {
-                if (code === K.DOWN) { if (cats.length) { lens = false; TV.sound.tick(); paintChips(); } else TV.sound.edge(); return true; }
+            if (lens) {                                     // the search
+                if (code === K.DOWN) { lens = false; sortF = true; TV.sound.tick(); paintChips(); return true; }
                 if (code === K.RIGHT) { toList(); return true; }
                 if (code === K.UP) return false;
                 if (code === K.LEFT) TV.sound.edge();
                 return code === K.LEFT;
             }
+            if (sortF) {                                    // Sort By
+                if (code === K.UP) { sortF = false; lens = true; TV.sound.tick(); paintChips(); return true; }
+                if (code === K.DOWN) { if (cats.length) { sortF = false; TV.sound.tick(); paintChips(); } else TV.sound.edge(); return true; }
+                if (code === K.RIGHT) { toList(); return true; }
+                if (code === K.LEFT) TV.sound.edge();
+                return code === K.LEFT;
+            }
             if (code === K.UP || code === K.DOWN) {
-                if (code === K.UP && catIndex === 0) { lens = true; TV.sound.tick(); paintChips(); return true; }      // (its channels still come)
+                if (code === K.UP && catIndex === 0) { sortF = true; TV.sound.tick(); paintChips(); return true; }      // (its channels still come)
                 var n = catIndex + (code === K.UP ? -1 : 1);
                 if (n >= cats.length) { TV.sound.edge(); return true; }
-                catIndex = n; TV.sound.tick(); paintChips();
-                clearTimeout(chipTimer);
-                chipTimer = setTimeout(function () { loadCategory(); }, 380);
+                toCat(n);
                 return true;
             }
             if (code === K.RIGHT) { toList(); return true; }
-            if (code === K.LEFT) { TV.sound.edge(); return true; }
+            // ◀ in the column: all the way up to its first category; there, to the search
+            if (code === K.LEFT) {
+                if (catIndex > 0) toCat(0);
+                else { lens = true; TV.sound.tick(); paintChips(); }
+                return true;
+            }
             return false;
         }
         switch (code) {
             case K.UP: return cards.move(-1);                // the first channel: up to the tabs
             case K.DOWN: if (!cards.move(1)) TV.sound.edge(); return true;
-            case K.LEFT: lens = false; zone = "chips"; cards.setActive(false); paintChips(); TV.sound.tick(); return true;
+            case K.LEFT: lens = false; sortF = false; zone = "chips"; cards.setActive(false); paintChips(); TV.sound.tick(); return true;
             case K.RIGHT: TV.sound.edge(); return true;
             case K.PLAY: case K.PLAYPAUSE: if (cards.current()) fullScreen(cards.current()); return true;
         }
@@ -707,9 +774,10 @@
         pointAt: function (el) {
             if (!built) return false;
             if (listMode()) {
-                if (sideLens.contains(el)) { if (zone !== "chips" || !lens) { clearTimeout(chipTimer); zone = "chips"; lens = true; cards.setActive(false); paintChips(); } return true; }
+                if (sideLens.contains(el)) { if (zone !== "chips" || !lens) { clearTimeout(chipTimer); zone = "chips"; lens = true; sortF = false; cards.setActive(false); paintChips(); } return true; }
+                if (sideSort.contains(el)) { if (zone !== "chips" || !sortF) { zone = "chips"; lens = false; sortF = true; cards.setActive(false); paintChips(); } return true; }
                 for (var s in sideList.cards) if (sideList.cards[s] && sideList.cards[s].contains(el)) {
-                    if (zone !== "chips" || lens || catIndex !== +s) { clearTimeout(chipTimer); zone = "chips"; lens = false; catIndex = +s; cards.setActive(false); paintChips(); }
+                    if (zone !== "chips" || lens || sortF || catIndex !== +s) { clearTimeout(chipTimer); zone = "chips"; lens = false; sortF = false; catIndex = +s; cards.setActive(false); paintChips(); }
                     return true;
                 }
             }
@@ -760,6 +828,7 @@
             return false;
         },
         ok: function () {
+            if (listMode() && zone === "chips" && sortF) { sortMenu(); return; }
             if (zone === "chips" && lens) { TV.openSearch(); return; }
             if (zone === "chips" && cats[catIndex] && cats[catIndex].id === "pick") {
                 var cur = TV.pref("liveCat");
@@ -777,7 +846,7 @@
             if (ch && (TV.PORTRAIT || (listMode() && TV.PHONE)) && !(playing && playing.id === ch.id && TV.player.state() !== "NONE")) { clearTimeout(previewTimer); playChannel(ch, rectNow()); return; }
             if (ch) fullScreen(ch);
         },
-        canHold: function () { return zone === "cards" ? !!cards.current() : zone === "chips" && !lens && !!(cats[catIndex] && (cats[catIndex].kind || cats[catIndex].mine)); },
+        canHold: function () { return zone === "cards" ? !!cards.current() : zone === "chips" && !lens && !sortF && !!(cats[catIndex] && (cats[catIndex].kind || cats[catIndex].mine)); },
         longOk: function () {
             if (zone === "chips" && !lens && cats[catIndex] && cats[catIndex].mine) { groupChipMenu(cats[catIndex]); return; }
             if (zone === "chips" && !lens) {                 // OK held on a category: pin it to the front (#48), hide it, or its whole country
@@ -788,12 +857,13 @@
                     catIndex = Math.min(catIndex, cats.length - 1);
                     for (var i = 0; i < cats.length; i++) if (cats[i].id === keep) { catIndex = i; break; }
                     buildChips(); paintChips(); loadCategory();
-                }, { label: isPinned(hc) ? T("Unpin") : T("Pin to the Front"), icon: "pin", run: function (done) {
+                }, [{ label: isPinned(hc) ? T("Unpin") : T("Pin to the Front"), icon: "pin", run: function (done) {
                     var on = !isPinned(hc);
                     setPinned(hc, on);
                     TV.toast(on ? T("“{name}” is pinned to the front", { name: hc.name }) : T("“{name}” is no longer pinned", { name: hc.name }));
                     done();
-                } });
+                } }].concat(canMove(hc, -1) ? [{ label: T("Move Up"), icon: "sort", run: function (done) { if (moveCat(hc, -1)) done(); } }] : [],
+                            canMove(hc, 1) ? [{ label: T("Move Down"), icon: "sort", run: function (done) { if (moveCat(hc, 1)) done(); } }] : []));
                 return;
             }
             var ch = cards.current(); if (ch) channelMenu(ch);
