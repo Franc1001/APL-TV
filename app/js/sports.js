@@ -823,10 +823,21 @@
         // Poland: the rights confirmed for 2026-27 (satkurier.pl's list, October 2026)
         PL: [["CANAL+", "CANAL+ SPORT*|CANAL+ PREMIUM|CANAL+ EXTRA*", "uefa.champions eng.1 esp.1 s365:153"], ["Eleven Sports", "ELEVEN SPORTS*", "ger.1 ger.2 ita.1 fra.1"],
              ["Polsat Sport", "POLSAT SPORT*", "uefa.europa uefa.europa.conf ned.1 sco.1 ita.coppa_italia ksa.1 conmebol.libertadores conmebol.sudamericana volleyball/s365:5772 volleyball/s365:8093"],
-             ["TVP", "TVP SPORT|TVP 1|TVP 2", "eng.fa eng.league_cup eng.2 eng.3 por.taca.portugal s365:157"]]
+             ["TVP", "TVP SPORT|TVP 1|TVP 2", "eng.fa eng.league_cup eng.2 eng.3 por.taca.portugal s365:157"]],
+        /* Albania, 2026-27. DigitAlb (SuperSport 1 to 7) and Tring (Tring Sport) put their sports together in summer 2026:
+           both carry the big leagues and the UEFA cups (balkanweb.com, DigitAlb's season 2026-27; advanced-television.com,
+           17 August 2026; punto-informatico.it). The Premier League: DigitAlb 2025-28 (premierleague.com). SuperSport's own:
+           the Eredivisie, the Süper Lig, the Saudi Pro League (its rights list). The EuroLeague: RTSH Sport (the EuroLeague's
+           list of broadcasters for 2025-26; 2026-27 not published). Which channel exactly: the guide, the day before. */
+        AL: [["SuperSport / Tring Sport", "SUPERSPORT*|TRING SPORT*",
+              TV_UCL + " uefa.nations eng.1 eng.fa eng.league_cup esp.1 esp.copa_del_rey ita.1 ita.coppa_italia ger.1 ger.dfb_pokal fra.1 fra.coupe_de_france basketball/nba"],
+             ["SuperSport", "SUPERSPORT*", "ned.1 tur.1 ksa.1"],
+             ["RTSH Sport", "RTSH SPORT|TVSH SPORT", "basketball/s365:569"]]
     };
     var TV_NATIONAL = { FR: [["TF1", "TF1|M6", "france"], ["L'Équipe / beIN SPORTS", "L'EQUIPE|BEIN SPORTS*", ""]], PL: [["TVP", "TVP 1|TVP SPORT|TVP 2", "poland"]],
-                         DE: [["ARD / ZDF / RTL", "DAS ERSTE|ARD|ZDF|RTL", "germany"]] };
+                         DE: [["ARD / ZDF / RTL", "DAS ERSTE|ARD|ZDF|RTL", "germany"]],
+                         // Albania's own matches (Nations League, friendlies): DigitAlb's season 2026-27, shared with Tring  ("SUPERSPORT*" is "SUPER SPORT 1" too: the names are read without spaces, tvKey)
+                         AL: [["SuperSport / Tring Sport", "SUPERSPORT*|TRING SPORT*", "albania"]] };
     var NATIONAL_LEAGUES = " uefa.nations fifa.worldq.uefa uefa.euroq fifa.friendly fifa.world uefa.euro ";
     function tvRights(m) {
         var cc = rights().cc, slug = m.lkey.indexOf("soccer/") === 0 ? m.lkey.slice(7) : m.lkey, list = TV_RIGHTS[cc === "MC" ? "FR" : cc] || [], i, r;
@@ -841,6 +852,8 @@
     }
     function tvPat(p) { var star = p.slice(-1) === "*"; return { key: tvKey(star ? p.slice(0, -1) : p), star: star }; }
     var HOW = { guide: 3, tv: 3, name: 2, rights: 1 };
+    // the language of a country's broadcasters, whatever the interface's (else the interface's own)
+    var CC_LANG = { US: "en", AL: "sq" };
 
     var where = {}, findTimer = null, findTok = 0, finding = false;
     function findSoon(ms) { clearTimeout(findTimer); findTimer = setTimeout(findAll, ms || 300); }
@@ -873,7 +886,7 @@
             namedMemo = { cat: cat, n: chans.length, named: nm };
         }
         var named = namedMemo.named;
-        var keys = Object.keys(named), nets = {}, want = rights().cc === "US" ? "en" : TV.lang;
+        var keys = Object.keys(named), nets = {}, ccNow = rights().cc, want = CC_LANG[ccNow] || TV.lang;
         function sliced(list, fn, done) {
             var k = 0;
             (function run() {
@@ -2048,6 +2061,8 @@
                       uk: "UA", ru: "RU", he: "IL", ja: "JP", ko: "KR" };
     function viewerCountry() {
         if (testCC) return testCC;
+        var sc = TV.pref("sportsCountry");                  // Settings: Country for Sports (the TV rights where you live)
+        if (sc && sc !== "auto") return sc;
         var p = TV.pref("ageRegion");
         if (p && p !== "auto") return p;
         var nl = String(global.navigator && (global.navigator.language || global.navigator.userLanguage) || ""), m = nl.match(/[-_]([A-Za-z]{2})$/);
@@ -3413,7 +3428,10 @@
 
     TV.views = TV.views || {};
     TV.views.sports = view;
-    TV.sports = { open: openMatch, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey };
+    TV.sports = { open: openMatch, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey,
+                  // Settings: the countries whose broadcasters APL TV knows, and the one in use
+                  rightsCountries: function () { return Object.keys(TV_RIGHTS); }, country: function () { return viewerCountry(); },
+                  regionChanged: function () { rightsMemo = null; if (visible || sheet.open) findSoon(50); } };
     /* Development builds: the test bench (other favourites, another country, a tab by name), nothing saved */
     if (TV.DEV) {
         TV.sports.test = function (o) {
