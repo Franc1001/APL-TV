@@ -44,10 +44,14 @@
     ];
     var GLASS = [["clear", T("See-Through")], ["normal", T("Standard")], ["frosted", T("Frosted")], ["solid", T("Solid")]];
     // the letters (css/tv.css html.font-*): Inter, APL TV's own, or one of five open-licence fonts in app/fonts
+    // (Home) the featured titles: cards side by side, or the title over the whole screen
+    var BANNER = [["cards", "Cards"], ["full", "Full Screen"]];
+    var SPEED = [["5", "Every 5 Seconds"], ["8", "Every 8 Seconds"], ["10", "Every 10 Seconds"], ["15", "Every 15 Seconds"], ["off", "Off"]];
+    var DESC = [["2", "2 Lines"], ["3", "3 Lines"], ["off", "Hidden"]];
     var FONTS = [["inter", "Inter"], ["roboto", "Roboto"], ["poppins", "Poppins"], ["montserrat", "Montserrat"], ["dmsans", "DM Sans"], ["firasans", "Fira Sans"]];
     var CARDS = [["poster", T("Posters")], ["landscape", T("Landscape")]];
     var BAR = [["words", T("Words")], ["icons", T("Icons")], ["both", T("Icons and Words")]];
-    var ANIM = [["off", T("Off")], ["aurora", T("Aurora")], ["stars", T("Stars")]];
+    var ANIM = [["off", T("Off")], ["aurora", T("Aurora")], ["stars", T("Stars")], ["bokeh", T("Bokeh")], ["waves", T("Waves")], ["snow", T("Snow")], ["nebula", T("Nebula")]];
 
     function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i]; return list[0]; }
     function theme() { return find(THEMES, TV.pref("theme")); }
@@ -65,7 +69,7 @@
         if (!want) { if (layer) { layer.parentNode && layer.parentNode.removeChild(layer); layer = null; } return; }
         if (!layer) {
             layer = el("div", "bg__anim");
-            layer.innerHTML = "<i></i><i></i><i></i>";
+            layer.innerHTML = "<i></i><i></i><i></i><i></i>";
             bg.appendChild(layer);       // last, under the pictures all the same (z-index -1): tv2.css hides it when one shows
         }
         layer.className = "bg__anim bg__anim--" + want;
@@ -93,7 +97,7 @@
     var KEYS = { theme: 1, accent: 1, focusAccent: 1, glass: 1, font: 1, topBar: 1, animBg: 1, reduceMotion: 1 };
     TV.onPref(function (k) {
         // the cards: Home made again the next time it shows, Movies and Series too
-        if (k === "cardShape") { ["home", "movies", "series"].forEach(function (v) { var x = TV.views && TV.views[v]; if (x && x.later) x.later(); else if (x && x.invalidate) x.invalidate(); }); return; }
+        if (k === "cardShape" || k === "homeBanner" || k === "bannerSpeed" || k === "bannerDesc" || k === "bannerSides" || k === "bannerGlow") { ["home", "movies", "series"].forEach(function (v) { var x = TV.views && TV.views[v]; if (x && x.later) x.later(); else if (x && x.invalidate) x.invalidate(); }); return; }
         if (!KEYS[k]) return;
         apply();
         if (k === "topBar" && TV.shell && TV.shell.retab) TV.shell.retab();
@@ -130,6 +134,15 @@
               run: function () { TV.setPref("focusAccent", !TV.pref("focusAccent")); redraw(); } },
             row(T("Font"), "font", FONTS, T("The letters of APL TV. Each profile can have its own."), "inter"),
             row(T("Glass"), "glass", GLASS, T("How much of what is behind shows through the panels. Solid: no glass at all, the easiest to read."), "normal"),
+            row(T("Home Banner"), "homeBanner", BANNER.map(function (b) { return [b[0], T(b[1])]; }), T("Home's featured titles: on cards side by side, going to the next one every 5 seconds, or over the whole screen."), "full"),
+            row(T("Banner Speed"), "bannerSpeed", SPEED.map(function (b) { return [b[0], T(b[1])]; }), T("How often Home's banner goes to the next title by itself. Off: only when you go to it."), TV.pref("homeBanner") === "cards" ? "5" : "10"),
+            row(T("Banner Description"), "bannerDesc", DESC.map(function (b) { return [b[0], T(b[1])]; }), T("The few words about the title under its name on Home's banner."), TV.pref("homeBanner") === "cards" ? "2" : "3"),
+            { label: T("Cards at the Sides"), value: TV.pref("bannerSides") === false ? T("Off") : T("On"),
+              desc: T("With the cards: the next and previous titles showing beside the big one. Off: the big card is wider."),
+              run: function () { TV.setPref("bannerSides", TV.pref("bannerSides") === false); redraw(); } },
+            { label: T("Background from the Movie"), value: TV.pref("bannerGlow") === false ? T("Off") : T("On"),
+              desc: T("With the cards: the background behind Home glows in the colours of the movie on the big card, changing with it."),
+              run: function () { TV.setPref("bannerGlow", TV.pref("bannerGlow") === false); redraw(); } },
             row(T("Movie and Series Cards"), "cardShape", CARDS, T("In the rows of Home, Movies and Series: the poster, or a wide picture of the movie with its title. Light Mode keeps the posters."), "poster"),
             row(T("Top Bar"), "topBar", BAR, T("The tabs at the top in words, in icons (the name shows on the tab you are on), or both."), "words"),
             row(T("Animated Background"), "animBg", ANIM, TV.pref("reduceMotion") || TV.SMALL

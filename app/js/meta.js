@@ -129,12 +129,16 @@
 
     function cacheKey(item) {
         var t = S.title(item.name || item.title);
-        return "v5:" + (item.kind === "series" ? "tv" : "movie") + ":" + S.fold(t.title) + ":" + (t.year || item.year || "");
+        return "v6:" + (item.kind === "series" ? "tv" : "movie") + ":" + S.fold(t.title) + ":" + (t.year || item.year || "");
     }
 
-    function pickLogo(images) {
+    /* the title's logo in your language, else English; one marked with no language only for a title first made in
+       English or your language (some of those "no language" logos are in Chinese letters on a Turkish series, 16/12):
+       else no logo, its name written instead */
+    function pickLogo(images, orig) {
         var logos = images && images.logos || [];
-        var pref = [TV.lang, "en", null];
+        var pref = [TV.lang, "en"];
+        if (!orig || orig === "en" || orig === TV.lang) pref.push(null);
         for (var i = 0; i < pref.length; i++) {
             for (var j = 0; j < logos.length; j++) if (logos[j].iso_639_1 === pref[i] && !/\.svg$/i.test(logos[j].file_path)) return img(logos[j].file_path, "w500");
         }
@@ -241,7 +245,7 @@
                     year: parseInt(String(d.release_date || d.first_air_date || "").slice(0, 4), 10) || 0,
                     runtime: d.runtime || (d.episode_run_time && d.episode_run_time[0]) || 0,
                     genres: (d.genres || []).map(function (g) { return g.name; }).slice(0, 3),
-                    backdrop: img(d.backdrop_path, "w1280"), poster: pickPoster(d.images, d.poster_path), logo: pickLogo(d.images),
+                    backdrop: img(d.backdrop_path, "w1280"), poster: pickPoster(d.images, d.poster_path), logo: pickLogo(d.images, d.original_language),
                     imdbId: imdbId, imdb: rating, tmdb: d.vote_count > 20 ? Math.round(d.vote_average * 10) / 10 : 0,
                     cast: (d.credits && d.credits.cast || []).slice(0, 20).map(function (c) { return { id: c.id, name: c.name, role: c.character || "", photo: img(c.profile_path, "w185") }; }),
                     director: director, seasons: d.number_of_seasons || 0, trailer: trailer ? trailer.key : "",

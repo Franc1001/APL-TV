@@ -219,6 +219,7 @@
         }).catch(function () { top10.asking = false; });
         return top10.items ? top10 : null;
     }
+    var cardsEl = null;
     var root, page, picsEl, headEl, heroEl, rowsEl, heroNav, strips = [], zone = -1, featured = [], heroIndex = 0, heroTimer = null, visible = false, dirty = true;
 
     function build() {
@@ -226,6 +227,7 @@
         root.innerHTML = "";
         page = el("div", "home" + (TV.NATIVE ? " nat-y nat-page" : ""));                // (2.1) a phone: the page scrolls itself (css/tv2.css .nat-page)
         heroEl = el("div", "hero");
+        cardsEl = null;
         rowsEl = el("div", "rows");
         /* (iPhone 08/12) a phone: the page's name, the trailer's sound and your profile above the banner, as the Apple TV
            app has them (the corner with the clock and the profile is hidden on a phone: Home began with a row, like any
@@ -288,6 +290,7 @@
     }
     /* The backdrop of a banner title, only once its rating is known to be fine; an adult-rated one leaves */
     function heroBg(item, url) {
+        if (cardsOn()) { cardPics(); return; }
         if (!TV.meta.bannerSafe) { if (upright()) tallPic(item, url); else if (url) TV.bg(url); return; }
         TV.meta.bannerSafe(item).then(function (ok) {
             if (!ok) { dropFeatured(item); return; }
@@ -444,15 +447,124 @@
         if (heroIndex >= featured.length) heroIndex = 0;
         if (i === heroIndex || heroIndex >= featured.length) drawHero(featured[heroIndex]);
     }
+    /* ---------- (Settings > Appearance > Home Banner: Cards) the featured titles as cards side by side ----------
+       The title's picture on a big rounded card, its words over its foot, the next and the previous ones showing at its
+       sides; by itself to the next one every 5 seconds; Left and Right (past Play and More Info) or a finger's swipe:
+       the previous or the next. A phone held upright keeps its tall picture (upright()). Light Mode: no sliding. */
+    function cardsOn() { return TV.pref("homeBanner") === "cards" && !upright(); }
+    var SLOTS = [-2, -1, 1, 2, 0];                    // (drawn last: the big one on top)
+    function cardsBuild() {
+        if (cardsEl && cardsEl.parentNode === heroEl) return;
+        cardsEl = el("div", "hcards");
+        SLOTS.forEach(function (k) { var c = el("div", "hcard hcard--" + (k < 0 ? "m" + -k : k > 0 ? "p" + k : "0")); c._k = k; cardsEl.appendChild(c); });
+        heroEl.insertBefore(cardsEl, heroEl.firstChild);
+        // a finger: swiped across, the next or the previous; touched, a card at a side comes forward
+        var sx = 0, sy = 0, st = 0;
+        cardsEl.addEventListener("touchstart", function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+        heroEl.addEventListener("touchstart", function (e) { if (!cardsOn() || (cardsEl && cardsEl.contains(e.target))) return; var t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+        var end = function (e) {
+            if (!cardsOn() || !st || featured.length < 2) return;
+            var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+            st = 0;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { heroStep(dx < 0 ? 1 : -1); return; }
+            if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+                for (var n = e.target; n && n !== heroEl; n = n.parentNode) if (n._k) { heroStep(n._k < 0 ? -1 : 1); return; }
+            }
+        };
+        heroEl.addEventListener("touchend", end, { passive: true });
+    }
+    // the cards' pictures: each featured title's backdrop (the playlist's at once, TMDB's when it comes); one with an adult
+    // rating never shows (TV.meta.bannerSafe drops it)
+    function cardPics(d) {
+        if (!cardsEl || !featured.length) return;
+        var n = featured.length;
+        Array.prototype.forEach.call(cardsEl.children, function (c) {
+            var k = c._k, item = n > Math.abs(k) || k === 0 ? featured[((heroIndex + k) % n + n) % n] : null;
+            if (n < 2 && k) item = null;
+            if (n === 2 && Math.abs(k) === 2) item = null;
+            c.style.visibility = item ? "" : "hidden";
+            if (!item) return;
+            var size = k ? "w780" : "w1280";
+            var put = function (url) { if (!url) return; var u = TV.cssUrl(TV.sized(url, size)); if (c._u !== u) { c._u = u; c.style.backgroundImage = u; } if (!k) glowFrom(url, item); };
+            if (c._item !== item) { c._item = item; c._u = ""; c.style.backgroundImage = ""; }
+            var show = function (url) {
+                if (!TV.meta.bannerSafe) { put(url); return; }
+                TV.meta.bannerSafe(item).then(function (ok) { if (!ok) { dropFeatured(item); return; } if (c._item === item) put(url); });
+            };
+            if (item.backdrop) show(item.backdrop);
+            TV.meta.lookup(item).then(function (m) { if (m && m.backdrop && c._item === item) show(m.backdrop); });
+        });
+        if (d && !TV.SMALL && !TV.pref("reduceMotion")) {
+            cardsEl.classList.remove("go-l", "go-r"); void cardsEl.offsetWidth;
+            cardsEl.classList.add(d < 0 ? "go-l" : "go-r");
+        }
+    }
+    /* (Settings > Appearance > Background from the Movie) with the cards, the page's background glows in the colours of the
+       big card's picture, and fades to the next one's with it; back to your theme in the rows. The colours: the most
+       vivid of each third of a tiny copy of the picture (24 x 14 dots). A picture that may not be read (no CORS, a
+       playlist's own): no glow for it. */
+    var glowEl = null, glowFlip = false, glowCache = {}, glowUrl = "";
+    function glowOn() { return visible && cardsOn() && zone === -1 && TV.pref("bannerGlow") !== false; }
+    function glowSync() { document.body.classList.toggle("has-glow", glowOn() && !!glowUrl); }
+    function glowPaint(g) {
+        if (!glowEl) { var bg = document.querySelector(".bg"); if (!bg) return; glowEl = el("div", "bg__glow", "<i></i><i></i>"); bg.appendChild(glowEl); }
+        var a = glowEl.children[glowFlip ? 0 : 1], o = glowEl.children[glowFlip ? 1 : 0];
+        a.style.backgroundImage = g; a.classList.add("is-on"); o.classList.remove("is-on");
+        glowFlip = !glowFlip;
+    }
+    function glowFrom(url, item) {
+        if (!url || TV.pref("bannerGlow") === false) return;
+        if (url === glowUrl) { glowSync(); return; }
+        var use = function (g) {
+            if (featured[heroIndex] !== item) return;
+            if (!g) { glowUrl = ""; glowSync(); return; }
+            glowUrl = url; glowPaint(g); glowSync();
+        };
+        if (glowCache[url] !== undefined) { use(glowCache[url]); return; }
+        var im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = function () {
+            var g = "";
+            try {
+                var cv = document.createElement("canvas"); cv.width = 24; cv.height = 14;
+                var x = cv.getContext("2d"); x.drawImage(im, 0, 0, 24, 14);
+                var d = x.getImageData(0, 0, 24, 14).data;
+                var vivid = function (x0, x1) {
+                    var best = [40, 44, 60], bs = -1;
+                    for (var y = 0; y < 14; y++) for (var xx = x0; xx < x1; xx++) {
+                        var i = (y * 24 + xx) * 4, r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sc = (mx - mn) * (0.4 + mx / 255);
+                        if (sc > bs) { bs = sc; best = [r, gg, b]; }
+                    }
+                    return best;
+                };
+                var f = function (c, o) { return "rgba(" + c.join(",") + "," + o + ")"; }, a = vivid(0, 8), m = vivid(8, 16), z = vivid(16, 24);
+                g = "radial-gradient(70% 90% at 12% 10%, " + f(a, 0.62) + ", rgba(0,0,0,0) 70%), radial-gradient(60% 80% at 88% 20%, " + f(z, 0.56) + ", rgba(0,0,0,0) 70%), " +
+                    "radial-gradient(90% 60% at 50% 95%, " + f(m, 0.4) + ", rgba(0,0,0,0) 70%)";
+            } catch (e) { g = ""; }
+            glowCache[url] = g; use(g);
+        };
+        im.onerror = function () { glowCache[url] = ""; use(""); };
+        im.src = TV.sized(url, "w300");
+    }
     function kickerOf(item) {
         var s = item.kind === "series";
         if (why[item.id] === "trend") return s ? T("Trending Show") : T("Trending Movie");
         if (why[item.id] === "pick") return T("Featured");
         return s ? T("New Series") : T("New Movie");
     }
-    function drawHero(item) {
+    function drawHero(item, d) {
+        var keep = cardsOn() && cardsEl && cardsEl.parentNode === heroEl ? cardsEl : null;
         heroEl.innerHTML = "";
+        heroEl.classList.toggle("hero--cards", cardsOn());
+        // (Settings > Appearance) the description's lines, the cards at the sides
+        var dl = TV.pref("bannerDesc");
+        heroEl.classList.toggle("hero--desc0", dl === "off");
+        heroEl.classList.toggle("hero--desc3", dl === "3");
+        heroEl.classList.toggle("hero--desc2", dl === "2");
+        heroEl.classList.toggle("hero--nosides", TV.pref("bannerSides") === false);
+        if (page) page.classList.toggle("home--cards", cardsOn());
         if (!item) return;
+        if (cardsOn()) { if (keep) heroEl.appendChild(keep); else { cardsEl = null; cardsBuild(); } }
         var kicker = el("div", "hero__kicker", esc(kickerOf(item)));
         var title = el("div", "hero__title", esc(item.title || item.name));
         var meta = el("div", "hero__meta", item.year ? "<span>" + item.year + "</span>" : "");
@@ -471,6 +583,7 @@
                                onEdge: function (dir) { if ((dir !== "left" && dir !== "right") || featured.length < 2) return false; heroStep(dir === "left" ? -1 : 1); return true; } });
         heroNav.setTiles([play, more], heroNav && zone === -1 ? 0 : 0);
         if (zone !== -1) heroNav.blur();
+        if (cardsOn()) { cardPics(d); if (visible && zone === -1) TV.bg(""); }
         heroBg(item, item.backdrop);
         trailerSoon(item);
         TV.meta.lookup(item).then(function (m) {
@@ -495,22 +608,25 @@
     function heroStep(d) {
         heroIndex = (heroIndex + d + featured.length) % featured.length;
         TV.sound.tick();
-        drawHero(featured[heroIndex]);
+        drawHero(featured[heroIndex], d);
         heroNav.refocus();
-        rotate();                                               // the next one 10 s after your choice, not sooner
+        rotate();                                               // the next one 10 s (the cards: 5 s) after your choice, not sooner
     }
+    // (Settings > Appearance > Banner Speed) seconds between two titles; Off: only when you go to the next yourself
+    function speed() { var v = TV.pref("bannerSpeed"); return v == null || v === "" ? (cardsOn() ? 5000 : 10000) : (+v || 0) * 1000; }
     function rotate() {
         clearInterval(heroTimer);
+        if (!speed()) return;
         heroTimer = setInterval(function () {
             // (iPhone 08/12) a phone held upright: by itself while the top is in sight (a finger has no focus), never over a trailer;
             // (2.1.4) never over a trailer held sideways either (it went to the next title every 10 s, the trailer cut)
             if (tr) return;
             if (upright() ? (!visible || !featured.length || TV.topNav() !== TV.shell.screen || !heroInSight())
-                          : (!visible || zone !== -1 || !featured.length || TV.topNav() !== TV.shell.screen || TV.shell.focusOn() !== "view")) return;
+                          : (!visible || zone !== -1 || !featured.length || TV.topNav() !== TV.shell.screen || (TV.shell.focusOn() !== "view" && !cardsOn()))) return;
             heroIndex = (heroIndex + 1) % featured.length;
-            drawHero(featured[heroIndex]);
+            drawHero(featured[heroIndex], 1);
             if (zone === -1) heroNav.refocus();
-        }, 10000);
+        }, speed());
     }
 
     /* ---------- (2.0, #76) the streaming services: a big tile each, opening its page (js/person.js openPlatform) ----------
@@ -892,6 +1008,8 @@
         strips.forEach(function (s, i) { s.setActive(active && i === zone); });
         if (heroNav) { if (active && zone === -1) heroNav.refocus(); else heroNav.blur(); }
         scrollTo();
+        if (active && zone === -1 && cardsOn()) TV.bg("");
+        glowSync();
         if (active && zone === -1 && featured[heroIndex]) { var fi = featured[heroIndex]; TV.meta.lookup(fi).then(function (m) { if (m && m.backdrop) heroBg(fi, m.backdrop); }); }
     }
 
@@ -913,7 +1031,7 @@
         show: function () {
             if (!root) build();
             visible = true;
-            if (dirty || !strips.length) render(); else { strips.forEach(function (s) { s.cards.forEach(function (c) { if (c._update) c._update(); }); }); paint(); }
+            if (dirty || !strips.length) render(); else { strips.forEach(function (s) { s.cards.forEach(function (c) { if (c._update) c._update(); }); }); paint(); rotate(); }   // (16/12) back to Home: the banner goes on by itself (hide() had stopped it for good)
             TV.bg("");
             heroPicture();
             // what you watched on your Jellyfin or Emby server from another device: the rows are drawn again when it comes
@@ -921,7 +1039,7 @@
             // (2.1.1) and in your Stremio account's library (js/stremio.js libFresh)
             if (TV.stremio && TV.stremio.libFresh) TV.stremio.libFresh();
         },
-        hide: function () { visible = false; clearInterval(heroTimer); clearTimeout(trTimer); trStop(); TV.meta.clearQueue(); document.body.classList.remove("in-rows"); },
+        hide: function () { visible = false; document.body.classList.remove("has-glow"); clearInterval(heroTimer); clearTimeout(trTimer); trStop(); TV.meta.clearQueue(); document.body.classList.remove("in-rows"); },
         enter: function () { paint(true); },
         pointAt: function (el) { return TV.pointStrips(strips, el, function (i) { if (zone !== i) { zone = i; paint(true); } }); },   // (2.1) js/ui.js
         /* (iPhone 08/12) back on the featured title: its picture too (Home left from a row by a tab, then come back to by
