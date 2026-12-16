@@ -371,8 +371,11 @@
         if (!ch || !visible || !TV.pref("autoPreview") || (playing && playing.id === ch.id) || (TV.osd.pip && TV.osd.pip.on())) return;
         /* (2.1.3) a phone: nothing plays by itself. A category tapped put the focus on its first channel, and 0.8 s later
            that channel played at the top, its sound too, the page changing under the finger (12/12); a tap plays one */
-        if (TV.PHONE) return;
-        previewTimer = setTimeout(function () { if (visible) playChannel(ch, rectNow()); }, 800);
+        /* The List layout on a tablet held sideways: its picture has its own place at the right, nothing moves under the
+           finger, so it plays there by itself as on a TV. The List layout: a little sooner (a held arrow repeats faster,
+           so nothing starts while you scroll) */
+        if (TV.PHONE && !listMode()) return;
+        previewTimer = setTimeout(function () { if (visible) playChannel(ch, rectNow()); }, listMode() ? 550 : 800);
     }
     function markPlaying() {
         if (root) root.classList.toggle("has-play", !!playing);
