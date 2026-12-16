@@ -80,8 +80,14 @@
     }
     function renderSide(c, j) {
         if (!c) return el("div", "lvs__row");
+        if (c.acc) {
+            var ini = String(c.name || "?").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase() || "?";
+            return el("div", "lvs__row lvs__acc" + (c.open ? " is-open" : "") + (j === catIndex ? " is-current" : ""),
+                "<span class='lvs__av'>" + esc(ini) + "</span><span class='lvs__accn'><b>" + esc(c.name) + "</b><small>" +
+                esc(T("{n} categories", { n: c.count }) + " · " + T("{n} channels", { n: c.chans })) + "</small></span><span class='lvs__chev'>" + (c.open ? "▾" : "▸") + "</span>");
+        }
         var icon = c.id === "fav" ? TV.icon("star", 22) : c.mine ? TV.icon("tv", 22) : isPinned(c) ? TV.icon("pin", 22) : "";
-        var r = el("div", "lvs__row" + (j === catIndex ? " is-current" : ""),
+        var r = el("div", "lvs__row" + (j === catIndex ? " is-current" : "") + (c.sub || subSet[c.id] ? " is-sub" : ""),
             (icon ? "<span class='lvs__icon'>" + icon + "</span>" : "") + "<span class='lvs__name'>" + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + "</span>" +
             (c.count ? "<span class='lvs__n'>" + c.count + "</span>" : ""));
         return r;
@@ -133,11 +139,47 @@
         pins.forEach(function (id) { if (byId[id]) list.push(byId[id]); });
         var rest = shown.filter(function (c) { return pins.indexOf(c.id) < 0; });
         if (listMode()) { rest = sortCats(rest); realCats = shown.length; }      // (the List layout: its Sort By)
-        rest.forEach(function (c) { list.push(c); });
+        /* (List layout) two accounts or more: each one a line of its own, closed, as TiviMate shows them; OK opens its
+           categories under it (its All Channels first), OK again closes them. Kept open or closed for next time. */
+        var accs = listMode() ? accountsOf(rest) : null;
+        subSet = {};
+        if (accs) accs.forEach(function (a) {
+            var open = !!accOpen()[a.src];
+            list.push({ id: "acc:" + a.src, acc: a.src, name: a.name, count: a.cats.length, chans: a.chans, open: open });
+            if (!open) return;
+            list.push({ id: "accall:" + a.src, name: T("All Channels"), count: a.chans, sub: true });
+            a.cats.forEach(function (c) { list.push(c); subSet[c.id] = 1; });
+        });
+        else rest.forEach(function (c) { list.push(c); });
         // first: every category in a list (a big account has hundreds: too many to scroll through here)
         // (the List layout: none, its column has them all)
         if (!listMode()) list.unshift({ id: "pick", name: T("Categories"), count: 0 });
         return list;
+    }
+    /* the accounts of the categories shown, in the order of Settings' playlists; null: one account only */
+    var subSet = {};                                       // the categories shown under their account's line
+    function srcOfCat(c) { return c.src || String(c.id).split(":")[0]; }
+    function accountsOf(catsShown) {
+        var by = {}, order = [];
+        catsShown.forEach(function (c) {
+            var k = srcOfCat(c);
+            if (!by[k]) { by[k] = { src: k, cats: [], chans: 0 }; order.push(k); }
+            by[k].cats.push(c); by[k].chans += c.count || 0;
+        });
+        if (order.length < 2) return null;
+        var srcs = D.sources(), rank = {};
+        srcs.forEach(function (x, i) { rank[x.id] = i; });
+        order.sort(function (a, b) { return (rank[a] === undefined ? 99 : rank[a]) - (rank[b] === undefined ? 99 : rank[b]); });
+        return order.map(function (k) { var x = D.sourceOf({ src: k }); by[k].name = (x && x.name) || T("My playlist"); return by[k]; });
+    }
+    function accOpen() { return TV.load("liveAccOpen", {}) || {}; }
+    function toggleAcc(src) {
+        var o = accOpen(), copy = {}, k;
+        for (k in o) copy[k] = o[k];
+        if (copy[src]) delete copy[src]; else copy[src] = true;
+        TV.save("liveAccOpen", copy);
+        TV.sound.select();
+        recat();
     }
     /* the List layout's Sort By: the playlist's order (with the moves you made), A to Z, or the most channels first */
     var realCats = 0;
@@ -269,7 +311,7 @@
     }
     function loadCategory(keepId) {
         var c = cats[catIndex];
-        if (!c || c.id === "pick") return;
+        if (!c || c.id === "pick" || c.acc) return;
         shownCat = c.id;
         TV.setPref("liveCat", c.id);
         var items = D.channelsIn(c.id), idx = 0;
@@ -850,6 +892,7 @@
                 }, cats.filter(function (x) { return x.id === "fav" || x.id === "recent" || x.id === "all" || x.mine || isPinned(x); }));
                 return;
             }
+            if (zone === "chips" && cats[catIndex] && cats[catIndex].acc) { toggleAcc(cats[catIndex].acc); return; }
             if (zone === "chips") { clearTimeout(chipTimer); loadCategory(); if (cards.items.length) { zone = "cards"; cards.setActive(true); paintChips(); } return; }
             var ch = cards.current();
             // (iPhone 08/12) upright: a channel plays first in the picture at the top, as phone apps do; the same one again: full screen
