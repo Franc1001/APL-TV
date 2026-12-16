@@ -249,10 +249,13 @@
                 keepVod = true;
                 keptWhy = liveHow.miss === "old" ? "its helper, from before 2.0.3, can't read big lists" : "its helper does not answer";
             }
+            if (vodOff()) { TV.log("refresh of " + src.name + ": its channels only (Movies and Series tabs off)"); return null; }
             if (keepVod) { out.keptVod = true; TV.log("refresh of " + src.name + ": its channels only (" + (keptWhy || (TV.SMALL ? "little memory" : "a big playlist, its movies once a day")) + "), its movies and series stay"); return null; }
+            if (kindOff("movies")) { TV.log("refresh of " + src.name + ": no movies (Movies tab off)"); return "skip"; }
             progress(T("Loading movies…"));
             return Promise.all([xApi(src, "get_vod_categories"), xBig(src, "get_vod_streams", "movies", null, noPage)]).then(lists("movies")).catch(lost("movies"));
         }).then(function (r) {
+            if (r === "skip") return true;                       // (Movies tab off) on to the series
             if (!r) return null;
             out.movies.cats = catList(r[0], src.id, "movie");
             var byDate = [];
@@ -275,6 +278,7 @@
             });
         }).then(function (go) {
             if (!go) return null;
+            if (kindOff("series")) { TV.log("refresh of " + src.name + ": no series (Series tab off)"); return null; }
             progress(T("Loading series…"));
             return Promise.all([xApi(src, "get_series_categories"), xBig(src, "get_series", "series", null, noPage)]).then(lists("series")).catch(lost("series"));
         }).then(function (r) {
@@ -381,6 +385,7 @@
                 if (first === undefined) { liveSeen[url] = title; return src.id + "|" + hash(url); }
                 return src.id + "|" + hash(first === title ? url : url + "\n" + title);
             }
+            var noMovies = kindOff("movies"), noSeries = kindOff("series");
             function cat(kind, name) {
                 var idx = catIndex[kind], key = name || T("Other");
                 if (!idx[key]) {
@@ -416,6 +421,7 @@
                              : file ? (gk === "series" ? "series" : "movie") : "live";
                     if (kind === "series" && !S.episode(cur.title)) kind = "movie";
                     if (S.isSeparator(cur.title)) { cur = null; continue; }
+                    if ((kind === "movie" && noMovies) || (kind === "series" && noSeries)) { cur = null; continue; }   // (their tab off) not kept
                     if (kind === "live") {
                         var info = S.channel(cur.title);
                         num++;
@@ -461,6 +467,11 @@
 
     /* ---------- the merged catalog ---------- */
     var cats = {};               // source id -> catalog
+    /* (Settings > Display) Movies Tab or Series Tab off: an app for Live TV and Sports. The accounts' movies (or series)
+       are not downloaded nor read (their lists are the biggest of all: up to 4 minutes, and the most memory of a small
+       TV), nor kept in memory; a tab turned back on, they come with a refresh. An account added: its channels only. */
+    function kindOff(k) { return TV.pref(k === "movies" ? "moviesTab" : "seriesTab") === false; }
+    function vodOff() { return kindOff("movies") && kindOff("series"); }
     var merged = null;
     /* (2.1.2) which catalog the lists are made from: a list asked before the catalog changed (a playlist added, refreshed)
        and found after it is thrown away and made again. Top 100, the genres and the trends of the series stayed empty
@@ -645,6 +656,7 @@
         delete c.keptVod;
         delete c.newOnly;
         ["movies", "series"].forEach(function (k) {
+            if (kindOff(k)) { c[k] = { cats: [], items: [] }; return; }   // (its tab off) none wanted
             var had = prev && prev[k] && prev[k].items && prev[k].items.length || 0;
             if (failed[k] || (had >= 50 && !c[k].items.length && src.type !== "stremio")) {
                 missed.push(k);
@@ -839,6 +851,13 @@
         Object.keys(cats).forEach(function (k) { var c = cats[k]; n += (c.live && c.live.chans.length || 0) + (c.movies && c.movies.items && c.movies.items.length || 0) + (c.series && c.series.items && c.series.items.length || 0); });
         return " (" + n + " titles in " + (Date.now() - t0) + " ms since start" + (TV.SMALL ? ", little memory" : "") + (mem ? ", heap " + Math.round(mem.usedJSHeapSize / 1048576) + " MB" : "") + ")";
     }
+    function vodAway() {
+        var gone = ["movies", "series"].filter(kindOff);
+        if (!gone.length) return;
+        Object.keys(cats).forEach(function (k) { var c = cats[k]; if (c) gone.forEach(function (g) { c[g] = { cats: [], items: [] }; }); });
+        rebuild();
+        TV.log(gone.join(" and ") + " let go (their tab off)");
+    }
     function start(progress) {
         var list = sources(), reads = [], gaps = {}, t00 = Date.now();
         return (TV.epg && TV.epg.prune ? TV.epg.prune() : Promise.resolve()).then(function () { return Promise.all(list.map(function (s) {
@@ -846,7 +865,10 @@
                 if (!c) return;
                 // a Stremio catalog saved by an earlier version of APL TV is left out; (2.2, #106) the addons' catalogs are kept
                 if (s.type === "stremio" && !c.addonCats) { c.movies = { cats: [], items: [] }; c.series = { cats: [], items: [] }; delete c.vodSaved; }
-                else if (c.vodSaved) reads.push({ s: s, c: c });
+                else if (c.vodSaved && !vodOff()) reads.push({ s: s, c: c });
+                // (Movies and Series tabs off) the saved ones are not read: none, and nothing missing to load again
+                else if (c.vodSaved) { c.movies = { cats: [], items: [] }; c.series = { cats: [], items: [] }; }
+                if (!c.vodSaved) ["movies", "series"].forEach(function (k) { if (kindOff(k) && c[k]) c[k] = { cats: [], items: [] }; });   // (an older shape: all in one)
                 cats[s.id] = c;
             });
         })); }).then(function () {
@@ -854,6 +876,7 @@
             var missing = list.filter(function (s) { return !s.off && !cats[s.id]; });
             var vod = sequence(reads, function (r) {
                 return readVod(r.s.id, r.c).then(function (c) {
+                    ["movies", "series"].forEach(function (k) { if (kindOff(k)) c[k] = { cats: [], items: [] }; });   // (its tab off) let go
                     if (!c.movies || !c.series) gaps[r.s.id] = 1;
                 }, function (e) { gaps[r.s.id] = 1; TV.log("saved movies and series of " + r.s.name + ": " + e.message); });
             });
@@ -2342,7 +2365,7 @@
         },
         sources: sources, ownInfo: ownInfo, addSource: addSource, removeSource: removeSource, updateSource: updateSource, normServer: normServer, xtreamFromUrl: xtreamFromUrl,
         servers: servers, serverInUse: baseOf, useServer: useServer, urlAgain: urlAgain,
-        loadSource: loadSource, finished: finished, start: start, refresh: refresh, prefold: prefold, nextChars: nextChars, perfFlush: perfFlush, big: function () { return Object.keys(cats).some(function (k) { return big(cats[k]); }); }, loadingOf: function (id) { return loading[id] || null; }, catalogOf: function (id) { return cats[id] || null; }, onChange: onChange, rebuild: rebuild, xAuth: xAuth, regroup: function () { groupCache = {}; },
+        loadSource: loadSource, finished: finished, start: start, refresh: refresh, vodOff: vodOff, vodAway: vodAway, prefold: prefold, nextChars: nextChars, perfFlush: perfFlush, big: function () { return Object.keys(cats).some(function (k) { return big(cats[k]); }); }, loadingOf: function (id) { return loading[id] || null; }, catalogOf: function (id) { return cats[id] || null; }, onChange: onChange, rebuild: rebuild, xAuth: xAuth, regroup: function () { groupCache = {}; },
         stillComing: function (id) { return !!behind[id]; },
         catalog: function () { return merged; },
         channelsIn: channelsIn, channelsNamed: channelsNamed, channel: channel, streamUrl: streamUrl, catOf: catOf, sourceOf: sourceOf,
