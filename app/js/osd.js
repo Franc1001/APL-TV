@@ -193,7 +193,7 @@
             var shown = root.classList.contains("is-shown");
             if (shown) tickClock();
             if (!shown) { stillTick(); return; }
-            if (mode === "live") { if (++ticks % 15 === 0 || tsh) drawLive(); } else drawVod();
+            if (mode === "live") { if (++ticks % 15 === 0 || tsh) drawLive(); else paintReal(); } else drawVod();
         }, 1000);
         TV.pushNav(screen);
     }
@@ -1012,6 +1012,34 @@
     /* (2.0) "more": the player's menu (the remote's OK held: Playback Speed, Watch Together, Sleep Timer, the episode
        before, Favorites, Record…). A mouse and a finger had no way to it: a right click is Back, a finger held is 2×. */
     function vodIcons() { return ["subs", "audio"].concat(hasQuality() ? ["quality"] : [], ["picture"], pipCan() ? ["pip"] : [], ["info"], TOUCHY ? ["more"] : []); }
+    /* ---------- What the stream really is, beside the channel's name: its quality and exact lines (4K · 2160p, FHD ·
+       1080p, HD · 720p, SD · 576p), its frames a second, its video format, HDR. Read from the player (Stream Info's
+       values), each second while the bar shows: a stream changing quality changes them. Until the picture is known
+       (a second or two), the quality its name gives. Each TV says what it can (the webOS and HTML5 players: no codec) */
+    var realShown = "", STD_LINES = [4320, 2160, 1440, 1080, 720, 576, 540, 480, 360, 240];
+    function realBadges() {
+        var st = (TV.player.stats && TV.player.stats()) || {}, w = +st.w || 0, h = +st.h || 0, out = [];
+        if (!w || !h) return ch && ch.q ? "<span class='badge'>" + esc(ch.q) + "</span>" : "";
+        var tier = h >= 2000 || w >= 3600 ? ["4K", "q4k"] : h >= 1000 || w >= 1800 ? ["FHD", "qfhd"] : h >= 700 || w >= 1200 ? ["HD", "qhd"] : ["SD", "qsd"];
+        var lines = h;                                       // (1088 coded lines are 1080; within 2%, the standard's)
+        STD_LINES.forEach(function (n) { if (Math.abs(h - n) <= n * 0.02) lines = n; });
+        out.push("<span class='badge badge--" + tier[1] + "'>" + tier[0] + " · " + lines + "p</span>");
+        var f = +st.fps || 0;
+        if (f > 1) {
+            var fr = Math.round(f);                        // 59.94 is 60, 29.97 is 30, 23.976 is 24
+            out.push("<span class='badge badge--fps" + (fr >= 48 ? " is-smooth" : "") + "'>" + fr + " FPS</span>");
+        }
+        var c = String(st.vcodec || "").toLowerCase(), codec = /hev|hvc|h265|hevc/.test(c) ? "HEVC" : /avc|h264/.test(c) ? "H.264" : /av01|\bav1/.test(c) ? "AV1" : /vp9|vp09/.test(c) ? "VP9" : /mpeg2|mp2v|mpeg-2/.test(c) ? "MPEG-2" : "";
+        if (codec) out.push("<span class='badge badge--codec'>" + codec + "</span>");
+        if (st.hdr) out.push("<span class='badge badge--hdr'>" + esc(String(st.hdr) === "HDR10" ? "HDR" : String(st.hdr)) + "</span>");
+        return out.join("");
+    }
+    function paintReal() {
+        var box = bar && bar.querySelector(".osd__real");
+        if (!box) return;
+        var html = realBadges();
+        if (html !== realShown) { box.innerHTML = html; realShown = html; }
+    }
     function drawLive() {
         if (!ch) return;
         var n = TV.epg.now(ch), cur = n && n.cur, next = n && n.next, logo = el("div", "osd__logo");
@@ -1019,7 +1047,8 @@
         bar.innerHTML = "";
         bar.appendChild(logo);
         var txt = el("div", "osd__txt");
-        txt.innerHTML = "<div class='osd__ch'><span class='badge'>" + ch.num + "</span><b>" + esc(ch.name) + "</b>" + (ch.q ? "<span class='badge'>" + esc(ch.q) + "</span>" : "") +
+        realShown = "";
+        txt.innerHTML = "<div class='osd__ch'><span class='badge'>" + ch.num + "</span><b>" + esc(ch.name) + "</b><span class='osd__real'>" + realBadges() + "</span>" +
             (D.isFav(ch.id) ? "<span style='color:#ffd60a;display:flex'>" + TV.icon("star", 24) + "</span>" : "") + "</div>" +
             "<div class='osd__title'>" + esc(cur ? cur[2] : T("No programme information")) + "</div>" +
             (cur ? "<div class='osd__time'><span>" + TV.hhmm(cur[0]) + "</span><div class='bar'><i style='width:" + Math.round(TV.epg.progress(cur) * 100) + "%'></i></div><span>" + TV.hhmm(cur[1]) + "</span><span>" +
