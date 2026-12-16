@@ -264,6 +264,8 @@ window.TV_LANG_IT = {
     "Series in your catalog": "Serie nel tuo catalogo",
     "None of {name}'s movies or series are in your catalog.": "Nessuno dei film o delle serie di {name} è nel tuo catalogo.",
     "Versions": "Versioni",
+    "{n} versions": "{n} versioni",
+    "{name} · Versions": "{name} · Versioni",
     "No information": "Nessuna informazione",
     "Favorites": "Preferiti",
     "All Channels": "Tutti i canali",
