@@ -269,6 +269,7 @@ window.TV_LANG_IT = {
     "No information": "Nessuna informazione",
     "Favorites": "Preferiti",
     "All Channels": "Tutti i canali",
+    "Looking for the match in your channels…": "Cerco la partita nei tuoi canali…",
     "Channels": "Canali",
     "LIVE": "LIVE",
     "Category": "Categoria",

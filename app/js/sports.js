@@ -1523,7 +1523,7 @@
         function btn(html, run, cls) { var b = el("div", "btn " + cls, html); box.appendChild(b); tiles.push(b); self.acts.push(run); }
         // one capsule (watch it, else its page) and, next to "Watch", a round glass button for the page
         if (list.length && soon) {
-            btn(TV.icon("play", 28) + esc(T("Watch on {name}", { name: list[0].ch.name })), function () { var chs = list.map(function (x) { return x.ch; }); TV.live.play(chs[0], chs); }, "btn--primary");
+            btn(TV.icon("play", 28) + watchOn(list[0].ch), function () { var chs = list.map(function (x) { return x.ch; }); TV.live.play(chs[0], chs); }, "btn--primary");
             btn(TV.icon("info", 30), function () { openMatch(m); }, "btn--round sh__round");
         } else btn(TV.icon("info", 28) + esc(T("Match Details")), function () { openMatch(m); }, "btn--primary");
         this.nav.setTiles(tiles, Math.min(keepBtn, tiles.length - 1));
@@ -2437,7 +2437,7 @@
     sheet.drawOnce = function (first) {
         var m = sheet.m, r = sheet.el, st = statusOf(m), two = sides(m), w = where[m.id], dc = details[m.id], d = dc && dc.d;
         var keepZone = sheet.zone, keepBtn = sheet.nav ? sheet.nav.index : 0, keepCh = sheet.strip ? sheet.strip.index : wl.root && wl.m === m ? wl.idx : 0, keepLang = sheet.lang;
-        var keepSide = wl.root && wl.m === m && !sheet.jump ? wl.idx : null;
+        var keepSide = wl.root && wl.m === m && !sheet.jump && wlRow() ? wlRow().ch.id : null;
         sheet.jump = false;
         wl.root = null; wl.pv = null; wl.inner = null; wl.m = m;
         r.classList.remove("match--side");
@@ -2494,7 +2494,7 @@
         var btns = el("div", "match__btns"), tiles = [], acts = [];
         function btn(html, run, primary) { var b = el("div", "btn" + (primary ? " btn--primary" : ""), html); btns.appendChild(b); tiles.push(b); acts.push(run); }
         if (list.length) {
-            btn(TV.icon("play", 28) + esc(T("Watch on {name}", { name: list[0].ch.name })), function () { play(0); }, true);
+            btn(TV.icon("play", 28) + watchOn(list[0].ch), function () { play(0); }, true);
             btn(TV.icon("speaker", 28) + esc(T("Versions") + " · " + langName(sheet.lang)), versions);
             if (isLive(m) && liveWithTv().some(function (x) { return x.id !== m.id; })) { var mi = mvItem(m); btn(TV.icon("grid", 28) + esc(mi.label), mi.run); }
         }
@@ -2581,6 +2581,8 @@
        channel you are on plays in a small picture (Settings > Playback > Automatic Preview), its real quality on it. */
     var PVR = [64, 64, 608, 342];               // css/tv2.css .mwl__pv, and the hole in .match__bg (.has-spv)
     var wl = { rows: [], pick: [], idx: 0, root: null, inner: null, els: [], m: null, pv: null, pvCh: null, timer: null, tick: null, y: 0 };
+    // "Watch on …": cut short with … when the channel's name is long (an event channel's: css .btn__cut)
+    function watchOn(ch) { return "<span class='btn__cut'>" + esc(T("Watch on {name}", { name: ch.name })) + "</span>"; }
     function sideOk() { return !TV.PORTRAIT; }
     function sideOn() { return !!(wl.root && sheet.el && sheet.el.classList.contains("match--side")); }
     // the rows: a heading per language, then its channels, the copies of one channel (same name, same language) as one
@@ -2612,6 +2614,12 @@
         pv.innerHTML = "<div class='mwl__pvlogo'></div><div class='mwl__pvb'></div><div class='mwl__pvname'></div>";
         root.appendChild(pv); root.appendChild(box); box.appendChild(inner);
         wl.rows = rows; wl.pick = []; wl.els = []; wl.root = root; wl.inner = inner; wl.pv = pv; wl.y = 0;
+        if (w.guess) {
+            rows = rows.filter(function (r) { return !r.head; });
+            rows.unshift({ head: w.net || T("Where to Watch"), n: rows.length });
+            wl.rows = rows;
+            inner.appendChild(el("div", "mwl__note", esc(T("{net} has this competition where you live: the match should be on one of its channels. The exact one comes with the TV guide, the day before.", { net: w.net }))));
+        }
         rows.forEach(function (r, i) {
             if (r.head) { inner.appendChild(el("div", "mwl__head", "<span>" + esc(r.head) + "</span><span>" + esc(r.n > 1 ? T("{n} channels", { n: r.n }) : T("1 channel")) + "</span>")); wl.els.push(null); return; }
             var row = el("div", "mwl__row"), logo = el("div", "mwl__logo");
@@ -2627,14 +2635,28 @@
             wl.pick.push(i);
         });
         // the language chosen in Versions: its first channel
-        var start = 0;
-        if (keep != null) start = Math.min(keep, wl.pick.length - 1);
-        else for (var k = 0; k < wl.pick.length; k++) if (rows[wl.pick[k]].lang === sheet.lang) { start = k; break; }
-        wl.idx = Math.max(0, start);
+        var start = -1;
+        if (keep != null) for (var q = 0; q < wl.pick.length; q++) { var rq = rows[wl.pick[q]]; if (rq.vars.some(function (c) { return c.id === keep; })) { start = q; break; } }
+        if (start < 0) for (var k = 0; k < wl.pick.length; k++) if (rows[wl.pick[k]].lang === sheet.lang) { start = k; break; }
+        if (start < 0) start = 0;
+        wl.idx = start;
+        // the small picture's channel gone from the list (the guide's came instead of the guess): it stops
+        if (wl.pvCh && !rows.some(function (r) { return r.vars && r.vars.some(function (c) { return c.id === wl.pvCh.id; }); })) pvStop();
         sheet.el.appendChild(root);
         sheet.el.classList.add("match--side");
         paintPv(false);
         setTimeout(function () { wlScroll(true); }, 0);
+    }
+    function drawSideEmpty(text, busy) {
+        var root = el("div", "mwl is-empty"), pv = el("div", "mwl__pv"), box = el("div", "mwl__list"), inner = el("div", "mwl__in");
+        pv.innerHTML = "<div class='mwl__pvicon'>" + TV.icon("tv", 64) + "</div>";
+        inner.innerHTML = "<div class='mwl__head'><span>" + esc(T("Where to Watch")) + "</span><span></span></div><div class='mwl__note" + (busy ? " is-busy" : "") + "'>" + esc(text) + "</div>" +
+            (busy ? new Array(6).join("<div class='mwl__row mwl__ghost'><div class='mwl__logo'></div><div class='mwl__txt'><i></i><i></i></div></div>") : "");
+        root.appendChild(pv); root.appendChild(box); box.appendChild(inner);
+        wl.rows = []; wl.pick = []; wl.els = []; wl.root = root; wl.inner = inner; wl.pv = null; wl.y = 0; wl.idx = 0;
+        if (wl.pvCh) pvStop();
+        sheet.el.appendChild(root);
+        sheet.el.classList.add("match--side");
     }
     function wlRow(i) { var k = wl.pick[i == null ? wl.idx : i]; return k == null ? null : wl.rows[k]; }
     function wlPaint() {
@@ -2750,7 +2772,14 @@
         body.className = "match__body match__body--" + (t || "none");
         if (t === "where") {
             var reach = T("The channel comes with your TV guide, the day before.");
-            if (list.length && sideOk() && !(w && w.guess)) { drawSide(w, keepCh); return; }
+            if (list.length && sideOk()) { drawSide(w, keepCh); return; }
+            // beside the match from the start: while the channels are looked for (or when none shows it), the same place
+            if (sideOk()) {
+                var nt = tvRights(m), busy = !w && m.start < guideEnd();
+                drawSideEmpty(busy ? T("Looking for the match in your channels…") :
+                    nt ? T("Shown on {net} where you live, but none of its channels is in your lists.", { net: nt.net }) : !w || farAhead(m) ? reach : T("No channel of your lists shows this match, according to your provider's TV guide."), busy);
+                return;
+            }
             if (list.length) {
                 if (w && w.guess) body.appendChild(el("div", "match__note match__note--top", esc(T("{net} has this competition where you live: the match should be on one of its channels. The exact one comes with the TV guide, the day before.", { net: w.net }))));
                 sheet.strip = new TV.Strip({ title: w && w.guess ? w.net : langName(sheet.lang), sub: list.length > 1 ? T("{n} channels", { n: list.length }) : T("1 channel"),

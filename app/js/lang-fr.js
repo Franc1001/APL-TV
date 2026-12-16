@@ -390,6 +390,7 @@ window.TV_LANG_FR = {
     "No information": "Pas d'information",
     "Favorites": "Favoris",
     "All Channels": "Toutes les chaînes",
+    "Looking for the match in your channels…": "Recherche du match dans vos chaînes…",
     "Channels": "Chaînes",
     "LIVE": "DIRECT",
     "Category": "Catégorie",
