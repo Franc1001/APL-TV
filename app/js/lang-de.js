@@ -537,6 +537,7 @@ window.TV_LANG_DE = {
     "Playlist Order": "Reihenfolge der Playlist",
     "In Live TV, the TV Guide and your favorites. A to Z: by name. Playlist order: as your provider ordered them (and you, for your favorites and groups).": "Gilt im Live-TV, im TV-Programm und bei deinen Favoriten. A bis Z: nach Name. Reihenfolge der Playlist: so, wie dein Anbieter sie festlegt (bei Favoriten und Gruppen: so, wie du sie sortiert hast).",
     "Live Stream Format": "Format des Live-Streams",
+    "For Xtream accounts. Automatic: each channel in the format that plays it best, changed by itself when a channel freezes or does not start. Choose a format to use it for every channel.": "Für Xtream-Konten. Automatisch: jeder Sender im Format, das ihn am besten abspielt, von selbst gewechselt, wenn ein Sender einfriert oder nicht startet. Wähle ein Format, um es für alle Sender zu nutzen.",
     "For Xtream accounts. Try HLS if channels stutter or do not start.": "Für Xtream-Konten. Probier HLS, wenn Sender ruckeln oder nicht starten.",
     "Display": "Anzeige",
     "Adult Content": "Inhalte für Erwachsene",

@@ -597,6 +597,7 @@ window.TV_LANG_PT = {
     "In Live TV, the TV Guide and your favorites. A to Z: by name. Playlist order: as your provider ordered them (and you, for your favorites and groups).":
         "Na TV ao vivo, no guia de TV e nos seus favoritos. De A a Z: por nome. Ordem da lista: como o seu provedor os ordenou (e você, nos seus favoritos e grupos).",
     "Live Stream Format": "Formato do ao vivo",
+    "For Xtream accounts. Automatic: each channel in the format that plays it best, changed by itself when a channel freezes or does not start. Choose a format to use it for every channel.": "Para contas Xtream. Automático: cada canal no formato que melhor o reproduz, trocado sozinho quando um canal trava ou não começa. Escolha um formato para usá-lo em todos os canais.",
     "For Xtream accounts. Try HLS if channels stutter or do not start.": "Para contas Xtream. Experimente HLS se os canais travarem ou não iniciarem.",
     "Display": "Tela",
     "Adult Content": "Conteúdo adulto",
