@@ -118,6 +118,16 @@ html.is-oled .lv__frame > i { background: #000; }
 .lvs__icon { flex: none; display: flex; }
 .lvs__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lvs__n { flex: none; font-size: 19px; font-weight: 600; opacity: 0.66; }
+/* two accounts or more: a line per account (its initials, its name, its categories and channels), its categories under it */
+.lvs__acc { gap: 12px; padding: 0 16px 0 10px; border-radius: 18px; background: rgba(255,255,255,0.07); color: #fff; }
+.lvs__av { flex: none; width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+           background: var(--blue, #0a84ff); color: var(--accent-fg, #fff); font-size: 17px; font-weight: 700; letter-spacing: 0.5px; }
+.lvs__accn { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.lvs__accn b { font-size: 22px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.lvs__accn small { margin-top: 2px; font-size: 15px; font-weight: 500; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; }
+.lvs__chev { flex: none; font-size: 22px; opacity: 0.75; }
+.lvs__acc.is-focused { background: var(--focus-bg); color: var(--focus-fg); }
+.lvs__row.is-sub { padding-left: 40px; font-size: 22px; }
 .lv--list .lv__cards { position: absolute; left: 532px; width: 684px; top: 150px; bottom: 44px; height: auto; border-radius: 34px; overflow: hidden; }
 .lv--list .lv__cards .lv__cardin { left: 12px; right: 12px; top: 12px; height: auto; }
 .lv--list .lv__cards.is-down .lcard { left: 0; right: 0; height: 84px; padding: 0 18px 0 4px; border-radius: 22px; grid-template-columns: 62px 122px 1fr; column-gap: 16px; }

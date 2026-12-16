@@ -415,6 +415,7 @@ window.TV_LANG_ES = {
     "No information": "Sin información",
     "Favorites": "Favoritos",
     "All Channels": "Todos los canales",
+    "{n} categories": "{n} categorías",
     "Channels": "Canales",
     "LIVE": "DIRECTO",
     "Category": "Categoría",

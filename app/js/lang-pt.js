@@ -415,6 +415,7 @@ window.TV_LANG_PT = {
     "No information": "Sem informação",
     "Favorites": "Favoritos",
     "All Channels": "Todos os canais",
+    "{n} categories": "{n} categorias",
     "Channels": "Canais",
     "LIVE": "AO VIVO",
     "Category": "Categoria",

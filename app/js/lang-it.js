@@ -267,6 +267,7 @@ window.TV_LANG_IT = {
     "No information": "Nessuna informazione",
     "Favorites": "Preferiti",
     "All Channels": "Tutti i canali",
+    "{n} categories": "{n} categorie",
     "Channels": "Canali",
     "LIVE": "LIVE",
     "Category": "Categoria",

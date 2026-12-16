@@ -380,6 +380,7 @@ window.TV_LANG_DE = {
     "No information": "Keine Informationen",
     "Favorites": "Favoriten",
     "All Channels": "Alle Sender",
+    "{n} categories": "{n} Kategorien",
     "Channels": "Sender",
     "LIVE": "LIVE",
     "Category": "Kategorie",

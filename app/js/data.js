@@ -969,6 +969,8 @@
         else if (catId === "recent") src = recentChannels();
         else if (String(catId).indexOf("grp:") === 0) { var cg = chanGroupOf(catId); src = cg ? cg.ids.map(channel).filter(Boolean) : []; }
         else if (catId === "all") src = merged ? merged.live.chans.filter(function (c) { var ct = catOf(c); return (TV.pref("showAdult") || !ct.adult) && !ct.off; }) : [];
+        // (Live TV's List layout) one account's channels: its own All Channels, under its line
+        else if (String(catId).indexOf("accall:") === 0) { var sid = String(catId).slice(7); src = merged ? merged.live.chans.filter(function (c) { var ct = catOf(c); return c.src === sid && (TV.pref("showAdult") || !ct.adult) && !ct.off; }) : []; }
         else src = merged && !catOf({ cat: catId }).off && merged.live.byCat[catId] || [];
         // a channel you hid: out of every list but your favorites and your own groups (you put it there)
         if (catId !== "fav" && String(catId).indexOf("grp:") !== 0 && chanHiddenIds()) { var hc = chanHiddenIds(); src = src.filter(function (c) { return !hc[c.id]; }); }

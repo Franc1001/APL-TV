@@ -281,6 +281,7 @@ window.TV_LANG_PL = {
     "No information": "Brak informacji",
     "Favorites": "Ulubione",
     "All Channels": "Wszystkie kanały",
+    "{n} categories": "Kategorie: {n}",
     "Channels": "Kanały",
     "LIVE": "NA ŻYWO",
     "Category": "Kategoria",
