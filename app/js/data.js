@@ -1019,9 +1019,26 @@
         var src = sourceOf(ch);
         if (!src) return "";
         var f = TV.pref("liveFormat") === "m3u8" ? "m3u8" : "ts", fm = src.account && src.account.formats;
+        // Automatic (Settings > Live Stream Format): the format that worked for this channel, else the account's
+        var own = !TV.pref("liveFormatMine") && chFormat(ch.id);
+        if (own && (own === "ts" || !fm || !fm.length || fm.indexOf("m3u8") >= 0)) f = own;
         // HLS by default (a Fire TV, core.js) for an account that doesn't offer it: MPEG-TS; your own choice stays as it is
         if (f === "m3u8" && !TV.pref("liveFormatMine") && fm && fm.length && fm.indexOf("m3u8") < 0) f = "ts";
         return xUrl(src, "live", ch.sid, f);
+    }
+    /* Live Stream Format, Automatic: each Xtream channel keeps the format that plays it best, learnt when the other one
+       froze or failed (js/live.js), for 14 days, then the account's again (a provider mends its streams). noHls: HLS
+       failed on it, never tried again by itself. At most 500 channels kept (the oldest go). */
+    var CHF_DAYS = 14 * 86400000;
+    function chFormats() { var m = TV.load("chFormats", {}); return m && typeof m === "object" ? m : {}; }
+    function chFormat(id) { var r = chFormats()[id]; return r && Date.now() - r.t < CHF_DAYS ? r.f : ""; }
+    function chNoHls(id) { var r = chFormats()[id]; return !!(r && r.noHls && Date.now() - r.t < CHF_DAYS); }
+    function setChFormat(id, f, noHls) {
+        var m = chFormats(), keys;
+        m[id] = { f: f, t: Date.now(), noHls: noHls || (m[id] && m[id].noHls) || 0 };
+        keys = Object.keys(m);
+        if (keys.length > 500) keys.sort(function (a, b) { return m[a].t - m[b].t; }).slice(0, keys.length - 500).forEach(function (k) { delete m[k]; });
+        TV.save("chFormats", m);
     }
     function sourceOf(x) { var id = x.src; var list = sources(); for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
     // (2.2, #104) a title of an Xtream playlist set to Playlist Information First (js/detail.js withOwn)
@@ -2345,7 +2362,7 @@
         loadSource: loadSource, finished: finished, start: start, refresh: refresh, prefold: prefold, nextChars: nextChars, perfFlush: perfFlush, big: function () { return Object.keys(cats).some(function (k) { return big(cats[k]); }); }, loadingOf: function (id) { return loading[id] || null; }, catalogOf: function (id) { return cats[id] || null; }, onChange: onChange, rebuild: rebuild, xAuth: xAuth, regroup: function () { groupCache = {}; },
         stillComing: function (id) { return !!behind[id]; },
         catalog: function () { return merged; },
-        channelsIn: channelsIn, channelsNamed: channelsNamed, channel: channel, streamUrl: streamUrl, catOf: catOf, sourceOf: sourceOf,
+        channelsIn: channelsIn, channelsNamed: channelsNamed, channel: channel, streamUrl: streamUrl, chFormat: chFormat, chNoHls: chNoHls, setChFormat: setChFormat, catOf: catOf, sourceOf: sourceOf,
         favIds: favIds, isFav: isFav, toggleFav: toggleFav, favChannels: favChannels, moveFav: moveFav,
         chanGroups: chanGroups, chanGroupOf: chanGroupOf, addChanGroup: addChanGroup, renameChanGroup: renameChanGroup, deleteChanGroup: deleteChanGroup, toggleChanGroup: toggleChanGroup, moveInChanGroup: moveInChanGroup,
         pushRecent: pushRecent, recentChannels: recentChannels,

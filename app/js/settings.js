@@ -172,9 +172,22 @@
         if (!TV.PHONE) rows.push(toggleRow(T("Back Keeps Playing"), "backToCorner", T("Back in the player keeps the movie or channel playing in a corner while you browse. Stop closes it. Off: Back stops it, as before.")));
         rows.push(toggleRow(T("Autoplay Next Episode"), "autoNext", T("Off: near the end of an episode, the next one is only offered (with the series' picture, never a spoiler).")));
         rows.push(toggleRow(T("Pause Live TV (Timeshift)"), "timeshift", T("Pause a channel and go back in it (◀ ▶ 10 s): APL TV keeps it from the moment you pause, up to an hour. Play/Pause or the first button of the bar pauses, Stop goes back to live.")));
-        rows.push({ label: T("Live Stream Format"), value: TV.pref("liveFormat") === "m3u8" ? "HLS (m3u8)" : "MPEG-TS", desc: T("For Xtream accounts. Try HLS if channels stutter or do not start."),
-            // your choice: APL TV no longer changes it by itself (a frozen picture, HLS refused; js/live.js)
-            run: function () { TV.setPref("liveFormat", TV.pref("liveFormat") === "m3u8" ? "ts" : "m3u8"); TV.setPref("liveFormatMine", 1); redraw(); } });
+        /* Automatic: each channel in the format that plays it best (MPEG-TS first, HLS for a channel whose picture froze,
+           MPEG-TS again where HLS failed: js/live.js, js/data.js chFormats). MPEG-TS or HLS: every channel, never changed */
+        var lfName = function (f) { return f === "m3u8" ? "HLS (m3u8)" : "MPEG-TS"; };
+        rows.push({ label: T("Live Stream Format"), acc: "chevron",
+            value: TV.pref("liveFormatMine") ? lfName(TV.pref("liveFormat")) : T("Automatic") + " (" + lfName(TV.pref("liveFormat")) + ")",
+            desc: T("For Xtream accounts. Automatic: each channel in the format that plays it best, changed by itself when a channel freezes or does not start. Choose a format to use it for every channel."),
+            run: function () {
+                var cur = TV.pref("liveFormatMine") ? (TV.pref("liveFormat") === "m3u8" ? "m3u8" : "ts") : "auto";
+                TV.menu(T("Live Stream Format"), [["auto", T("Automatic")], ["ts", "MPEG-TS"], ["m3u8", "HLS (m3u8)"]].map(function (o) {
+                    return { label: o[1], check: cur === o[0], focus: cur === o[0], run: function () {
+                        if (o[0] === "auto") { TV.setPref("liveFormatMine", 0); TV.setPref("liveFormat", TV.FIRETV || TV.IOS ? "m3u8" : "ts"); TV.setPref("noAutoHls", 0); }
+                        else { TV.setPref("liveFormat", o[0]); TV.setPref("liveFormatMine", 1); }
+                        redraw();
+                    } };
+                }));
+            } });
         rows.push({ label: T("Picture Size"), value: { fit: T("Fit to Screen"), fill: T("Fill the Screen"), auto: T("Original Shape") }[TV.pref("pictureMode")] || T("Fit to Screen"), acc: "chevron", icon: "aspect",
             desc: T("How movies, series and channels fill the screen. Also in the player, third button at the top right."),
             run: function () { choose(T("Picture Size"), "pictureMode", [["fit", T("Fit to Screen")], ["fill", T("Fill the Screen")], ["auto", T("Original Shape")]]); } });

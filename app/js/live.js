@@ -476,6 +476,7 @@
                 TV.log("channel " + ch.name + ": HLS failed, MPEG-TS tried");
                 var back = false;
                 playChannel(ch, rectAgain(rect), addr.replace(/\.m3u8(\?|$)/i, ".ts$1"), { onError: more.onError, backup: true, ts: true, onTime: function (ms) {
+                    if (!back) D.setChFormat(ch.id, "ts", 1);       // (Automatic: this channel in MPEG-TS from now on)
                     if (!back && TV.pref("liveFormat") === "m3u8") { TV.setPref("liveFormat", "ts"); TV.setPref("noAutoHls", 1); TV.toast(T("HLS does not play with this provider: back to MPEG-TS"), true); }
                     back = true;
                     if (more.onTime) more.onTime(ms);
@@ -1007,8 +1008,10 @@
         if (!again || now - TV.player.backAt() < 60000) { TV.log("picture frozen: " + ch.name + " starts again"); playChannel(ch, rect); return; }
         var src = D.sources().filter(function (s) { return s.id === ch.src; })[0];
         var formats = (src && src.account && src.account.formats) || [];
-        if (src && src.type === "xtream" && TV.pref("liveFormat") !== "m3u8" && !TV.pref("liveFormatMine") && !TV.pref("noAutoHls") && (!formats.length || formats.indexOf("m3u8") >= 0)) {
-            TV.setPref("liveFormat", "m3u8");
+        // (Automatic) this channel only goes to HLS, the others stay as they are: kept for it (js/data.js chFormats)
+        var curUrl = String((cur && cur.url) || "");
+        if (src && src.type === "xtream" && !/\.m3u8(\?|$)/i.test(curUrl) && !TV.pref("liveFormatMine") && !TV.pref("noAutoHls") && !D.chNoHls(ch.id) && (!formats.length || formats.indexOf("m3u8") >= 0)) {
+            D.setChFormat(ch.id, "m3u8");
             TV.toast(T("Picture frozen: switching to {quality}", { quality: "HLS" }));
             playChannel(ch, rect);
             return;
