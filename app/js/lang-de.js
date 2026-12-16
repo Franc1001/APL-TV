@@ -1222,6 +1222,8 @@ window.TV_LANG_DE = {
     "Selection in the Accent Color": "Auswahl in der Akzentfarbe",
     "The row, button or tab you are on in your accent colour instead of white.": "Die Zeile, die Taste oder der Tab, auf dem du bist, in deiner Akzentfarbe statt in Weiß.",
     "Font": "Schrift",
+    "Opening Animation": "Startanimation",
+    "The few seconds with the APL TV icon when the app opens. Any button skips them.": "Die paar Sekunden mit dem APL-TV-Symbol beim Öffnen. Jede Taste überspringt sie.",
     "Background from the Movie": "Hintergrund aus dem Film",
     "With the cards: the background behind Home glows in the colours of the movie on the big card, changing with it.": "Mit den Karten: der Hintergrund der Startseite leuchtet in den Farben des Films auf der großen Karte und wechselt mit ihr.",
     "Banner Speed": "Banner-Tempo",

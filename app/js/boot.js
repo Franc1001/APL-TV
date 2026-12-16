@@ -16,6 +16,25 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    /* (the personal test build) the opening: 3.4 s over the start, which goes on loading under it; any key or a touch
+       ends it at once (that key does nothing else); Settings > Appearance > Opening Animation off: never */
+    (function intro() {
+        var doc = global.document, el = doc.getElementById("intro"), done = false;
+        if (!el) return;
+        var off = false;
+        try { off = (JSON.parse(global.localStorage.getItem("apltv.prefs") || "{}") || {}).intro === false; } catch (e) {}
+        function end(now) {
+            if (done) return;
+            done = true;
+            doc.removeEventListener("keydown", skip, true); doc.removeEventListener("touchstart", skip, true); doc.removeEventListener("mousedown", skip, true);
+            el.classList.add("is-done");
+            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, now ? 520 : 600);
+        }
+        function skip(e) { e.stopPropagation(); if (e.cancelable && e.type === "keydown") e.preventDefault(); end(true); }
+        if (off) { el.parentNode.removeChild(el); return; }
+        doc.addEventListener("keydown", skip, true); doc.addEventListener("touchstart", skip, true); doc.addEventListener("mousedown", skip, true);
+        setTimeout(function () { end(false); }, 3400);
+    })();
 
     var LOADER = 1;
     var REPO = "Knikt/APL-TV";

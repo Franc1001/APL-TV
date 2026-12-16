@@ -112,7 +112,7 @@ px = banner.load()
 for y in range(180):
     for x in range(320):
         t = (x / 320.0) * 0.6 + (y / 180.0) * 0.4
-        px[x, y] = (int(28 - 20 * t), int(38 - 28 * t), int(57 - 42 * t))
+        px[x, y] = (int(40 - 30 * t), int(24 - 18 * t), int(14 - 10 * t))      # (the test build) warm, for the mango icon
 logo = icon.resize((112, 112), Image.LANCZOS)
 banner.paste(logo, (26, 34), logo)
 draw = ImageDraw.Draw(banner)
@@ -120,7 +120,19 @@ font = None
 for f in (os.path.join(A, "fonts", "SFPRODISPLAYBOLD.OTF"), "C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
     if os.path.exists(f):
         font = ImageFont.truetype(f, 46); break
-draw.text((156, 62), "APL TV", fill=(255, 255, 255), font=font or ImageFont.load_default())
+# (the test build) the name and "Live TV · Sports" sized to fit the 150 px beside the icon, whatever font the build has
+def fitted(path, text, size, width):
+    while size > 8:
+        f = ImageFont.truetype(path, size) if path else ImageFont.load_default()
+        if not path or draw.textlength(text, font=f) <= width: return f
+        size -= 1
+    return f
+fpath = None
+for f in (os.path.join(A, "fonts", "SFPRODISPLAYBOLD.OTF"), "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf"):
+    if os.path.exists(f): fpath = f; break
+big = fitted(fpath, "APL TV", 46, 150)
+draw.text((156, 58), "APL TV", fill=(255, 255, 255), font=big)
+draw.text((158, 112), "Live TV \u00b7 Sports", fill=(255, 190, 120), font=fitted(fpath, "Live TV \u00b7 Sports", 19, 150))
 os.makedirs(os.path.join(MAIN, "res", "drawable"), exist_ok=True)
 banner.save(os.path.join(MAIN, "res", "drawable", "banner.png"))
 
