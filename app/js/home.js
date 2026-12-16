@@ -485,7 +485,7 @@
             c.style.visibility = item ? "" : "hidden";
             if (!item) return;
             var size = k ? "w780" : "w1280";
-            var put = function (url) { if (!url) return; var u = TV.cssUrl(TV.sized(url, size)); if (c._u !== u) { c._u = u; c.style.backgroundImage = u; } };
+            var put = function (url) { if (!url) return; var u = TV.cssUrl(TV.sized(url, size)); if (c._u !== u) { c._u = u; c.style.backgroundImage = u; } if (!k) glowFrom(url, item); };
             if (c._item !== item) { c._item = item; c._u = ""; c.style.backgroundImage = ""; }
             var show = function (url) {
                 if (!TV.meta.bannerSafe) { put(url); return; }
@@ -498,6 +498,53 @@
             cardsEl.classList.remove("go-l", "go-r"); void cardsEl.offsetWidth;
             cardsEl.classList.add(d < 0 ? "go-l" : "go-r");
         }
+    }
+    /* (Settings > Appearance > Background from the Movie) with the cards, the page's background glows in the colours of the
+       big card's picture, and fades to the next one's with it; back to your theme in the rows. The colours: the most
+       vivid of each third of a tiny copy of the picture (24 x 14 dots). A picture that may not be read (no CORS, a
+       playlist's own): no glow for it. */
+    var glowEl = null, glowFlip = false, glowCache = {}, glowUrl = "";
+    function glowOn() { return visible && cardsOn() && zone === -1 && TV.pref("bannerGlow") !== false; }
+    function glowSync() { document.body.classList.toggle("has-glow", glowOn() && !!glowUrl); }
+    function glowPaint(g) {
+        if (!glowEl) { var bg = document.querySelector(".bg"); if (!bg) return; glowEl = el("div", "bg__glow", "<i></i><i></i>"); bg.appendChild(glowEl); }
+        var a = glowEl.children[glowFlip ? 0 : 1], o = glowEl.children[glowFlip ? 1 : 0];
+        a.style.backgroundImage = g; a.classList.add("is-on"); o.classList.remove("is-on");
+        glowFlip = !glowFlip;
+    }
+    function glowFrom(url, item) {
+        if (!url || TV.pref("bannerGlow") === false) return;
+        if (url === glowUrl) { glowSync(); return; }
+        var use = function (g) {
+            if (featured[heroIndex] !== item) return;
+            if (!g) { glowUrl = ""; glowSync(); return; }
+            glowUrl = url; glowPaint(g); glowSync();
+        };
+        if (glowCache[url] !== undefined) { use(glowCache[url]); return; }
+        var im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = function () {
+            var g = "";
+            try {
+                var cv = document.createElement("canvas"); cv.width = 24; cv.height = 14;
+                var x = cv.getContext("2d"); x.drawImage(im, 0, 0, 24, 14);
+                var d = x.getImageData(0, 0, 24, 14).data;
+                var vivid = function (x0, x1) {
+                    var best = [40, 44, 60], bs = -1;
+                    for (var y = 0; y < 14; y++) for (var xx = x0; xx < x1; xx++) {
+                        var i = (y * 24 + xx) * 4, r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sc = (mx - mn) * (0.4 + mx / 255);
+                        if (sc > bs) { bs = sc; best = [r, gg, b]; }
+                    }
+                    return best;
+                };
+                var f = function (c, o) { return "rgba(" + c.join(",") + "," + o + ")"; }, a = vivid(0, 8), m = vivid(8, 16), z = vivid(16, 24);
+                g = "radial-gradient(70% 90% at 12% 10%, " + f(a, 0.62) + ", rgba(0,0,0,0) 70%), radial-gradient(60% 80% at 88% 20%, " + f(z, 0.56) + ", rgba(0,0,0,0) 70%), " +
+                    "radial-gradient(90% 60% at 50% 95%, " + f(m, 0.4) + ", rgba(0,0,0,0) 70%)";
+            } catch (e) { g = ""; }
+            glowCache[url] = g; use(g);
+        };
+        im.onerror = function () { glowCache[url] = ""; use(""); };
+        im.src = TV.sized(url, "w300");
     }
     function kickerOf(item) {
         var s = item.kind === "series";
@@ -962,6 +1009,7 @@
         if (heroNav) { if (active && zone === -1) heroNav.refocus(); else heroNav.blur(); }
         scrollTo();
         if (active && zone === -1 && cardsOn()) TV.bg("");
+        glowSync();
         if (active && zone === -1 && featured[heroIndex]) { var fi = featured[heroIndex]; TV.meta.lookup(fi).then(function (m) { if (m && m.backdrop) heroBg(fi, m.backdrop); }); }
     }
 
@@ -983,7 +1031,7 @@
         show: function () {
             if (!root) build();
             visible = true;
-            if (dirty || !strips.length) render(); else { strips.forEach(function (s) { s.cards.forEach(function (c) { if (c._update) c._update(); }); }); paint(); }
+            if (dirty || !strips.length) render(); else { strips.forEach(function (s) { s.cards.forEach(function (c) { if (c._update) c._update(); }); }); paint(); rotate(); }   // (16/12) back to Home: the banner goes on by itself (hide() had stopped it for good)
             TV.bg("");
             heroPicture();
             // what you watched on your Jellyfin or Emby server from another device: the rows are drawn again when it comes
@@ -991,7 +1039,7 @@
             // (2.1.1) and in your Stremio account's library (js/stremio.js libFresh)
             if (TV.stremio && TV.stremio.libFresh) TV.stremio.libFresh();
         },
-        hide: function () { visible = false; clearInterval(heroTimer); clearTimeout(trTimer); trStop(); TV.meta.clearQueue(); document.body.classList.remove("in-rows"); },
+        hide: function () { visible = false; document.body.classList.remove("has-glow"); clearInterval(heroTimer); clearTimeout(trTimer); trStop(); TV.meta.clearQueue(); document.body.classList.remove("in-rows"); },
         enter: function () { paint(true); },
         pointAt: function (el) { return TV.pointStrips(strips, el, function (i) { if (zone !== i) { zone = i; paint(true); } }); },   // (2.1) js/ui.js
         /* (iPhone 08/12) back on the featured title: its picture too (Home left from a row by a tab, then come back to by

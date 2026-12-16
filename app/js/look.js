@@ -51,7 +51,7 @@
     var FONTS = [["inter", "Inter"], ["roboto", "Roboto"], ["poppins", "Poppins"], ["montserrat", "Montserrat"], ["dmsans", "DM Sans"], ["firasans", "Fira Sans"]];
     var CARDS = [["poster", T("Posters")], ["landscape", T("Landscape")]];
     var BAR = [["words", T("Words")], ["icons", T("Icons")], ["both", T("Icons and Words")]];
-    var ANIM = [["off", T("Off")], ["aurora", T("Aurora")], ["stars", T("Stars")]];
+    var ANIM = [["off", T("Off")], ["aurora", T("Aurora")], ["stars", T("Stars")], ["bokeh", T("Bokeh")], ["waves", T("Waves")], ["snow", T("Snow")], ["nebula", T("Nebula")]];
 
     function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i]; return list[0]; }
     function theme() { return find(THEMES, TV.pref("theme")); }
@@ -69,7 +69,7 @@
         if (!want) { if (layer) { layer.parentNode && layer.parentNode.removeChild(layer); layer = null; } return; }
         if (!layer) {
             layer = el("div", "bg__anim");
-            layer.innerHTML = "<i></i><i></i><i></i>";
+            layer.innerHTML = "<i></i><i></i><i></i><i></i>";
             bg.appendChild(layer);       // last, under the pictures all the same (z-index -1): tv2.css hides it when one shows
         }
         layer.className = "bg__anim bg__anim--" + want;
@@ -97,7 +97,7 @@
     var KEYS = { theme: 1, accent: 1, focusAccent: 1, glass: 1, font: 1, topBar: 1, animBg: 1, reduceMotion: 1 };
     TV.onPref(function (k) {
         // the cards: Home made again the next time it shows, Movies and Series too
-        if (k === "cardShape" || k === "homeBanner" || k === "bannerSpeed" || k === "bannerDesc" || k === "bannerSides") { ["home", "movies", "series"].forEach(function (v) { var x = TV.views && TV.views[v]; if (x && x.later) x.later(); else if (x && x.invalidate) x.invalidate(); }); return; }
+        if (k === "cardShape" || k === "homeBanner" || k === "bannerSpeed" || k === "bannerDesc" || k === "bannerSides" || k === "bannerGlow") { ["home", "movies", "series"].forEach(function (v) { var x = TV.views && TV.views[v]; if (x && x.later) x.later(); else if (x && x.invalidate) x.invalidate(); }); return; }
         if (!KEYS[k]) return;
         apply();
         if (k === "topBar" && TV.shell && TV.shell.retab) TV.shell.retab();
@@ -140,6 +140,9 @@
             { label: T("Cards at the Sides"), value: TV.pref("bannerSides") === false ? T("Off") : T("On"),
               desc: T("With the cards: the next and previous titles showing beside the big one. Off: the big card is wider."),
               run: function () { TV.setPref("bannerSides", TV.pref("bannerSides") === false); redraw(); } },
+            { label: T("Background from the Movie"), value: TV.pref("bannerGlow") === false ? T("Off") : T("On"),
+              desc: T("With the cards: the background behind Home glows in the colours of the movie on the big card, changing with it."),
+              run: function () { TV.setPref("bannerGlow", TV.pref("bannerGlow") === false); redraw(); } },
             row(T("Movie and Series Cards"), "cardShape", CARDS, T("In the rows of Home, Movies and Series: the poster, or a wide picture of the movie with its title. Light Mode keeps the posters."), "poster"),
             row(T("Top Bar"), "topBar", BAR, T("The tabs at the top in words, in icons (the name shows on the tab you are on), or both."), "words"),
             row(T("Animated Background"), "animBg", ANIM, TV.pref("reduceMotion") || TV.SMALL
