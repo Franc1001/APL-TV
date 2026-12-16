@@ -2423,6 +2423,7 @@
     function closeMatch() {
         if (!sheet.open) return;
         ytDrop();
+        sideOff();
         sheet.open = false;
         sheet.el.classList.remove("is-open");
         TV.popNav(sheetScreen);
@@ -2435,7 +2436,11 @@
     };
     sheet.drawOnce = function (first) {
         var m = sheet.m, r = sheet.el, st = statusOf(m), two = sides(m), w = where[m.id], dc = details[m.id], d = dc && dc.d;
-        var keepZone = sheet.zone, keepBtn = sheet.nav ? sheet.nav.index : 0, keepCh = sheet.strip ? sheet.strip.index : 0, keepLang = sheet.lang;
+        var keepZone = sheet.zone, keepBtn = sheet.nav ? sheet.nav.index : 0, keepCh = sheet.strip ? sheet.strip.index : wl.root && wl.m === m ? wl.idx : 0, keepLang = sheet.lang;
+        var keepSide = wl.root && wl.m === m && !sheet.jump ? wl.idx : null;
+        sheet.jump = false;
+        wl.root = null; wl.pv = null; wl.inner = null; wl.m = m;
+        r.classList.remove("match--side");
         // "" is a language too: Other, the channels with none (#53: Others chosen, English came back, as if nothing was)
         if (w && (sheet.lang === null || !w.langs[sheet.lang])) sheet.lang = w.order.length ? w.order[0] : null;
         var list = w && w.langs[sheet.lang] ? w.langs[sheet.lang] : [];
@@ -2521,7 +2526,8 @@
         inn.appendChild(body);
         sheet.body = body;
         sheet.strip = null;
-        drawTab(body, m, d, w, list, st, keepLang === sheet.lang ? keepCh : 0);
+        drawTab(body, m, d, w, list, st, sideOk() ? keepSide : keepLang === sheet.lang ? keepCh : 0);
+        if (!sideOn() && wl.pvCh) pvStop();
         var sc = body.firstChild;
         if (!first && sc && sc.classList && sc.classList.contains("match__scroll")) {
             sc.classList.add("is-kept");
@@ -2568,11 +2574,174 @@
         bottom.forEach(function (z, i) { var at = n - bottom.length + i; if (at >= top.length) out[at] = z; });
         return out;
     }
+    /* ---------- Where to Watch beside the match (a TV, a tablet held sideways) ----------
+       A list at the left: every language of the match, one under the other (the one you chose first, its heading
+       first), and each channel once: its FHD, HD and HEVC copies one line (Settings > Playback > Group HD, FHD and 4K;
+       its name as Tidy the Names says). OK: full screen on the best copy; OK held: its versions. Above the list the
+       channel you are on plays in a small picture (Settings > Playback > Automatic Preview), its real quality on it. */
+    var PVR = [64, 64, 608, 342];               // css/tv2.css .mwl__pv, and the hole in .match__bg (.has-spv)
+    var wl = { rows: [], pick: [], idx: 0, root: null, inner: null, els: [], m: null, pv: null, pvCh: null, timer: null, tick: null, y: 0 };
+    function sideOk() { return !TV.PORTRAIT; }
+    function sideOn() { return !!(wl.root && sheet.el && sheet.el.classList.contains("match--side")); }
+    // the rows: a heading per language, then its channels, the copies of one channel (same name, same language) as one
+    function whereRows(w) {
+        var rows = [], merge = TV.pref("mergeQuality") !== false, uhd = !TV.canUhd || TV.canUhd();
+        var rank = function (ch) { var n = qRank(ch); return n === 4 && !uhd ? 1.5 : n; };
+        w.order.forEach(function (l) {
+            var groups = [], byKey = {};
+            (w.langs[l] || []).forEach(function (x) {
+                var k = merge ? tvKey(x.ch.cname || x.ch.name) || x.ch.id : x.ch.id, g = byKey[k];
+                if (g) { g.vars.push(x); return; }
+                g = byKey[k] = { vars: [x] };
+                groups.push(g);
+            });
+            if (!groups.length) return;
+            rows.push({ head: langName(l), lang: l, n: groups.length });
+            groups.forEach(function (g) {
+                var v = g.vars.slice().sort(function (a, b) { return rank(b.ch) - rank(a.ch); }), best = v[0];
+                var prog = null;
+                g.vars.forEach(function (x) { if (!prog && x.prog) prog = x.prog; });
+                rows.push({ x: best, ch: best.ch, vars: v.map(function (x) { return x.ch; }), prog: prog, lang: l });
+            });
+        });
+        return rows;
+    }
+    function drawSide(w, keep) {
+        var rows = whereRows(w), now = Date.now();
+        var root = el("div", "mwl"), pv = el("div", "mwl__pv"), box = el("div", "mwl__list"), inner = el("div", "mwl__in" + (TV.NATIVE ? " nat-y" : ""));
+        pv.innerHTML = "<div class='mwl__pvlogo'></div><div class='mwl__pvb'></div><div class='mwl__pvname'></div>";
+        root.appendChild(pv); root.appendChild(box); box.appendChild(inner);
+        wl.rows = rows; wl.pick = []; wl.els = []; wl.root = root; wl.inner = inner; wl.pv = pv; wl.y = 0;
+        rows.forEach(function (r, i) {
+            if (r.head) { inner.appendChild(el("div", "mwl__head", "<span>" + esc(r.head) + "</span><span>" + esc(r.n > 1 ? T("{n} channels", { n: r.n }) : T("1 channel")) + "</span>")); wl.els.push(null); return; }
+            var row = el("div", "mwl__row"), logo = el("div", "mwl__logo");
+            TV.logoBox(logo, r.ch);
+            var p = r.prog && r.prog[2] ? r.prog : (TV.epg.now(r.ch) || {}).cur, on = p && p[0] <= now && p[1] > now;
+            row.appendChild(logo);
+            row.appendChild(el("div", "mwl__txt", "<div class='mwl__n'>" + esc(r.ch.name) + "</div><div class='mwl__p'>" + (on ? "<span class='mwl__live'>" + esc(T("LIVE")) + "</span>" : "") +
+                esc(p && p[2] ? p[2] : "") + "</div>"));
+            if (r.vars.length > 1) row.appendChild(el("span", "mwl__vn", esc(T("{n} versions", { n: r.vars.length }))));
+            row._i = wl.pick.length;
+            inner.appendChild(row);
+            wl.els.push(row);
+            wl.pick.push(i);
+        });
+        // the language chosen in Versions: its first channel
+        var start = 0;
+        if (keep != null) start = Math.min(keep, wl.pick.length - 1);
+        else for (var k = 0; k < wl.pick.length; k++) if (rows[wl.pick[k]].lang === sheet.lang) { start = k; break; }
+        wl.idx = Math.max(0, start);
+        sheet.el.appendChild(root);
+        sheet.el.classList.add("match--side");
+        paintPv(false);
+        setTimeout(function () { wlScroll(true); }, 0);
+    }
+    function wlRow(i) { var k = wl.pick[i == null ? wl.idx : i]; return k == null ? null : wl.rows[k]; }
+    function wlPaint() {
+        var cur = wl.pick[wl.idx], on = sheet.zone === "body";
+        wl.els.forEach(function (e, k) { if (e) e.classList.toggle("is-focused", on && k === cur); });
+        if (wl.root) wl.root.classList.toggle("is-on", on);
+    }
+    // the focused line in view: the TV moves the list itself (a tablet's finger scrolls it)
+    function wlScroll(now) {
+        var e = wl.els[wl.pick[wl.idx]], box = wl.inner && wl.inner.parentNode;
+        if (!e || !box) return;
+        if (TV.NATIVE) { var t = e.offsetTop, b = t + e.offsetHeight; if (t < wl.inner.scrollTop + 60) wl.inner.scrollTop = Math.max(0, t - 60); else if (b > wl.inner.scrollTop + box.clientHeight - 30) wl.inner.scrollTop = b - box.clientHeight + 30; return; }
+        var h = box.clientHeight, top = e.offsetTop, y = wl.y;
+        if (top - y < 70) y = Math.max(0, top - 70);
+        if (top + e.offsetHeight - y > h - 40) y = top + e.offsetHeight - h + 40;
+        y = Math.max(0, Math.min(y, Math.max(0, wl.inner.offsetHeight - h + 20)));
+        if (wl.idx === 0) y = 0;
+        if (y !== wl.y || now) { wl.y = y; wl.inner.style.transform = "translateY(" + (-y) + "px)"; }
+    }
+    function wlMove(d) {
+        var n = wl.idx + d;
+        if (n < 0 || n >= wl.pick.length) return false;
+        wl.idx = n; wlPaint(); wlScroll(); TV.sound.tick();
+        paintPv(false);
+        pvSoon();
+        return true;
+    }
+    function wlFocus(i) { if (i < 0 || i >= wl.pick.length) return; wl.idx = i; wlPaint(); wlScroll(); paintPv(false); }
+    /* the small picture: the channel's logo and name, then its picture (the page has a hole there, css .has-spv) */
+    function paintPv(live) {
+        var r = wlRow(), pv = wl.pv;
+        if (!pv || !r) return;
+        if (!live) {
+            var lg = pv.querySelector(".mwl__pvlogo");
+            if (lg._of !== r.ch.id) { lg._of = r.ch.id; TV.logoBox(lg, r.ch); }
+            pv.querySelector(".mwl__pvname").textContent = r.ch.name;
+        }
+        var playing = wl.pvCh && wl.pvCh.id === r.ch.id;
+        pv.classList.toggle("is-live", !!playing);
+        var q = qOf(r.ch), b = playing && TV.osd.badges ? TV.osd.badges(q) : q ? "<span class='badge'>" + esc(q) + "</span>" : "";
+        var bb = pv.querySelector(".mwl__pvb"), html = (playing ? "<span class='badge badge--live'>" + esc(T("LIVE")) + "</span>" : "") + b;
+        if (bb._h !== html) { bb._h = html; bb.innerHTML = html; }
+    }
+    function pvAllowed() {
+        return sheet.open && sideOn() && sheet.tab === "where" && TV.pref("autoPreview") !== false && !(TV.osd.pip && TV.osd.pip.on()) && !TV.osd.isOpen() &&
+               !(TV.multiview && TV.multiview.isOpen());
+    }
+    function pvSoon() {
+        clearTimeout(wl.timer);
+        var r = wlRow();
+        if (!r || (wl.pvCh && wl.pvCh.id === r.ch.id)) return;
+        wl.timer = setTimeout(function () { var r2 = wlRow(); if (r2 && pvAllowed() && sheet.zone === "body") pvPlay(r2.ch); }, 600);
+    }
+    function pvPlay(ch) {
+        if (!pvAllowed()) return;
+        clearTimeout(wl.timer);
+        wl.pvCh = ch;
+        document.body.classList.add("has-spv");
+        TV.player.play(D.streamUrl(ch), { live: true, rect: PVR, uhd: ch.q === "4K",
+            onPlaying: function () { if (wl.pvCh === ch) paintPv(true); },
+            onError: function () { if (wl.pvCh === ch) { wl.pvCh = null; document.body.classList.remove("has-spv"); paintPv(false); } } });
+        paintPv(true);
+        clearInterval(wl.tick);
+        wl.tick = setInterval(function () { if (!wl.pvCh) { clearInterval(wl.tick); return; } paintPv(true); }, 1000);
+        TV.log("sports: preview of " + ch.name + " beside the match");
+    }
+    // keep: the player goes on (full screen from here: Live TV takes the same channel)
+    function pvStop(keep) {
+        clearTimeout(wl.timer); clearInterval(wl.tick);
+        if (wl.pvCh && !keep && !TV.osd.isOpen()) TV.player.stop();
+        wl.pvCh = null;
+        document.body.classList.remove("has-spv");
+        if (wl.pv) paintPv(false);
+    }
+    function sideOff() {
+        pvStop();
+        if (wl.root && wl.root.parentNode) wl.root.parentNode.removeChild(wl.root);
+        wl.root = null; wl.pv = null; wl.inner = null;
+        if (sheet.el) sheet.el.classList.remove("match--side");
+    }
+    // OK on a line: its best copy full screen, the list's channels for ▲▼ in the player
+    function wlPlay(ch) {
+        var r = wlRow();
+        if (!r) return;
+        ch = ch || r.ch;
+        /* a tablet: a channel touched plays in the small picture first, touched again full screen (as Live TV's list) */
+        if (TV.PHONE && !(wl.pvCh && wl.pvCh.id === ch.id) && pvAllowed()) { pvPlay(ch); return; }
+        var chs = wl.pick.map(function (k) { return wl.rows[k].ch; });
+        if (chs.indexOf(ch) < 0) chs.unshift(ch);
+        pvStop(true);
+        TV.live.play(ch, chs);
+    }
+    function wlVersions() {
+        var r = wlRow();
+        if (!r || r.vars.length < 2) return;
+        TV.menu(T("{name} · Versions", { name: r.ch.name }), r.vars.map(function (c, i) {
+            var q = qOf(c);
+            return { label: (c.raw || c.name) + (q && (c.raw || c.name).indexOf(q) < 0 ? " · " + q : ""), check: i === 0, focus: i === 0, run: function () { wlPlay(c); } };
+        }));
+    }
+
     function drawTab(body, m, d, w, list, st, keepCh) {
         var two = sides(m), t = sheet.tab, h = "";
         body.className = "match__body match__body--" + (t || "none");
         if (t === "where") {
             var reach = T("The channel comes with your TV guide, the day before.");
+            if (list.length && sideOk() && !(w && w.guess)) { drawSide(w, keepCh); return; }
             if (list.length) {
                 if (w && w.guess) body.appendChild(el("div", "match__note match__note--top", esc(T("{net} has this competition where you live: the match should be on one of its channels. The exact one comes with the TV guide, the day before.", { net: w.net }))));
                 sheet.strip = new TV.Strip({ title: w && w.guess ? w.net : langName(sheet.lang), sub: list.length > 1 ? T("{n} channels", { n: list.length }) : T("1 channel"),
@@ -2665,11 +2834,12 @@
         if (z === "btns") sheet.nav.refocus(); else sheet.nav.blur();
         if (z === "tabs") sheet.tabNav.refocus(); else sheet.tabNav.blur();
         if (sheet.strip) sheet.strip.setActive(z === "body");
+        if (sideOn()) wlPaint();
         sheet.body.classList.toggle("is-on", z === "body");
         // reading a tab: the page slides up to its tabs, the board fades into one line at the top
         // (2.0) a phone: the tabs under the clock and the Back button (at 104 they ran under both)
         // (2.1.3) a phone scrolls the whole page itself: never this sliding
-        var reading = z === "body" && !TV.NATIVE, inn = sheet.el.querySelector(".match__in"), shift = reading && sheet.tabRow ? Math.max(0, sheet.tabRow.offsetTop - (TV.PORTRAIT ? 112 + TV.safe.top : 104)) : 0;
+        var reading = z === "body" && !TV.NATIVE && !sideOn(), inn = sheet.el.querySelector(".match__in"), shift = reading && sheet.tabRow ? Math.max(0, sheet.tabRow.offsetTop - (TV.PORTRAIT ? 112 + TV.safe.top : 104)) : 0;
         sheet.el.classList.toggle("is-reading", reading);
         if (inn) inn.style.transform = shift ? "translateY(" + (-shift) + "px)" : "";
     };
@@ -2680,6 +2850,7 @@
         sheet.tabNav.tiles.forEach(function (c, k) { c.classList.toggle("is-current", k === i); });
         var m = sheet.m, w = where[m.id], dc = details[m.id], list = w && w.langs[sheet.lang] ? w.langs[sheet.lang] : [];
         sheet.strip = null;
+        sideOff();
         sheet.body.innerHTML = "";
         sheet.body.scrollTop = 0;
         sheet.y = 0;
@@ -2734,10 +2905,11 @@
             var n = w.langs[l].length;
             return { label: langName(l) + " · " + (n > 1 ? T("{n} channels", { n: n }) : T("1 channel")), check: l === sheet.lang, focus: l === sheet.lang,
                      run: function () {
-                         sheet.lang = l; sheet.zone = "btns"; sheet.tab = "where";
+                         sheet.lang = l; sheet.zone = sideOk() ? "body" : "btns"; sheet.tab = "where"; sheet.jump = true;
                          // (2.1, #92) a language chosen here is kept: first on every match from now on (not Your Channels, not Other)
                          if (l && l !== "yours" && TV.pref("sportsLang") !== l) { TV.setPref("sportsLang", l); TV.toast(T("{lang}: first on every match", { lang: langName(l) })); }
                          sheet.draw();
+                         if (sideOn()) pvSoon();
                      } };
         }));
     }
@@ -2748,6 +2920,10 @@
         /* (2.1.3) a phone: the button or the tab under the finger, at once (the arrows' walk to it moved the page and
            its zones on the way); a channel of Where to Watch by its row */
         pointAt: function (el) {
+            if (sheet.open && el && sideOn() && wl.root && wl.root.contains(el)) {
+                for (var e = el; e && e !== wl.root; e = e.parentNode) if (e._i != null) { sheet.zone = "body"; wlFocus(e._i); sheet.paint(); return true; }
+                return false;
+            }
             if (!TV.NATIVE || !sheet.open || !el) return false;
             var own = function (list) { for (var i = 0; i < list.length; i++) if (list[i].contains(el)) return i; return -1; };
             var i = own(sheet.nav.tiles);
@@ -2759,6 +2935,17 @@
         key: function (code) {
             var K = TV.KEY, z = sheet.zone, b = sheet.body, hasBtns = sheet.nav.tiles.length > 0, hasTabs = sheet.tabNav.tiles.length > 0;
             if (TV.isBack(code)) { if (z === "body" && hasTabs) { sheet.zone = "tabs"; TV.sound.tick(); sheet.paint(); return; } closeMatch(); return; }
+            var side = sideOn() && wl.pick.length > 0;
+            if (side && z === "body") {
+                if (code === K.UP) { if (!wlMove(-1)) { sheet.zone = hasTabs ? "tabs" : hasBtns ? "btns" : "body"; TV.sound.tick(); sheet.paint(); } return; }
+                if (code === K.DOWN) { if (!wlMove(1)) TV.sound.edge(); return; }
+                if (code === K.RIGHT) { if (hasBtns || hasTabs) { sheet.zone = hasBtns ? "btns" : "tabs"; TV.sound.tick(); sheet.paint(); } else TV.sound.edge(); return; }
+                if (code === K.LEFT) { TV.sound.edge(); return; }
+            }
+            // beside the list: left from the first button or tab goes into it
+            if (side && code === K.LEFT && ((z === "btns" && sheet.nav.neighbour("left") === -1) || (z === "tabs" && sheet.tabNav.neighbour("left") === -1))) {
+                sheet.zone = "body"; TV.sound.tick(); sheet.paint(); pvSoon(); return;
+            }
             if (code === K.LEFT || code === K.RIGHT) {
                 var dir = code === K.LEFT ? "left" : "right";
                 if (z === "btns") sheet.nav.move(dir);
@@ -2769,7 +2956,7 @@
             }
             if (code === K.DOWN) {
                 if (z === "btns") { if (hasTabs || sheet.strip || b.scrollHeight > b.clientHeight) { sheet.zone = hasTabs ? "tabs" : "body"; TV.sound.tick(); sheet.paint(); } else TV.sound.edge(); return; }
-                if (z === "tabs") { sheet.zone = "body"; TV.sound.tick(); sheet.paint(); return; }
+                if (z === "tabs") { sheet.zone = "body"; TV.sound.tick(); sheet.paint(); if (side) pvSoon(); return; }
                 if (!sheet.strip && scrollBody(300)) TV.sound.tick(); else TV.sound.edge();
                 return;
             }
@@ -2784,9 +2971,13 @@
         },
         ok: function () {
             if (sheet.zone === "btns") sheet.nav.ok();
-            else if (sheet.zone === "tabs") { sheet.zone = "body"; TV.sound.tick(); sheet.paint(); }
+            else if (sheet.zone === "tabs") { sheet.zone = "body"; TV.sound.tick(); sheet.paint(); if (sideOn()) pvSoon(); }
+            else if (sideOn() && wl.pick.length) wlPlay();
             else if (sheet.strip) play(sheet.strip.index);
         },
+        // OK held on a channel of the list: its versions (FHD, HD, HEVC…)
+        canHold: function () { var r = sheet.zone === "body" && sideOn() && wlRow(); return !!(r && r.vars.length > 1); },
+        longOk: function () { wlVersions(); },
         tiles: null
     };
 

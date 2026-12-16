@@ -276,6 +276,8 @@ window.TV_LANG_PL = {
     "Series in your catalog": "Seriale w Twoim katalogu",
     "None of {name}'s movies or series are in your catalog.": "W Twoim katalogu nie ma filmów ani seriali tej osoby ({name}).",
     "Versions": "Wersje",
+    "{n} versions": "Wersje: {n}",
+    "{name} · Versions": "{name} · Wersje",
 
     /* Guide */
     "No information": "Brak informacji",

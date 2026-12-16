@@ -377,6 +377,8 @@ window.TV_LANG_DE = {
     "Series in your catalog": "Serien in deinem Katalog",
     "None of {name}'s movies or series are in your catalog.": "Von {name} ist kein Film und keine Serie in deinem Katalog.",
     "Versions": "Versionen",
+    "{n} versions": "{n} Versionen",
+    "{name} · Versions": "{name} · Versionen",
     "No information": "Keine Informationen",
     "Favorites": "Favoriten",
     "All Channels": "Alle Sender",

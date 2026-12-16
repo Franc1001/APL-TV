@@ -345,6 +345,44 @@
 .osd__nextbtn { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 28px; border-radius: 28px; background: #f5f5f7; color: #1c1c1e; font-size: 24px; font-weight: 600; }
 .osd__nextbtn i { font-style: normal; color: #6e6e73; font-weight: 500; }
 
+/* ---- Sports: Where to Watch beside the match (js/sports.js drawSide): the small picture at the top left, every
+   language's channels under it, the match at the right ---- */
+.match--side .match__in { left: 700px; width: 1220px; }
+.match--side .match__body { display: none; }
+.match--side .match__board { gap: 40px; }
+.mwl { position: absolute; left: 48px; top: 48px; bottom: 48px; width: 640px; z-index: 2; text-align: left; }
+.mwl__pv { position: absolute; left: 16px; top: 16px; width: 608px; height: 342px; border-radius: 14px; overflow: hidden;
+           background: rgb(18, 20, 27); box-shadow: 0 0 0 2px rgba(255,255,255,0.14), 0 18px 40px rgba(0,0,0,0.4); }
+.mwl__pvlogo { position: absolute; left: 50%; top: 50%; width: 300px; height: 150px; margin: -75px 0 0 -150px; background: center / contain no-repeat;
+               display: flex; align-items: center; justify-content: center; text-align: center; font-size: 40px; font-weight: 700; color: rgba(255,255,255,0.85); }
+.mwl__pvname { position: absolute; left: 20px; right: 20px; bottom: 14px; font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 8px rgba(0,0,0,0.7); }
+.mwl__pvb { position: absolute; left: 16px; top: 14px; display: flex; gap: 8px; }
+.mwl__pvb .badge { font-size: 18px; }
+.has-spv .mwl__pv.is-live { background: transparent; }
+.has-spv .mwl__pv.is-live .mwl__pvlogo { display: none; }
+.has-spv .match { background: transparent; }
+.has-spv .match__bg { -webkit-clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 64px 64px, 64px 406px, 672px 406px, 672px 64px, 64px 64px, 0 0);
+                      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 64px 64px, 64px 406px, 672px 406px, 672px 64px, 64px 64px, 0 0); }
+.mwl__list { position: absolute; left: 0; right: 0; top: 380px; bottom: 0; border-radius: 32px; overflow: hidden;
+             background: var(--glass), rgba(20, 22, 30, 0.86); box-shadow: var(--glass-shadow); }
+.mwl__in { position: absolute; left: 0; right: 0; top: 0; padding: 10px 14px 24px; transition: transform 240ms var(--ease); will-change: transform; }
+.mwl__in.nat-y { bottom: 0; overflow-y: auto; transition: none; will-change: auto; }
+.mwl__head { display: flex; justify-content: space-between; padding: 16px 14px 8px; font-size: 19px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+.mwl__row { display: flex; align-items: center; gap: 18px; height: 84px; margin-bottom: 6px; padding: 0 16px 0 10px; border-radius: 22px; transition: transform 170ms ease; }
+.mwl__row.is-focused { background: var(--focus-bg); color: var(--focus-fg); transform: scale(1.02); box-shadow: 0 14px 28px -12px rgba(0,0,0,0.5); }
+.mwl__logo { flex: none; width: 104px; height: 60px; border-radius: 12px; background: rgba(255,255,255,0.1) center / 78% auto no-repeat;
+             display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 15px; font-weight: 700; text-align: center; line-height: 1.1; }
+.mwl__row.is-focused .mwl__logo { background-color: rgba(0,0,0,0.08); }
+.mwl__txt { flex: 1; min-width: 0; }
+.mwl__n { font-size: 25px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mwl__p { margin-top: 3px; font-size: 20px; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mwl__row.is-focused .mwl__p { color: rgba(28,28,30,0.62); }
+.mwl__live { display: inline-block; margin-right: 8px; padding: 2px 7px; border-radius: 6px; background: #ff3b30; color: #fff; font-size: 14px; font-weight: 700; vertical-align: 2px; }
+.mwl__vn { flex: none; padding: 5px 12px; border-radius: 20px; background: rgba(255,255,255,0.14); font-size: 17px; font-weight: 600; white-space: nowrap; }
+.mwl__row.is-focused .mwl__vn { background: rgba(0,0,0,0.1); }
+html.lite .mwl__list { background: rgb(26, 28, 36); box-shadow: none; }
+html.lite .mwl__row { transition: none; }
+html.lite .mwl__row.is-focused { transform: none; box-shadow: none; }
 /* ---------- 9. Age ratings ---------- */
 .age { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.75);
     font-size: 21px; font-weight: 800; letter-spacing: 0.3px; color: #fff; line-height: 1; white-space: nowrap; }
@@ -1859,6 +1897,10 @@ html[class] .osd--vod .osd__bar::before { display: none; }
 .no-gap .osd__line > .dot { margin-left: calc(14px + 24px); }
 .no-gap .osd__nextbtn > * + * { margin-left: 10px; }
 .no-gap .osd__nextbtn > .dot { margin-left: calc(14px + 10px); }
+.no-gap .mwl__pvb > * + * { margin-left: 8px; }
+.no-gap .mwl__pvb > .dot { margin-left: calc(14px + 8px); }
+.no-gap .mwl__row > * + * { margin-left: 18px; }
+.no-gap .mwl__row > .dot { margin-left: calc(14px + 18px); }
 .no-gap .age > * + * { margin-left: 6px; }
 .no-gap .age > .dot { margin-left: calc(14px + 6px); }
 .no-gap .pv__subline > * + * { margin-left: 14px; }

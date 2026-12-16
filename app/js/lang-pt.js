@@ -410,6 +410,8 @@ window.TV_LANG_PT = {
     "Series in your catalog": "Séries no seu catálogo",
     "None of {name}'s movies or series are in your catalog.": "Nenhum filme ou série de {name} está no seu catálogo.",
     "Versions": "Versões",
+    "{n} versions": "{n} versões",
+    "{name} · Versions": "{name} · Versões",
 
     /* Guide */
     "No information": "Sem informação",
