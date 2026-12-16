@@ -1017,6 +1017,28 @@
        values), each second while the bar shows: a stream changing quality changes them. Until the picture is known
        (a second or two), the quality its name gives. Each TV says what it can (the webOS and HTML5 players: no codec) */
     var realShown = "", STD_LINES = [4320, 2160, 1440, 1080, 720, 576, 540, 480, 360, 240];
+    /* Frames a second, counted when the stream doesn't say (most MPEG-TS channels: Android's player then has no
+       frame rate): the frames shown and dropped over the last 3 seconds, read each second, kept to the usual rates
+       (25, 29.97 is 30, 50, 59.94 is 60). Not while it buffers or is paused (no frames: the last count stays). */
+    var fpsLog = [], fpsOf = "", fpsLast = 0, STD_FPS = [24, 25, 30, 48, 50, 60, 100, 120];
+    function countedFps(st) {
+        var n = +st.frames, key = String((TV.player.current() || {}).url || "");
+        if (!(n >= 0) || isNaN(n)) return 0;
+        if (key !== fpsOf) { fpsOf = key; fpsLog = []; fpsLast = 0; }
+        var now = Date.now(), all = n + (+st.dropped || 0), prev = fpsLog[fpsLog.length - 1];
+        if (prev && all < prev.n) fpsLog = [];                   // (the counter started again: a new stream)
+        if (prev && all === prev.n) return fpsLast;              // paused or buffering
+        fpsLog.push({ t: now, n: all });
+        while (fpsLog.length > 1 && now - fpsLog[0].t > 3200) fpsLog.shift();
+        var a = fpsLog[0], span = (now - a.t) / 1000;
+        if (fpsLog.length < 3 || span < 1.8) return fpsLast;
+        var m = (all - a.n) / span;
+        if (m < 10) return fpsLast;
+        var best = Math.round(m);
+        STD_FPS.forEach(function (f) { if (Math.abs(m - f) <= f * 0.08) best = f; });
+        fpsLast = best;
+        return best;
+    }
     function realBadges() {
         var st = (TV.player.stats && TV.player.stats()) || {}, w = +st.w || 0, h = +st.h || 0, out = [];
         if (!w || !h) return ch && ch.q ? "<span class='badge'>" + esc(ch.q) + "</span>" : "";
@@ -1024,7 +1046,7 @@
         var lines = h;                                       // (1088 coded lines are 1080; within 2%, the standard's)
         STD_LINES.forEach(function (n) { if (Math.abs(h - n) <= n * 0.02) lines = n; });
         out.push("<span class='badge badge--" + tier[1] + "'>" + tier[0] + " · " + lines + "p</span>");
-        var f = +st.fps || 0;
+        var f = +st.fps || countedFps(st);
         if (f > 1) {
             var fr = Math.round(f);                        // 59.94 is 60, 29.97 is 30, 23.976 is 24
             out.push("<span class='badge badge--fps" + (fr >= 48 ? " is-smooth" : "") + "'>" + fr + " FPS</span>");
