@@ -234,6 +234,17 @@
             desc: T("Your channels first on every match, in your order: the first one that shows the match is the one OK plays."), run: function () { push(sportsChannelsPage()); } });
         rows.push({ label: T("Streaming Services"), value: TV.pref("platformRow") === false ? T("Off") : T("On"), acc: "chevron", icon: "film",
             desc: T("Netflix, Prime Video, Disney+ and the others on Home: each one opens its series and movies that your playlists have."), run: function () { push(platformsPage()); } });
+        /* An app for Live TV and Sports: Home, Movies and Series can go too. Movies and Series both off: their lists are not
+           downloaded any more (the start quicker, the memory freer); one back on: they come with a refresh */
+        var vodTab = function (wasOff) {
+            TV.shell.retab();
+            if (D.vodOff()) { D.vodAway(); return; }
+            if (wasOff) { TV.toast(T("Loading movies and series…")); D.refresh(null, function () {}).then(function () { TV.toast(T("Movies and series are back")); }); }
+        };
+        var offBefore = D.vodOff();
+        rows.push(toggleRow(T("Home Tab"), "homeTab", T("The Home tab in the top bar. Off: APL TV opens on Live TV (or Sports)."), function () { TV.shell.retab(); }));
+        rows.push(toggleRow(T("Movies Tab"), "moviesTab", T("The Movies tab in the top bar. With Series off too: your accounts' movies and series are not downloaded, so APL TV starts quicker and uses less memory."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
+        rows.push(toggleRow(T("Series Tab"), "seriesTab", T("The Series tab in the top bar. With Movies off too: your accounts' movies and series are not downloaded, so APL TV starts quicker and uses less memory."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
         rows.push(toggleRow(T("Sports Tab"), "sportsTab", ownDesc(T("The Sports tab in the top bar. Off: it goes away, and Sports loads nothing at all.")), function () { TV.shell.retab(); }));
         // #48: the Guide tab can go too; Live TV and the player keep showing what's on
         rows.push(toggleRow(T("Guide Tab"), "guideTab", T("The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on."), function () { TV.shell.retab(); }));

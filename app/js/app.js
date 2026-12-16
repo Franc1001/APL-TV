@@ -30,8 +30,11 @@
        tabs side by side were too small for a finger, and their names cut. */
     var BAR = { home: 1, live: 1, movies: 1, series: 1, search: 1 }, LIVE_GROUP = { live: 1, guide: 1, sports: 1 }, BASE_IDS = {};
     BASE.forEach(function (t) { BASE_IDS[t.id] = 1; });
-    function inBar(t) { return !TV.PORTRAIT || !!BAR[t.id] || !BASE_IDS[t.id]; }
-    function barTab(id) { return TV.PORTRAIT && LIVE_GROUP[id] ? "live" : id; }
+    /* (Settings > Display > Movies Tab and Series Tab both off) an app for Live TV and Sports: Sports gets its own place
+       in a phone's bar, instead of a switch at the top of Live TV */
+    function sportsAlone() { return TV.pref("moviesTab") === false && TV.pref("seriesTab") === false && TV.pref("sportsTab") !== false; }
+    function inBar(t) { return !TV.PORTRAIT || !!BAR[t.id] || !BASE_IDS[t.id] || (t.id === "sports" && sportsAlone()); }
+    function barTab(id) { return TV.PORTRAIT && LIVE_GROUP[id] && !(id === "sports" && sportsAlone()) ? "live" : id; }
     var tabEls = [], tabIndex = 0, focusOn = "tabs", current = null, prevTab = null;
 
     /* The tabs, with one per media server (Plex, Jellyfin, Emby: js/library.js) after Series */
@@ -44,7 +47,18 @@
         if (TV.SMALL && TV.pref("tvGuide") === false) base = base.filter(function (t) { return t.id !== "guide"; });
         // Settings > Display > Guide Tab off (#48)
         if (TV.pref("guideTab") === false) base = base.filter(function (t) { return t.id !== "guide"; });
+        /* Settings > Display > Home, Movies and Series Tab: each one can go (an app for Live TV and Sports). Home stays
+           while there is no playlist yet: it is where one is added */
+        var hasList = !!(D.sources && D.sources().length);
+        base = base.filter(function (t) {
+            if (t.id === "home") return TV.pref("homeTab") !== false || !hasList;
+            if (t.id === "movies") return TV.pref("moviesTab") !== false;
+            if (t.id === "series") return TV.pref("seriesTab") !== false;
+            return true;
+        });
         var after = base.map(function (t) { return t.id; }).indexOf("series") + 1;
+        if (!after) after = base.map(function (t) { return t.id; }).indexOf("sports") + 1;
+        if (!after) after = base.map(function (t) { return t.id; }).indexOf("live") + 1;
         TABS = base.slice(0, after).concat(media, base.slice(after));
         var nav = TV.$("tabs");
         nav.innerHTML = "";
@@ -857,7 +871,8 @@
             return;
         }
         // (2.1.3, #114) each profile its own Sports tab: the tabs were drawn before the profile was chosen
-        if (TABS.some(function (t) { return t.id === "sports"; }) !== (TV.pref("sportsTab") !== false)) retab();
+        if (TABS.some(function (t) { return t.id === "sports"; }) !== (TV.pref("sportsTab") !== false) ||
+            ["home", "movies", "series"].some(function (id) { return TV.pref(id + "Tab") === false && TABS.some(function (t) { return t.id === id; }); })) retab();
         paintProfile();
         TV.log("APL TV " + TV.VERSION + (global.TV_UPDATE && global.TV_UPDATE.fromBundle ? " (downloaded update, installed " + global.TV_UPDATE.installed + ")" : "") + " starting, " + (TV.PREVIEW ? "preview" : "screen") + ", avplay " + (TV.player.native ? "yes" : "no"));
         TV.heap("start");
@@ -868,7 +883,7 @@
             D.loadKidTitles();
             var hasData = D.sources().length && D.catalog() && (D.catalog().live.chans.length || D.catalog().movies.items.length);
             var tab = TV.pref("startTab") || "home";
-            if (tab === "settings" || tab === "search" || !TV.views[tab] || !TABS.some(function (t) { return t.id === tab; })) tab = "home";
+            if (tab === "settings" || tab === "search" || !TV.views[tab] || !TABS.some(function (t) { return t.id === tab; })) tab = TABS.some(function (t) { return t.id === "home"; }) ? "home" : TABS[0].id;
             go(hasData ? tab : "home", true);
             // the first start (or the first after this update): how to show the playlist, then the rest
             function offers() {
