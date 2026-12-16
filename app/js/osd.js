@@ -1039,9 +1039,11 @@
         fpsLast = best;
         return best;
     }
-    function realBadges() {
+    // q: the quality to say before the picture is measured (the channel's name's), else the OSD channel's
+    function realBadges(q) {
         var st = (TV.player.stats && TV.player.stats()) || {}, w = +st.w || 0, h = +st.h || 0, out = [];
-        if (!w || !h) return ch && ch.q ? "<span class='badge'>" + esc(ch.q) + "</span>" : "";
+        if (q === undefined) q = ch && ch.q;
+        if (!w || !h) return q ? "<span class='badge'>" + esc(q) + "</span>" : "";
         var tier = h >= 2000 || w >= 3600 ? ["4K", "q4k"] : h >= 1000 || w >= 1800 ? ["FHD", "qfhd"] : h >= 700 || w >= 1200 ? ["HD", "qhd"] : ["SD", "qsd"];
         var lines = h;                                       // (1088 coded lines are 1080; within 2%, the standard's)
         STD_LINES.forEach(function (n) { if (Math.abs(h - n) <= n * 0.02) lines = n; });
@@ -2350,6 +2352,8 @@
         close: function () { if (open) finish(); }, current: function () { return ch; }, voice: voice,
         // (2.0) picture in picture: playing() is true in the corner too (isOpen() is the full screen player only)
         playing: function () { return open; }, pipYield: pipYield,
+        // the real quality of the picture playing (FHD · 1080p, 50 FPS, HEVC, HDR), for a small picture elsewhere (js/sports.js)
+        badges: function (q) { return realBadges(q || ""); },
         // (2.0) js/party.js: the movie or episode playing ({ item, ep }), in the corner too
         vodNow: function () { return open && mode === "vod" && vod ? { item: vod.item, ep: vod.ep || null } : null; },
         pip: { on: function () { return pip; }, full: pipFull, end: pipEnd, title: pipTitle,
