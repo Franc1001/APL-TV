@@ -2710,6 +2710,7 @@
         if (wl.pv) paintPv(false);
     }
     function sideOff() {
+        clearInterval(wl.back);
         pvStop();
         if (wl.root && wl.root.parentNode) wl.root.parentNode.removeChild(wl.root);
         wl.root = null; wl.pv = null; wl.inner = null;
@@ -2726,6 +2727,14 @@
         if (chs.indexOf(ch) < 0) chs.unshift(ch);
         pvStop(true);
         TV.live.play(ch, chs);
+        // back from full screen to the match: the small picture plays again (the channel you were on)
+        clearInterval(wl.back);
+        wl.back = setInterval(function () {
+            if (!sheet.open || !sideOn()) { clearInterval(wl.back); return; }
+            if (TV.osd.playing() || (TV.multiview && TV.multiview.isOpen())) return;
+            clearInterval(wl.back);
+            setTimeout(function () { var r2 = wlRow(); if (r2 && !wl.pvCh && TV.player.state() !== "PLAYING") pvPlay(r2.ch); }, 400);
+        }, 500);
     }
     function wlVersions() {
         var r = wlRow();
