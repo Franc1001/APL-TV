@@ -827,6 +827,12 @@ window.TV_LANG_PT = {
     "These subtitles could not be downloaded.": "Não foi possível baixar estas legendas.",
     "in {n} s": "em {n} s",
     "Automatic Preview": "Prévia automática",
+    "This account is in use": "Esta conta está em uso",
+    "Another screen is watching with {name} right now. If both play, the picture may stop.": "Outra tela está assistindo com {name} agora. Se as duas reproduzirem, a imagem pode parar.",
+    "{n} of {max} connections": "{n} de {max} conexões",
+    "{n} connections": "{n} conexões",
+    "Account in Use Notice": "Aviso de conta em uso",
+    "While a channel plays, a notice at the top right when another screen watches with the same account (accounts with a username and password).": "Enquanto um canal toca, um aviso no canto superior direito quando outra tela assiste com a mesma conta (contas com usuário e senha).",
     "In Live TV, staying on a channel plays it behind the list. Off: a channel only plays when you press OK.":
         "Na TV ao vivo, ao ficar em um canal, ele é reproduzido atrás da lista. Desativado: um canal só é reproduzido quando você pressiona OK.",
     "Back Keeps Playing": "Voltar continua a reproduzir",

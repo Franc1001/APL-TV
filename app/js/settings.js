@@ -121,6 +121,7 @@
             run: function () { push(st ? addonsPage(st.id) : stremioGuidePage()); } });
         rows.push({ section: T("Playback") });
         rows.push(toggleRow(T("Automatic Preview"), "autoPreview", T("In Live TV, staying on a channel plays it behind the list. Off: a channel only plays when you press OK.")));
+        rows.push(toggleRow(T("Account in Use Notice"), "accountWatch", T("While a channel plays, a notice at the top right when another screen watches with the same account (accounts with a username and password).")));
         // (iPhone 08/12) a phone: the featured title's trailer at the top of Home (js/home.js), on unless turned off
         if (TV.PHONE) rows.push({ label: T("Trailers on Home"), value: TV.pref("homeTrailers") !== false ? T("On") : T("Off"),
             desc: T("On a phone, the featured title's trailer plays at the top of Home, without sound until you turn it on."),

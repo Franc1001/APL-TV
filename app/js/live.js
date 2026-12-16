@@ -1042,6 +1042,51 @@
         fullScreen(ch);
         return true;
     }
+    /* ---------- Account in use (Settings > Playback) ----------
+       A live channel playing from an Xtream account: 10 s after it starts, then again and again, the account says how
+       many screens watch with it (every 2 minutes). More than this one (and its picture in the corner): a card at the top right for 9 s,
+       asked again 25 s later first, since a channel just left may still count for a moment at the provider. The same
+       count is not shown again for 10 minutes; a new screen is. Nothing is asked while nothing plays. */
+    var inUse = { ch: null, since: 0, next: 0, shownN: 0, shownAt: 0, busy: false, box: null, hide: null };
+    function ownScreens() { return 1 + (TV.osd.pip && TV.osd.pip.on() ? 1 : 0); }
+    function useTick() {
+        var now = Date.now();
+        if (!playing || TV.pref("accountWatch") === false || TV.player.state() !== "PLAYING" || (TV.multiview && TV.multiview.isOpen())) { inUse.ch = null; return; }
+        if (inUse.ch !== playing) { inUse.ch = playing; inUse.since = now; inUse.next = Math.max(inUse.next, now + 10000); return; }
+        if (inUse.busy || now < inUse.next) return;
+        var src = D.sourceOf(playing);
+        if (!src || src.type !== "xtream" || !D.accountUse) { inUse.next = now + 180000; return; }
+        inUse.busy = true;
+        D.accountUse(src).then(function (u) {
+            inUse.busy = false;
+            var own = ownScreens();
+            if (!u || u.active <= own) { inUse.next = Date.now() + 120000; inUse.sure = 0; if (u) inUse.shownN = 0; return; }
+            if (!inUse.sure) { inUse.sure = 1; inUse.next = Date.now() + 25000; return; }          // asked again first
+            inUse.sure = 0; inUse.next = Date.now() + 120000;
+            if (u.active <= inUse.shownN && Date.now() - inUse.shownAt < 600000) return;
+            inUse.shownN = u.active; inUse.shownAt = Date.now();
+            showInUse(src, u);
+        });
+    }
+    function showInUse(src, u) {
+        var b = inUse.box;
+        if (!b) { b = inUse.box = el("div", "inuse"); document.body.appendChild(b); }
+        var full = u.max && u.active >= u.max, bars = "";
+        for (var i = 0; i < Math.min(u.max || u.active, 6); i++) bars += "<i" + (i < u.active ? "" : " class='is-off'") + "></i>";
+        b.className = "inuse" + (full ? " is-full" : "");
+        b.innerHTML = "<div class='inuse__ico'><svg width='36' height='36' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>" +
+            "<rect x='2' y='4' width='14' height='10' rx='2'/><rect x='8' y='10' width='14' height='10' rx='2' class='inuse__front'/></svg></div>" +
+            "<div class='inuse__txt'><div class='inuse__t'>" + esc(T("This account is in use")) + "</div>" +
+            "<div class='inuse__d'>" + T("Another screen is watching with {name} right now. If both play, the picture may stop.", { name: "<b>" + esc(src.name || "") + "</b>" }) + "</div>" +
+            "<div class='inuse__n'>" + bars + "<span>" + esc(u.max ? T("{n} of {max} connections", { n: u.active, max: u.max }) : T("{n} connections", { n: u.active })) + "</span></div></div>" +
+            "<div class='inuse__bar'></div>";
+        void b.offsetWidth;
+        b.classList.add("is-visible");
+        clearTimeout(inUse.hide);
+        inUse.hide = setTimeout(function () { b.classList.remove("is-visible"); }, 9000);
+    }
+    setInterval(useTick, 5000);
+
     TV.live = { stageTap: stageTap, current: current, playingNow: function () { return playing; }, play: function (ch, ctx) { fullScreen(ch, ctx); }, findNumber: findNumber, playChannel: function (ch, rect, url, more) { playChannel(ch, rect, url, more); }, pickCategory: pickCategory, guideMenu: guideMenu, listMode: listMode };
     // a phone turned while Live TV shows: the picture at the top (upright) or behind everything (sideways)
     if (TV.turned) TV.turned(function () {

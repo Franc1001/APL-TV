@@ -186,6 +186,17 @@
             return j;
         });
     }
+    /* (Account in use) How many screens watch with an Xtream account right now, and how many it allows: the account's
+       own answer (player_api.php), asked of the server in use, nothing kept. null: not an Xtream account, or no answer */
+    function accountUse(src) {
+        if (!src || src.type !== "xtream" || !src.user) return Promise.resolve(null);
+        return TV.fetchJSON(xApiUrl(src, ""), { provider: true, timeout: 12000 }).then(function (j) {
+            var ui = j && j.user_info;
+            if (!ui || String(ui.auth) !== "1") return null;
+            var max = parseInt(ui.max_connections, 10) || 0, active = parseInt(ui.active_cons, 10);
+            return isNaN(active) ? null : { active: active, max: max };
+        }, function () { return null; });
+    }
     function xUrl(src, kind, id, ext) {
         var p = baseOf(src) + "/" + kind + "/" + encodeURIComponent(src.user) + "/" + encodeURIComponent(src.pass) + "/" + id;
         return p + "." + (ext || "ts");
@@ -2362,7 +2373,7 @@
         loadSource: loadSource, finished: finished, start: start, refresh: refresh, prefold: prefold, nextChars: nextChars, perfFlush: perfFlush, big: function () { return Object.keys(cats).some(function (k) { return big(cats[k]); }); }, loadingOf: function (id) { return loading[id] || null; }, catalogOf: function (id) { return cats[id] || null; }, onChange: onChange, rebuild: rebuild, xAuth: xAuth, regroup: function () { groupCache = {}; },
         stillComing: function (id) { return !!behind[id]; },
         catalog: function () { return merged; },
-        channelsIn: channelsIn, channelsNamed: channelsNamed, channel: channel, streamUrl: streamUrl, chFormat: chFormat, chNoHls: chNoHls, setChFormat: setChFormat, catOf: catOf, sourceOf: sourceOf,
+        channelsIn: channelsIn, channelsNamed: channelsNamed, channel: channel, streamUrl: streamUrl, chFormat: chFormat, chNoHls: chNoHls, setChFormat: setChFormat, catOf: catOf, sourceOf: sourceOf, accountUse: accountUse,
         favIds: favIds, isFav: isFav, toggleFav: toggleFav, favChannels: favChannels, moveFav: moveFav,
         chanGroups: chanGroups, chanGroupOf: chanGroupOf, addChanGroup: addChanGroup, renameChanGroup: renameChanGroup, deleteChanGroup: deleteChanGroup, toggleChanGroup: toggleChanGroup, moveInChanGroup: moveInChanGroup,
         pushRecent: pushRecent, recentChannels: recentChannels,
