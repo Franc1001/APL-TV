@@ -837,6 +837,7 @@ window.TV_LANG_IT = {
     "Turn Off": "Disattiva",
     "Updates": "Aggiornamenti",
     "Automatic Updates": "Aggiornamenti automatici",
+    "Updates are off in this test build": "Gli aggiornamenti sono disattivati in questa versione di prova",
     "APL TV checks GitHub every 6 hours and updates itself, then restarts when nothing is playing. Your playlists and settings stay.": "APL TV controlla GitHub ogni 6 ore e si aggiorna da sola, poi si riavvia quando non si sta riproducendo nulla. Le tue playlist e impostazioni restano.",
     "Check for Updates": "Controlla aggiornamenti",
     "Back to the Installed Version": "Torna alla versione installata",

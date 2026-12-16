@@ -44,12 +44,16 @@
 
     // Updates only on the screen, Samsung, LG or Android (the PC preview always runs the local files)
     var onTv = !!(global.tizen || global.PalmSystem || global.PalmServiceBridge || global.webOSSystem || global.APLAndroid);
+    /* (the personal test build, Franc1001's tablet-test) never Knikt's downloaded versions: they replaced this build's own
+       changes on the TV and the tablet (16/12). Always the installed code; the one downloaded before is thrown away. */
+    var TEST_BUILD = true;
+    if (TEST_BUILD) { onTv = false; try { global.localStorage.removeItem(KEY); } catch (e) {} }
     var bundle = onTv ? readBundle() : null;
     var useBundle = !!(bundle && !bundle.bad && bundle.files && (bundle.loader || 1) <= LOADER &&
                        cmp(bundle.version, BUILD.version) > 0);
 
     global.TV_UPDATE = {
-        LOADER: LOADER, REPO: REPO, BRANCH: BRANCH, RAW: RAW, BETA: BETA, KEY: KEY, cmp: cmp,
+        LOADER: LOADER, REPO: REPO, BRANCH: BRANCH, RAW: RAW, BETA: BETA, KEY: KEY, cmp: cmp, off: TEST_BUILD,
         installed: BUILD.version,
         running: useBundle ? bundle.version : BUILD.version,
         fromBundle: useBundle,

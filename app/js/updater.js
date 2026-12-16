@@ -67,6 +67,7 @@
 
     /* manual: asked from Settings (messages shown) */
     function check(manual) {
+        if (U.off) { if (manual) TV.toast(T("Updates are off in this test build")); return; }   // (the personal test build) never
         if (busy) return Promise.resolve();
         if (TV.PREVIEW && !TV.DESKTOP) { if (manual) TV.toast(T("Updates happen on the screen.")); return Promise.resolve(); }
         busy = true;
@@ -192,6 +193,7 @@
        (service.js svcUpdate): no APL Launcher Setup again. Its new copy takes over when nothing is playing. */
     var svcAsked = 0;
     function serviceUpdate(manual) {
+        if (U.off) return;
         if (!TV.TIZEN || !TV.helper || !TV.helper.svcUpdate || (!manual && Date.now() - svcAsked < 3 * 3600000)) return Promise.resolve();
         svcAsked = Date.now();
         return TV.helper.ready().then(function () { return TV.helper.svcUpdate(global.TV_UPDATE_RAW || betaRaw()); }).then(function (r) {
@@ -229,6 +231,7 @@
         if (!document.hidden && apkPending && apkOk() && global.APLAndroid.apkCanInstall()) { var a = apkPending; apkPending = null; setTimeout(function () { onApk(a); }, 1500); }
     });
     function apkUpdate(manual) {
+        if (U.off) return;
         // a manual check asks once (check() and TV.updater.check both come here: the .apk was downloaded twice at once)
         if (!TV.ANDROID || !apkOk() || Date.now() - apkAsked < (manual ? 15000 : 3 * 3600000)) return;
         apkAsked = Date.now();

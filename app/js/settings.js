@@ -391,7 +391,7 @@
         // (2.0) none in the App Store's iPhone version (js/updater.js): the App Store updates it
         if (TV.updater) {
             rows.push({ section: T("Updates") });
-            rows.push(toggleRow(T("Automatic Updates"), "autoUpdate", T("APL TV checks GitHub every 6 hours and updates itself, then restarts when nothing is playing. Your playlists and settings stay.")));
+            if (!(global.TV_UPDATE && global.TV_UPDATE.off)) rows.push(toggleRow(T("Automatic Updates"), "autoUpdate", T("APL TV checks GitHub every 6 hours and updates itself, then restarts when nothing is playing. Your playlists and settings stay.")));
             // (2.0) the new versions a few days early (the "beta" branch on GitHub)
             if (TV.updater && TV.updater.setChannel) rows.push({ label: T("Update Channel"), acc: "chevron", value: TV.updater.channel() === "beta" ? T("Beta") : T("Stable"),
                 desc: T("Stable: the versions everyone gets. Beta: the new versions a few days early, to try them and tell on GitHub what does not work. Back to Stable, the stable version comes back."),
