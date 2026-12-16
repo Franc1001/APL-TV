@@ -189,7 +189,7 @@
        beside a card, between two buttons; about 3 mm on a phone) that is on top there. A featured title's or a title
        page's picture, title, logo and text press nothing (only their buttons play it). None: nothing to press (a row's
        title, a gap, the background: pressing what had the focus elsewhere opened the wrong thing, or played the film). */
-    var ITEMS = ".card, .schip, .lcard, .mwl__row, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, " +
+    var ITEMS = ".card, .schip, .lcard, .mwl__row, .mpick__cat, .mpick__row, .mpick__field, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, " +
                 ".sfav__tile, .sfav__key, .setup__row, .scal__day, .tab, .chip, .pv__btn, .pv__tab, .osd__skip, .osd__nextcard, .mvt, " +
                 ".kb__key, .search__field, .who__p, .who__manage, .rate__b, .pin__k";
     var LEARNED = {}, itemSel = null;
@@ -699,7 +699,7 @@
 
     /* (2.0) The mouse over the screen (a computer, a Steam Deck's trackpad): what is under it takes the focus, as in a
        computer's app; the page stays where it is meanwhile. Not the tabs nor the category chips (their focus opens them). */
-    var HOVER = ".card, .schip, .lcard, .mwl__row, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, .sfav__tile, .setup__row, .scal__day";
+    var HOVER = ".card, .schip, .lcard, .mwl__row, .mpick__cat, .mpick__row, .mpick__field, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, .sfav__tile, .setup__row, .scal__day";
     var hoverAt = 0, hoverEl = null, hoverTimer = null;
     function hoverFocus(t) {
         if (down || drag || glide || (wheel && wheel.anim)) return;

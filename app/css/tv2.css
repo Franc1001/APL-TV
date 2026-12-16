@@ -351,6 +351,44 @@
 .match--side .match__body { display: none; }
 .match--side .match__board { gap: 40px; }
 .btn__cut { display: inline-block; max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+/* + Add a Channel, first in the list; the channels you added under it (★ Added by You) */
+.mwl__add { border: 2px dashed rgba(255,255,255,0.26); height: 76px; margin: 4px 0 8px; }
+.mwl__add.is-focused { border-color: transparent; }
+.mwl__plus { flex: none; width: 104px; height: 54px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 400; background: rgba(255,255,255,0.08); }
+.mwl__add.is-focused .mwl__plus { background: rgba(0,0,0,0.08); }
+.mwl__head.is-mine { color: #ffd60a; }
+.mwl__mine { flex: none; padding: 5px 12px; border-radius: 20px; background: rgba(255,214,10,0.2); color: #ffd60a; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.mwl__row.is-focused .mwl__mine { background: #1c1c1e; }
+.mwl__pv .mwl__pvicon { display: none; }
+.mwl__pv:not(.has-ch) .mwl__pvicon { display: flex; }
+.mwl__pv:not(.has-ch) .mwl__pvlogo, .mwl__pv:not(.has-ch) .mwl__pvname, .mwl__pv:not(.has-ch) .mwl__pvb { display: none; }
+/* the picker (js/sports.js openPick) */
+.mpick { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 60; background: rgba(6,7,11,0.72); opacity: 0; transition: opacity 200ms ease; }
+.mpick.is-open { opacity: 1; }
+.mpick__box { position: absolute; left: 250px; top: 90px; width: 1420px; height: 900px; box-sizing: border-box; padding: 34px 36px; border-radius: 40px;
+              background: var(--glass), rgb(28, 30, 39); box-shadow: 0 40px 100px rgba(0,0,0,0.6), var(--glass-shadow); }
+.mpick__t { font-size: 38px; font-weight: 700; }
+.mpick__sub { margin: 4px 0 24px; font-size: 22px; font-weight: 500; color: rgba(255,255,255,0.55); }
+.mpick__field { height: 72px; border-radius: 36px; background: rgba(255,255,255,0.1); display: flex; align-items: center; gap: 16px; padding: 0 28px; font-size: 28px; font-weight: 500; margin-bottom: 22px; }
+.mpick__field.is-empty span { color: rgba(255,255,255,0.5); }
+.mpick__field.is-focused { box-shadow: 0 0 0 3px #ffd60a; }
+.mpick__cols { position: absolute; left: 36px; right: 36px; top: 246px; bottom: 34px; display: flex; gap: 22px; }
+.mpick__cats { position: relative; width: 420px; overflow: hidden; }
+.mpick__res { position: relative; flex: 1; overflow: hidden; border-radius: 28px; background: rgba(0,0,0,0.18); }
+.mpick__in { position: absolute; left: 0; right: 0; top: 0; }
+.mpick__res .mpick__in { left: 12px; right: 12px; top: 12px; }
+.mpick__cat { position: absolute; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-radius: 28px; font-size: 23px; font-weight: 500; white-space: nowrap; }
+.mpick__cn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mpick__cat i { font-style: normal; font-size: 18px; font-weight: 600; opacity: 0.55; }
+.mpick__cat.is-current { background: rgba(255,255,255,0.14); }
+.mpick__cat.is-focused { background: var(--focus-bg); color: var(--focus-fg); }
+.mpick__row { position: absolute; left: 0; right: 0; height: 84px; display: flex; align-items: center; gap: 18px; padding: 0 16px 0 10px; border-radius: 22px; }
+.mpick__row.is-focused { background: var(--focus-bg); color: var(--focus-fg); }
+.mpick__row.is-focused .mwl__p { color: rgba(28,28,30,0.62); }
+.mpick__row.is-focused .mwl__logo { background-color: rgba(0,0,0,0.08); }
+.mpick.is-none .mpick__res:after { content: ""; }
+html.lite .mpick__box { background: rgb(28, 30, 39); }
+html.lite .mpick { transition: none; }
 .mwl__pvicon { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.22); }
 .mwl__ghost .mwl__logo { background: rgba(255,255,255,0.08); }
 .mwl__ghost .mwl__txt i { display: block; height: 18px; width: 70%; border-radius: 9px; background: rgba(255,255,255,0.09); }
@@ -1907,6 +1945,14 @@ html[class] .osd--vod .osd__bar::before { display: none; }
 .no-gap .osd__line > .dot { margin-left: calc(14px + 24px); }
 .no-gap .osd__nextbtn > * + * { margin-left: 10px; }
 .no-gap .osd__nextbtn > .dot { margin-left: calc(14px + 10px); }
+.no-gap .mpick__field > * + * { margin-left: 16px; }
+.no-gap .mpick__field > .dot { margin-left: calc(14px + 16px); }
+.no-gap .mpick__cols > * + * { margin-left: 22px; }
+.no-gap .mpick__cols > .dot { margin-left: calc(14px + 22px); }
+.no-gap .mpick__cat > * + * { margin-left: 10px; }
+.no-gap .mpick__cat > .dot { margin-left: calc(14px + 10px); }
+.no-gap .mpick__row > * + * { margin-left: 18px; }
+.no-gap .mpick__row > .dot { margin-left: calc(14px + 18px); }
 .no-gap .mwl__pvb > * + * { margin-left: 8px; }
 .no-gap .mwl__pvb > .dot { margin-left: calc(14px + 8px); }
 .no-gap .mwl__row > * + * { margin-left: 18px; }

@@ -2423,6 +2423,7 @@
     function closeMatch() {
         if (!sheet.open) return;
         ytDrop();
+        closePick();
         sideOff();
         sheet.open = false;
         sheet.el.classList.remove("is-open");
@@ -2437,7 +2438,8 @@
     sheet.drawOnce = function (first) {
         var m = sheet.m, r = sheet.el, st = statusOf(m), two = sides(m), w = where[m.id], dc = details[m.id], d = dc && dc.d;
         var keepZone = sheet.zone, keepBtn = sheet.nav ? sheet.nav.index : 0, keepCh = sheet.strip ? sheet.strip.index : wl.root && wl.m === m ? wl.idx : 0, keepLang = sheet.lang;
-        var keepSide = wl.root && wl.m === m && !sheet.jump && wlRow() ? wlRow().ch.id : null;
+        var keepSide = sheet.keepPick || (wl.root && wl.m === m && !sheet.jump && wlRow() && wlRow().ch ? wlRow().ch.id : null);
+        sheet.keepPick = null;
         sheet.jump = false;
         wl.root = null; wl.pv = null; wl.inner = null; wl.m = m;
         r.classList.remove("match--side");
@@ -2586,12 +2588,13 @@
     function sideOk() { return !TV.PORTRAIT; }
     function sideOn() { return !!(wl.root && sheet.el && sheet.el.classList.contains("match--side")); }
     // the rows: a heading per language, then its channels, the copies of one channel (same name, same language) as one
-    function whereRows(w) {
+    function whereRows(w, skip) {
         var rows = [], merge = TV.pref("mergeQuality") !== false, uhd = !TV.canUhd || TV.canUhd();
         var rank = function (ch) { var n = qRank(ch); return n === 4 && !uhd ? 1.5 : n; };
         w.order.forEach(function (l) {
             var groups = [], byKey = {};
             (w.langs[l] || []).forEach(function (x) {
+                if (skip && skip[x.ch.id]) return;                 // (one you added yourself: in your own lines)
                 var k = merge ? tvKey(x.ch.cname || x.ch.name) || x.ch.id : x.ch.id, g = byKey[k];
                 if (g) { g.vars.push(x); return; }
                 g = byKey[k] = { vars: [x] };
@@ -2608,37 +2611,78 @@
         });
         return rows;
     }
-    function drawSide(w, keep) {
-        var rows = whereRows(w), now = Date.now();
+    /* ---------- the channels you added to a match yourself (+ Add a Channel) ----------
+       Kept for that match only (a channel such as SuperSport 2 has another match every day), and forgotten 3 days after */
+    function picksAll() { return TV.load("matchPicks", {}) || {}; }
+    function picksOf(m) {
+        var p = m && picksAll()[m.id], cat = D.catalog(), by = cat && cat.live && cat.live.byId;
+        if (!p || !by) return [];
+        return (p.ids || []).map(function (id) { return by[id]; }).filter(Boolean);
+    }
+    function setPicks(m, ids) {
+        var all = picksAll(), out = {}, cut = Date.now() - 3 * 86400000;
+        for (var k in all) if (k !== m.id && all[k] && all[k].t > cut) out[k] = all[k];
+        if (ids.length) out[m.id] = { t: m.start || Date.now(), ids: ids };
+        TV.save("matchPicks", out);
+    }
+    /* the list beside the match: + Add a Channel first; the channels you added; then those found (or the quick guess);
+       empty: { text, busy } while they are looked for, or when none was found */
+    function drawSide(w, keep, empty) {
+        var now = Date.now(), mine = picksOf(sheet.m), skip = {};
+        mine.forEach(function (c) { skip[c.id] = 1; });
+        var rows = w && w.n ? whereRows(w, skip) : [];
+        if (w && w.guess && rows.length) {
+            rows = rows.filter(function (r) { return !r.head; });
+            rows.unshift({ head: w.net || T("Where to Watch"), n: rows.length, note: T("{net} has this competition where you live: the match should be on one of its channels. The exact one comes with the TV guide, the day before.", { net: w.net }) });
+        }
+        if (mine.length) {
+            var mr = [{ head: "★ " + T("Added by You"), n: mine.length, mine: true }];
+            mine.forEach(function (c) { mr.push({ ch: c, vars: [c], prog: null, lang: "", mine: true }); });
+            rows = mr.concat(rows);
+        }
+        rows.unshift({ add: true });
         var root = el("div", "mwl"), pv = el("div", "mwl__pv"), box = el("div", "mwl__list"), inner = el("div", "mwl__in" + (TV.NATIVE ? " nat-y" : ""));
-        pv.innerHTML = "<div class='mwl__pvlogo'></div><div class='mwl__pvb'></div><div class='mwl__pvname'></div>";
+        pv.innerHTML = "<div class='mwl__pvicon'>" + TV.icon("tv", 64) + "</div><div class='mwl__pvlogo'></div><div class='mwl__pvb'></div><div class='mwl__pvname'></div>";
         root.appendChild(pv); root.appendChild(box); box.appendChild(inner);
         wl.rows = rows; wl.pick = []; wl.els = []; wl.root = root; wl.inner = inner; wl.pv = pv; wl.y = 0;
-        if (w.guess) {
-            rows = rows.filter(function (r) { return !r.head; });
-            rows.unshift({ head: w.net || T("Where to Watch"), n: rows.length });
-            wl.rows = rows;
-            inner.appendChild(el("div", "mwl__note", esc(T("{net} has this competition where you live: the match should be on one of its channels. The exact one comes with the TV guide, the day before.", { net: w.net }))));
-        }
         rows.forEach(function (r, i) {
-            if (r.head) { inner.appendChild(el("div", "mwl__head", "<span>" + esc(r.head) + "</span><span>" + esc(r.n > 1 ? T("{n} channels", { n: r.n }) : T("1 channel")) + "</span>")); wl.els.push(null); return; }
-            var row = el("div", "mwl__row"), logo = el("div", "mwl__logo");
-            TV.logoBox(logo, r.ch);
-            var p = r.prog && r.prog[2] ? r.prog : (TV.epg.now(r.ch) || {}).cur, on = p && p[0] <= now && p[1] > now;
-            row.appendChild(logo);
-            row.appendChild(el("div", "mwl__txt", "<div class='mwl__n'>" + esc(r.ch.name) + "</div><div class='mwl__p'>" + (on ? "<span class='mwl__live'>" + esc(T("LIVE")) + "</span>" : "") +
-                esc(p && p[2] ? p[2] : "") + "</div>"));
-            if (r.vars.length > 1) row.appendChild(el("span", "mwl__vn", esc(T("{n} versions", { n: r.vars.length }))));
+            if (r.head) {
+                if (r.note) inner.appendChild(el("div", "mwl__note", esc(r.note)));
+                inner.appendChild(el("div", "mwl__head" + (r.mine ? " is-mine" : ""), "<span>" + esc(r.head) + "</span><span>" + esc(r.n > 1 ? T("{n} channels", { n: r.n }) : T("1 channel")) + "</span>"));
+                wl.els.push(null); return;
+            }
+            var row;
+            if (r.add) {
+                row = el("div", "mwl__row mwl__add", "<div class='mwl__plus'>+</div><div class='mwl__txt'><div class='mwl__n'>" + esc(T("Add a Channel")) + "</div><div class='mwl__p'>" +
+                    esc(T("Pick one of your channels for this match")) + "</div></div>");
+            } else {
+                row = el("div", "mwl__row" + (r.mine ? " is-mine" : ""));
+                var logo = el("div", "mwl__logo");
+                TV.logoBox(logo, r.ch);
+                var p = r.prog && r.prog[2] ? r.prog : (TV.epg.now(r.ch) || {}).cur, on = p && p[0] <= now && p[1] > now;
+                row.appendChild(logo);
+                row.appendChild(el("div", "mwl__txt", "<div class='mwl__n'>" + esc(r.ch.name) + "</div><div class='mwl__p'>" + (on ? "<span class='mwl__live'>" + esc(T("LIVE")) + "</span>" : "") +
+                    esc(p && p[2] ? p[2] : "") + "</div>"));
+                if (r.mine) row.appendChild(el("span", "mwl__mine", "★ " + esc(T("Yours"))));
+                else if (r.vars.length > 1) row.appendChild(el("span", "mwl__vn", esc(T("{n} versions", { n: r.vars.length }))));
+            }
             row._i = wl.pick.length;
             inner.appendChild(row);
             wl.els.push(row);
             wl.pick.push(i);
         });
-        // the language chosen in Versions: its first channel
-        var start = -1;
-        if (keep != null) for (var q = 0; q < wl.pick.length; q++) { var rq = rows[wl.pick[q]]; if (rq.vars.some(function (c) { return c.id === keep; })) { start = q; break; } }
-        if (start < 0) for (var k = 0; k < wl.pick.length; k++) if (rows[wl.pick[k]].lang === sheet.lang) { start = k; break; }
-        if (start < 0) start = 0;
+        if (empty) {
+            inner.appendChild(el("div", "mwl__head", "<span>" + esc(T("Where to Watch")) + "</span><span></span>"));
+            inner.appendChild(el("div", "mwl__note" + (empty.busy ? " is-busy" : ""), esc(empty.text)));
+            if (empty.busy) for (var g = 0; g < 4; g++) inner.appendChild(el("div", "mwl__row mwl__ghost", "<div class='mwl__logo'></div><div class='mwl__txt'><i></i><i></i></div>"));
+        }
+        /* where the focus starts: the channel you were on (or just added); else your own first; else the language chosen
+           in Versions; else the first channel; + Add a Channel when there is none */
+        var start = -1, k;
+        if (keep != null) for (k = 0; k < wl.pick.length; k++) { var rq = rows[wl.pick[k]]; if (rq.ch && rq.vars.some(function (c) { return c.id === keep; })) { start = k; break; } }
+        if (start < 0) for (k = 0; k < wl.pick.length; k++) if (rows[wl.pick[k]].mine) { start = k; break; }
+        if (start < 0) for (k = 0; k < wl.pick.length; k++) if (rows[wl.pick[k]].lang === sheet.lang) { start = k; break; }
+        if (start < 0) start = wl.pick.length > 1 ? 1 : 0;
         wl.idx = start;
         // the small picture's channel gone from the list (the guide's came instead of the guess): it stops
         if (wl.pvCh && !rows.some(function (r) { return r.vars && r.vars.some(function (c) { return c.id === wl.pvCh.id; }); })) pvStop();
@@ -2646,17 +2690,6 @@
         sheet.el.classList.add("match--side");
         paintPv(false);
         setTimeout(function () { wlScroll(true); }, 0);
-    }
-    function drawSideEmpty(text, busy) {
-        var root = el("div", "mwl is-empty"), pv = el("div", "mwl__pv"), box = el("div", "mwl__list"), inner = el("div", "mwl__in");
-        pv.innerHTML = "<div class='mwl__pvicon'>" + TV.icon("tv", 64) + "</div>";
-        inner.innerHTML = "<div class='mwl__head'><span>" + esc(T("Where to Watch")) + "</span><span></span></div><div class='mwl__note" + (busy ? " is-busy" : "") + "'>" + esc(text) + "</div>" +
-            (busy ? new Array(6).join("<div class='mwl__row mwl__ghost'><div class='mwl__logo'></div><div class='mwl__txt'><i></i><i></i></div></div>") : "");
-        root.appendChild(pv); root.appendChild(box); box.appendChild(inner);
-        wl.rows = []; wl.pick = []; wl.els = []; wl.root = root; wl.inner = inner; wl.pv = null; wl.y = 0; wl.idx = 0;
-        if (wl.pvCh) pvStop();
-        sheet.el.appendChild(root);
-        sheet.el.classList.add("match--side");
     }
     function wlRow(i) { var k = wl.pick[i == null ? wl.idx : i]; return k == null ? null : wl.rows[k]; }
     function wlPaint() {
@@ -2688,7 +2721,9 @@
     /* the small picture: the channel's logo and name, then its picture (the page has a hole there, css .has-spv) */
     function paintPv(live) {
         var r = wlRow(), pv = wl.pv;
-        if (!pv || !r) return;
+        if (!pv) return;
+        if (!r || r.add) { pv.classList.toggle("has-ch", !!wl.pvCh); return; }
+        pv.classList.add("has-ch");
         if (!live) {
             var lg = pv.querySelector(".mwl__pvlogo");
             if (lg._of !== r.ch.id) { lg._of = r.ch.id; TV.logoBox(lg, r.ch); }
@@ -2707,7 +2742,7 @@
     function pvSoon() {
         clearTimeout(wl.timer);
         var r = wlRow();
-        if (!r || (wl.pvCh && wl.pvCh.id === r.ch.id)) return;
+        if (!r || r.add || (wl.pvCh && wl.pvCh.id === r.ch.id)) return;
         wl.timer = setTimeout(function () { var r2 = wlRow(); if (r2 && pvAllowed() && sheet.zone === "body") pvPlay(r2.ch); }, 600);
     }
     function pvPlay(ch) {
@@ -2745,7 +2780,7 @@
         ch = ch || r.ch;
         /* a tablet: a channel touched plays in the small picture first, touched again full screen (as Live TV's list) */
         if (TV.PHONE && !(wl.pvCh && wl.pvCh.id === ch.id) && pvAllowed()) { pvPlay(ch); return; }
-        var chs = wl.pick.map(function (k) { return wl.rows[k].ch; });
+        var chs = wl.pick.map(function (k) { return wl.rows[k].ch; }).filter(Boolean);
         if (chs.indexOf(ch) < 0) chs.unshift(ch);
         pvStop(true);
         TV.live.play(ch, chs);
@@ -2767,6 +2802,155 @@
         }));
     }
 
+    // OK held on a channel you added: watch it, or take it off this match
+    function mineMenu(r) {
+        var m = sheet.m;
+        TV.menu(r.ch.name, [
+            { label: T("Watch"), icon: "play", run: function () { wlPlay(r.ch); } },
+            { label: T("Remove from This Match"), icon: "trash", danger: true, run: function () {
+                setPicks(m, picksOf(m).map(function (c) { return c.id; }).filter(function (id) { return id !== r.ch.id; }));
+                if (wl.pvCh && wl.pvCh.id === r.ch.id) pvStop();
+                sheet.draw();
+                TV.toast(T("Removed from this match"));
+            } }
+        ]);
+    }
+    /* ---------- + Add a Channel: search or browse your channels, OK on one adds it to the match ----------
+       The search field at the top (OK: the keyboard; the channels change as you type), your categories at the left
+       (All Results first when something is typed, then Favorites, Recent), their channels at the right. */
+    var mp = { root: null, m: null, q: "", zone: "field", field: null, catL: null, resL: null, cats: [], res: [], timer: null, typed: null };
+    function openPick() {
+        var m = sheet.m;
+        if (!m || mp.root) return;
+        mp.m = m; mp.q = ""; mp.zone = "field";
+        var r = el("div", "mpick"), box = el("div", "mpick__box glass");
+        box.appendChild(el("div", "mpick__t", esc(T("Add a Channel"))));
+        box.appendChild(el("div", "mpick__sub", esc(shown(sides(m)[0], true) + " – " + shown(sides(m)[1], true) + " · " + dayLabel(m.start) + " " + TV.hhmm(m.start))));
+        mp.field = el("div", "mpick__field", TV.icon("search", 30) + "<span></span>");
+        box.appendChild(mp.field);
+        var cols = el("div", "mpick__cols"), cc = el("div", "mpick__cats"), ci = el("div", "mpick__in"), rc = el("div", "mpick__res"), ri = el("div", "mpick__in");
+        cc.appendChild(ci); rc.appendChild(ri); cols.appendChild(cc); cols.appendChild(rc); box.appendChild(cols);
+        r.appendChild(box);
+        document.body.appendChild(r);
+        mp.root = r;
+        mp.catL = new TV.HList({ clip: cc, inner: ci, step: 62, viewW: 600, vert: true, render: pickCat, onFocus: function () { clearTimeout(mp.timer); mp.timer = setTimeout(pickRes, 220); } });
+        mp.resL = new TV.HList({ clip: rc, inner: ri, step: 90, viewW: 600, vert: true, render: pickRow, onFocus: function () {} });
+        mp.catL.viewW = cc.clientHeight || 600; mp.resL.viewW = rc.clientHeight || 600;
+        pickCats();
+        void r.offsetWidth; r.classList.add("is-open");
+        TV.pushNav(pickScreen);
+        pickPaint();
+    }
+    function closePick() {
+        if (!mp.root) return;
+        clearTimeout(mp.timer); clearTimeout(mp.typed);
+        if (mp.root.parentNode) mp.root.parentNode.removeChild(mp.root);
+        mp.root = null;
+        TV.popNav(pickScreen);
+    }
+    function pickCats() {
+        var cat = D.catalog(), adult = TV.pref("showAdult"), list = [];
+        if (mp.q) list.push({ id: "q", name: T("All Results") });
+        list.push({ id: "fav", name: T("Favorites"), count: D.favIds().length });
+        list.push({ id: "recent", name: T("Recent"), count: (TV.load("recent", []) || []).length });
+        (cat ? cat.live.cats : []).forEach(function (c) { if ((adult || !c.adult) && !c.off) list.push(c); });
+        mp.cats = list;
+        mp.catL.set(list, 0);
+        pickRes();
+    }
+    function pickRes() {
+        var c = mp.cats[mp.catL.index], items = [];
+        if (c && c.id === "q") items = D.search(mp.q, 80).live || [];
+        else if (c) {
+            items = D.channelsIn(c.id) || [];
+            if (mp.q) { var f = TV.smart.fold(mp.q); items = items.filter(function (ch) { return TV.smart.fold(ch.name).indexOf(f) >= 0; }); }
+        }
+        mp.res = items;
+        mp.resL.set(items, 0);
+        mp.root.classList.toggle("is-none", !items.length);
+        pickPaint();
+    }
+    function pickCat(c, i) {
+        if (!c) return el("div", "mpick__cat");
+        return el("div", "mpick__cat" + (i === mp.catL.index ? " is-current" : ""), "<span class='mpick__cn'>" + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + "</span>" +
+            (c.count ? "<i>" + c.count + "</i>" : ""));
+    }
+    function pickRow(ch) {
+        if (!ch) return el("div", "mpick__row");
+        var r = el("div", "mpick__row"), logo = el("div", "mwl__logo"), p = (TV.epg.now(ch) || {}).cur;
+        TV.logoBox(logo, ch);
+        r.appendChild(logo);
+        r.appendChild(el("div", "mwl__txt", "<div class='mwl__n'>" + esc(ch.name) + "</div><div class='mwl__p'>" + esc(p && p[2] ? T("Now: {title}", { title: p[2] }) : "") + "</div>"));
+        return r;
+    }
+    function pickPaint() {
+        if (!mp.root) return;
+        var z = mp.zone;
+        mp.field.classList.toggle("is-focused", z === "field");
+        mp.field.querySelector("span").textContent = mp.q || T("Type a channel's name");
+        mp.field.classList.toggle("is-empty", !mp.q);
+        mp.catL.setActive(z === "cats");
+        mp.resL.setActive(z === "res");
+        for (var k in mp.catL.cards) mp.catL.cards[k].classList.toggle("is-current", +k === mp.catL.index);
+    }
+    function pickType() {
+        TV.prompt({ title: T("Add a Channel"), value: mp.q, placeholder: T("Type a channel's name"),
+            onInput: function (v) { clearTimeout(mp.typed); mp.typed = setTimeout(function () { if (!mp.root) return; mp.q = String(v || "").trim(); pickCats(); }, 350); },
+            onDone: function (v) {
+                clearTimeout(mp.typed);
+                if (!mp.root) return;
+                mp.q = String(v || "").trim();
+                pickCats();
+                mp.zone = mp.res.length ? "res" : "cats";
+                pickPaint();
+            } });
+    }
+    function pickAdd(ch) {
+        var m = mp.m, ids = picksOf(m).map(function (c) { return c.id; });
+        if (ids.indexOf(ch.id) < 0) ids.unshift(ch.id);
+        setPicks(m, ids);
+        closePick();
+        if (!sheet.open || sheet.m !== m) return;
+        sheet.keepPick = ch.id; sheet.zone = "body";
+        sheet.draw();
+        TV.toast(T("Added to this match"));
+        pvSoon();
+    }
+    var pickScreen = {
+        backPress: function () { closePick(); },
+        pointAt: function (e) {
+            if (!mp.root || !e) return false;
+            if (mp.field.contains(e)) { mp.zone = "field"; pickPaint(); return true; }
+            var k;
+            for (k in mp.catL.cards) if (mp.catL.cards[k].contains(e)) { mp.zone = "cats"; mp.catL.focus(+k, true); pickRes(); mp.zone = "cats"; pickPaint(); return true; }
+            for (k in mp.resL.cards) if (mp.resL.cards[k].contains(e)) { mp.zone = "res"; mp.resL.focus(+k, true); pickPaint(); return true; }
+            return false;
+        },
+        key: function (code) {
+            var K = TV.KEY, z = mp.zone;
+            if (TV.isBack(code)) { if (z !== "field" && mp.q) { mp.zone = "field"; TV.sound.tick(); pickPaint(); return; } closePick(); return; }
+            if (code === K.UP) {
+                if (z === "field") { TV.sound.edge(); return; }
+                var l = z === "cats" ? mp.catL : mp.resL;
+                if (!l.move(-1)) { mp.zone = "field"; TV.sound.tick(); }
+                pickPaint(); return;
+            }
+            if (code === K.DOWN) {
+                if (z === "field") { mp.zone = mp.q && mp.res.length ? "res" : "cats"; TV.sound.tick(); pickPaint(); return; }
+                (z === "cats" ? mp.catL : mp.resL).move(1) || TV.sound.edge();
+                pickPaint(); return;
+            }
+            if (code === K.RIGHT) { if (z === "cats" && mp.res.length) { mp.zone = "res"; TV.sound.tick(); } else TV.sound.edge(); pickPaint(); return; }
+            if (code === K.LEFT) { if (z === "res") { mp.zone = "cats"; TV.sound.tick(); } else TV.sound.edge(); pickPaint(); return; }
+        },
+        ok: function () {
+            if (mp.zone === "field") { pickType(); return; }
+            if (mp.zone === "cats") { clearTimeout(mp.timer); pickRes(); if (mp.res.length) { mp.zone = "res"; TV.sound.tick(); pickPaint(); } else TV.sound.edge(); return; }
+            var ch = mp.resL.current();
+            if (ch) { TV.sound.select(); pickAdd(ch); }
+        }
+    };
+
     function drawTab(body, m, d, w, list, st, keepCh) {
         var two = sides(m), t = sheet.tab, h = "";
         body.className = "match__body match__body--" + (t || "none");
@@ -2776,8 +2960,8 @@
             // beside the match from the start: while the channels are looked for (or when none shows it), the same place
             if (sideOk()) {
                 var nt = tvRights(m), busy = !w && m.start < guideEnd();
-                drawSideEmpty(busy ? T("Looking for the match in your channels…") :
-                    nt ? T("Shown on {net} where you live, but none of its channels is in your lists.", { net: nt.net }) : !w || farAhead(m) ? reach : T("No channel of your lists shows this match, according to your provider's TV guide."), busy);
+                drawSide(w, keepCh, { text: busy ? T("Looking for the match in your channels…") :
+                    nt ? T("Shown on {net} where you live, but none of its channels is in your lists.", { net: nt.net }) : !w || farAhead(m) ? reach : T("No channel of your lists shows this match, according to your provider's TV guide."), busy: busy });
                 return;
             }
             if (list.length) {
@@ -3010,12 +3194,12 @@
         ok: function () {
             if (sheet.zone === "btns") sheet.nav.ok();
             else if (sheet.zone === "tabs") { sheet.zone = "body"; TV.sound.tick(); sheet.paint(); if (sideOn()) pvSoon(); }
-            else if (sideOn() && wl.pick.length) wlPlay();
+            else if (sideOn() && wl.pick.length) { var r = wlRow(); if (r && r.add) openPick(); else wlPlay(); }
             else if (sheet.strip) play(sheet.strip.index);
         },
         // OK held on a channel of the list: its versions (FHD, HD, HEVC…)
-        canHold: function () { var r = sheet.zone === "body" && sideOn() && wlRow(); return !!(r && r.vars.length > 1); },
-        longOk: function () { wlVersions(); },
+        canHold: function () { var r = sheet.zone === "body" && sideOn() && wlRow(); return !!(r && !r.add && (r.mine || r.vars.length > 1)); },
+        longOk: function () { var r = wlRow(); if (r && r.mine) mineMenu(r); else wlVersions(); },
         tiles: null
     };
 
