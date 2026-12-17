@@ -567,12 +567,13 @@ final class Player {
     private int rateN0 = 0;
     private static final float[] RATES = { 23.976f, 24f, 25f, 29.97f, 30f, 47.952f, 48f, 50f, 59.94f, 60f };
     void matchRate(boolean on) { ui.post(() -> { matchRate = on; if (!on) rateBack.run(); else rateDone = false; }); }
-    private final Runnable rateBack = () -> {
+    private final Runnable rateBack = this::rateRestore;
+    private void rateRestore() {
         try {
             android.view.WindowManager.LayoutParams lp = act.getWindow().getAttributes();
             if (lp.preferredDisplayModeId != 0) { lp.preferredDisplayModeId = 0; act.getWindow().setAttributes(lp); }
         } catch (Exception ignored) {}
-    };
+    }
     private boolean fullScreen() {
         if (lastRect == null) return false;
         return lastRect[2] >= pageW * 0.9 && lastRect[0] <= pageW * 0.05;
