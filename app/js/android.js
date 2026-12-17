@@ -59,10 +59,17 @@
             case "memory": if (global.TV && TV.memoryLow) TV.memoryLow(a); break;     // (2.0.1) MainActivity.onTrimMemory
             // (2.1.3) the video's decoder and tunneling (Player.java decoderSaid): for the crash reports
             case "decoder": if (global.TV && TV.log && a) TV.log("video decoder: " + a.name + (a.kind ? " (" + a.kind + ")" : "") + ", tunneling " + a.tunnel + (a.ms ? ", ready in " + a.ms + " ms" : "")); break;
+            // (test build) Match Frame Rate (Player.java rateTick): the screen went to the channel's rate, or can't
+            case "framerate": if (global.TV && TV.toast && a) {
+                if (a.none) { if (!frNone[a.fps]) { frNone[a.fps] = 1; TV.toast(TV.t("This TV has no {hz} Hz mode for this {fps} fps channel", { hz: a.fps === 25 || a.fps === 30 ? a.fps * 2 : a.fps, fps: a.fps })); } }
+                else if (!a.same) TV.toast(TV.t("Screen set to {hz} Hz for this {fps} fps channel", { hz: a.hz, fps: a.fps }));
+                if (TV.log) TV.log("frame rate " + a.fps + " fps, screen " + (a.none ? "no mode" : a.hz + " Hz" + (a.same ? " already" : "")));
+            } break;
             case "seeked": var cb = seekCbs[a]; delete seekCbs[a]; if (cb) { clearTimeout(cb.t); if (cb.ok) cb.ok(); } break;
         }
     };
 
+    var frNone = {};
     var avplay = {
         open: function (url) { state = "IDLE"; onPrepared = onPrepareFail = null; B.open(String(url)); },
         setListener: function (l) { listener = l || {}; },

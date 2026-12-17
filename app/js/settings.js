@@ -198,6 +198,8 @@
             run: function () { choose(T("Sound Delay (AV Sync)"), "audioDelay", delaySteps().map(function (n) { return [n, delayLabel(n)]; })); } });
         // (2.0.1) Android: the TV's chip shows the picture in step with the sound (Player.java), where a decoder can
         if (TV.ANDROID && (canTunnel() || TV.pref("tunnel"))) rows.push(toggleRow(T("Smoother Video (Tunneling)"), "tunnel", T("The TV's own chip shows each picture in step with the sound: smoother movies on some Android TVs, 24 fps movies above all. Playback speed and Sound Delay don't work with it. If a video stays black or silent, turn it off.")));
+        // (test build) the screen at the channel's own frame rate while it plays full screen (Player.java rateTick)
+        if (TV.ANDROID && global.APLAndroid && global.APLAndroid.matchRate) rows.push(toggleRow(T("Match Frame Rate"), "matchRate", T("Full screen, the TV switches to the channel's own rate: 50 Hz for a 50 fps football channel, 60 Hz for 60 fps. Smooth pans with no stutter. The screen goes black for a second or two when the rate changes.")));
         rows.push({ section: T("Display") });
         // (2.0) js/look.js: theme, accent colour, glass, cards, top bar, animated background
         if (TV.look) rows.push({ label: T("Appearance"), acc: "chevron", icon: "star", desc: T("The colours of APL TV, its glass, its cards and its top bar."),
@@ -1507,6 +1509,7 @@
         if (!TV.ANDROID || !A || !A.tunneling) return;
         try { A.tunneling(!!TV.pref("tunnel")); } catch (e) {}
         TV.onPref(function (k, v) { if (k === "tunnel") { try { A.tunneling(!!v); } catch (e) {} } });
+        if (A.matchRate) { try { A.matchRate(!!TV.pref("matchRate")); } catch (e) {} TV.onPref(function (k, v) { if (k === "matchRate") { try { A.matchRate(!!v); } catch (e) {} } }); }
     })();
     // Android: the version of the package (.apk), which the automatic updates don't change; "" for a package before 1.0.15
     function apkVersion() { try { var A = global.APLAndroid; return A && A.version ? String(A.version() || "") : ""; } catch (e) { return ""; } }

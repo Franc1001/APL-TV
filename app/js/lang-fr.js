@@ -1878,6 +1878,10 @@ window.TV_LANG_FR = {
         "Sur un téléphone, la bande-annonce du titre à la une se lance en haut de l'accueil, sans le son tant que tu ne l'actives pas.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vidéo plus fluide (tunneling)",
+    "Match Frame Rate": "Fréquence d'image adaptée",
+    "Full screen, the TV switches to the channel's own rate: 50 Hz for a 50 fps football channel, 60 Hz for 60 fps. Smooth pans with no stutter. The screen goes black for a second or two when the rate changes.": "En plein écran, la TV passe à la fréquence de la chaîne : 50 Hz pour une chaîne de foot à 50 i/s, 60 Hz pour 60 i/s. Des panoramiques fluides, sans saccades. L'écran devient noir une ou deux secondes quand la fréquence change.",
+    "Screen set to {hz} Hz for this {fps} fps channel": "Écran réglé sur {hz} Hz pour cette chaîne à {fps} i/s",
+    "This TV has no {hz} Hz mode for this {fps} fps channel": "Cette TV n'a pas de mode {hz} Hz pour cette chaîne à {fps} i/s",
     "The TV's own chip shows each picture in step with the sound: smoother movies on some Android TVs, 24 fps movies above all. Playback speed and Sound Delay don't work with it. If a video stays black or silent, turn it off.":
         "La puce de la TV affiche elle-même chaque image en rythme avec le son : des films plus fluides sur certaines Android TV, surtout ceux en 24 images par seconde. La vitesse de lecture et le décalage du son ne marchent pas avec. Si une vidéo reste noire ou muette, désactive-le.",
     /* 2.1: Jellyfin Quick Connect, Text Size */

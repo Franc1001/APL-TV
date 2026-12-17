@@ -244,6 +244,7 @@ final class Player {
                         long now = android.os.SystemClock.elapsedRealtime();
                         if (dc.renderedOutputBufferCount != lastRendered || lastFrameAt == 0) { lastRendered = dc.renderedOutputBufferCount; lastFrameAt = now; }
                         else if (!stallSaid && now - lastFrameAt > 5000) { stallSaid = true; event("videostall", String.valueOf(dc.droppedBufferCount)); }
+                        rateTick(dc, now);
                     }
                 }
                 if (System.currentTimeMillis() - statsWanted < 4000) readStats();
@@ -268,6 +269,7 @@ final class Player {
             ensure();
             url = u; prepared = false; wantPlay = false; durationMs = 0; positionMs = 0; lastSummary = "";
             lastRendered = -1; lastFrameAt = 0; stallSaid = false;
+            rateDone = false; rateT0 = 0; ui.removeCallbacks(rateBack);
             videoOverride = -1; video.clear(); videoJson = "{}"; statsJson = "{}";
             selector.setParameters(selector.buildUponParameters().setForceHighestSupportedBitrate(false).clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setTunnelingEnabled(tunnel));
             if (tunnel) exo.setPlaybackParameters(PlaybackParameters.DEFAULT);
@@ -296,6 +298,7 @@ final class Player {
     private float volume = 1f;
     void close() {
         ui.post(() -> {
+            ui.removeCallbacks(rateBack); ui.postDelayed(rateBack, 4000);     // the screen's own rate again, unless a video comes back
             wantPlay = false; url = null; prepared = false;
             if (exo != null) { exo.stop(); exo.clearMediaItems(); }
             view.setVisibility(View.GONE);
@@ -553,6 +556,65 @@ final class Player {
             if (on && exo != null) exo.setPlaybackParameters(PlaybackParameters.DEFAULT);
         });
     }
+    /* (test build 17/12) Match Frame Rate (Settings > Playback): the screen at the channel's own rate while it plays full
+       screen, 50 Hz for a 25/50 fps channel, 60 for 30/60, 24 for a 24 fps film, as TiviMate and Kodi do. A 50 fps channel
+       on a 60 Hz screen shows every fifth picture twice: ten hitches a second, plain on a football pan. An MPEG-TS
+       channel doesn't say its rate (HLS does, in its playlist): it is counted from the pictures shown, over 2.5 s.
+       Only full screen (the previews would make the screen go black at each channel), the TV's own size kept. */
+    static volatile boolean matchRate = false;
+    private boolean rateDone = false;
+    private long rateT0 = 0;
+    private int rateN0 = 0;
+    private static final float[] RATES = { 23.976f, 24f, 25f, 29.97f, 30f, 47.952f, 48f, 50f, 59.94f, 60f };
+    void matchRate(boolean on) { ui.post(() -> { matchRate = on; if (!on) rateBack.run(); else rateDone = false; }); }
+    private final Runnable rateBack = () -> {
+        try {
+            android.view.WindowManager.LayoutParams lp = act.getWindow().getAttributes();
+            if (lp.preferredDisplayModeId != 0) { lp.preferredDisplayModeId = 0; act.getWindow().setAttributes(lp); }
+        } catch (Exception ignored) {}
+    };
+    private boolean fullScreen() {
+        if (lastRect == null) return false;
+        return lastRect[2] >= pageW * 0.9 && lastRect[0] <= pageW * 0.05;
+    }
+    private void rateTick(DecoderCounters dc, long now) {
+        if (!matchRate || rateDone || android.os.Build.VERSION.SDK_INT < 23) return;
+        int n = dc.renderedOutputBufferCount + dc.droppedBufferCount + dc.skippedOutputBufferCount;
+        Format f = exo.getVideoFormat();
+        float fps = f != null && f.frameRate > 0 ? f.frameRate : 0;
+        if (fps <= 0) {
+            if (rateT0 == 0 || n < rateN0) { rateT0 = now; rateN0 = n; return; }
+            if (now - rateT0 < 2500) return;
+            fps = (n - rateN0) * 1000f / (now - rateT0);
+        }
+        float snap = 0;
+        for (float r : RATES) if (Math.abs(fps - r) / r < 0.04f && (snap == 0 || Math.abs(fps - r) < Math.abs(fps - snap))) snap = r;
+        if (snap == 0) { rateT0 = 0; return; }                  // not settled yet (a slow start): counted again
+        if (!fullScreen()) return;                               // counted; applied once it is full screen
+        rateDone = true;
+        try {
+            android.view.Display d = act.getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode cur = d.getMode();
+            if (fits(cur.getRefreshRate(), snap)) { event("framerate", "{\"fps\":" + Math.round(snap) + ",\"hz\":" + Math.round(cur.getRefreshRate()) + ",\"same\":true}"); return; }
+            android.view.Display.Mode best = null;
+            for (android.view.Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                if (!fits(m.getRefreshRate(), snap)) continue;
+                if (best == null || m.getRefreshRate() < best.getRefreshRate()) best = m;     // 50 before 100, 24 before 48
+            }
+            if (best == null) { event("framerate", "{\"fps\":" + Math.round(snap) + ",\"none\":true}"); return; }
+            android.view.WindowManager.LayoutParams lp = act.getWindow().getAttributes();
+            lp.preferredDisplayModeId = best.getModeId();
+            act.getWindow().setAttributes(lp);
+            event("framerate", "{\"fps\":" + Math.round(snap) + ",\"hz\":" + Math.round(best.getRefreshRate()) + "}");
+        } catch (Exception e) { /* no switch */ }
+    }
+    /* a screen rate that shows every picture the same time: the rate itself or twice it (59.94 and 60 kept apart) */
+    private static boolean fits(float hz, float fps) {
+        for (int k = 1; k <= 2; k++) if (Math.abs(hz - fps * k) < 0.05f * k) return true;
+        return false;
+    }
+
     /* Whether a video decoder of this device can play tunneled (H.264 or HEVC): the setting shows only there */
     static boolean canTunnel() {
         try {

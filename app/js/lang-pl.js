@@ -1901,6 +1901,10 @@ window.TV_LANG_PL = {
         "Na telefonie zwiastun polecanego tytułu odtwarza się u góry strony głównej, bez dźwięku, dopóki go nie włączysz.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Płynniejsze wideo (tunelowanie)",
+    "Match Frame Rate": "Dopasuj częstotliwość",
+    "Full screen, the TV switches to the channel's own rate: 50 Hz for a 50 fps football channel, 60 Hz for 60 fps. Smooth pans with no stutter. The screen goes black for a second or two when the rate changes.": "Na pełnym ekranie telewizor przełącza się na częstotliwość kanału: 50 Hz dla kanału piłkarskiego 50 kl./s, 60 Hz dla 60 kl./s. Płynne panoramy bez szarpania. Przy zmianie częstotliwości ekran gaśnie na sekundę lub dwie.",
+    "Screen set to {hz} Hz for this {fps} fps channel": "Ekran ustawiony na {hz} Hz dla tego kanału {fps} kl./s",
+    "This TV has no {hz} Hz mode for this {fps} fps channel": "Ten telewizor nie ma trybu {hz} Hz dla tego kanału {fps} kl./s",
     "The TV's own chip shows each picture in step with the sound: smoother movies on some Android TVs, 24 fps movies above all. Playback speed and Sound Delay don't work with it. If a video stays black or silent, turn it off.":
         "Własny układ telewizora wyświetla każdą klatkę w rytm dźwięku: płynniejsze filmy na niektórych Android TV, zwłaszcza w 24 kl./s. Prędkość odtwarzania i opóźnienie dźwięku wtedy nie działają. Jeśli obraz zostaje czarny lub bez dźwięku, wyłącz tę opcję.",
     /* 2.1: Jellyfin Quick Connect, Text Size */

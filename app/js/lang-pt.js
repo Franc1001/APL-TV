@@ -1957,6 +1957,10 @@ window.TV_LANG_PT = {
         "No celular, o trailer do título em destaque começa no topo do Início, sem som até você ativá-lo.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo mais suave (tunneling)",
+    "Match Frame Rate": "Ajustar taxa de quadros",
+    "Full screen, the TV switches to the channel's own rate: 50 Hz for a 50 fps football channel, 60 Hz for 60 fps. Smooth pans with no stutter. The screen goes black for a second or two when the rate changes.": "Em tela cheia, a TV muda para a taxa do canal: 50 Hz para um canal de futebol de 50 fps, 60 Hz para 60 fps. Movimentos suaves, sem engasgos. A tela fica preta por um ou dois segundos quando a taxa muda.",
+    "Screen set to {hz} Hz for this {fps} fps channel": "Tela em {hz} Hz para este canal de {fps} fps",
+    "This TV has no {hz} Hz mode for this {fps} fps channel": "Esta TV não tem modo de {hz} Hz para este canal de {fps} fps",
     "The TV's own chip shows each picture in step with the sound: smoother movies on some Android TVs, 24 fps movies above all. Playback speed and Sound Delay don't work with it. If a video stays black or silent, turn it off.":
         "O próprio chip da TV mostra cada imagem no ritmo do som: filmes mais suaves em algumas Android TV, principalmente os de 24 fps. A velocidade de reprodução e o atraso do som não funcionam com ela. Se um vídeo ficar preto ou sem som, desative.",
     /* 2.1: Jellyfin Quick Connect, Text Size */
