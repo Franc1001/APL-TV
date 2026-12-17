@@ -33,7 +33,14 @@
         function skip(e) { e.stopPropagation(); if (e.cancelable && e.type === "keydown") e.preventDefault(); end(true); }
         if (off) { el.parentNode.removeChild(el); return; }
         doc.addEventListener("keydown", skip, true); doc.addEventListener("touchstart", skip, true); doc.addEventListener("mousedown", skip, true);
-        setTimeout(function () { end(false); }, 3400);
+        // (17/12) not before the app is ready under it (the boot screen never shows between the two): at most 9 s
+        var t0 = Date.now();
+        (function wait() {
+            if (done) return;
+            var ready = global.TV_BOOT_OK || (doc.body && !doc.body.classList.contains("is-booting"));
+            if ((ready && Date.now() - t0 >= 3300) || Date.now() - t0 > 9000) { doc.documentElement.classList.add("intro-out"); end(false); return; }
+            setTimeout(wait, 120);
+        })();
     })();
 
     var LOADER = 1;

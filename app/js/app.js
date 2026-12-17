@@ -353,7 +353,7 @@
                 }
                 if (code === K.DOWN) { clearTimeout(switchTimer); if (current !== TABS[tabIndex].id) go(TABS[tabIndex].id); TV.sound.tick(); toView(); return; }
                 // (2.1) a video in the corner: Back from the tabs, on any page, brings it back full screen
-                if (TV.isBack(code)) { if (pipOn()) TV.osd.pip.full(); else if (current !== "home") go("home"); else askQuit(); return; }
+                if (TV.isBack(code)) { if (pipOn()) TV.osd.pip.full(); else if (current !== homeId()) go(homeId()); else askQuit(); return; }
                 if (TV.digit(code) >= 0 || code === K.CH_UP || code === K.CH_DOWN) { go("live", true); viewOf("live").key(code); return; }
                 return;
             }
@@ -363,12 +363,13 @@
                 /* (2.1) a phone has no focus on the tabs: Back goes back at once, Settings to the page you came from,
                    any other page to Home, Home asks whether to quit (it took two presses, the first one doing nothing) */
                 if (TV.PORTRAIT) {
-                    if (current === "settings") { go(prevTab && prevTab !== "settings" ? prevTab : "home"); toView(); }
-                    else if (current !== "home") { go("home"); toView(); }
+                    if (current === "settings") { go(prevTab && prevTab !== "settings" ? prevTab : homeId()); toView(); }
+                    else if (current !== homeId()) { go(homeId()); toView(); }
                     else if (pipOn()) TV.osd.pip.full(); else askQuit();
                     return;
                 }
                 if (current === "search" && searchFrom && TABS.some(function (t) { return t.id === searchFrom; })) { var back = searchFrom; go(back, true); return; }
+                if (current === homeId() && !pipOn()) quitPress();          // (17/12) the first of the three presses that quit
                 toTabs();
                 return;
             }
@@ -387,9 +388,18 @@
         canHold: function () { var v = viewOf(current); return focusOn === "view" && !!v.longOk && (!v.canHold || v.canHold()); },
         longOk: function () { viewOf(current).longOk(); }
     };
-    function askQuit() {
-        TV.alert({ title: T("Quit APL TV?"), buttons: [{ label: T("Quit"), run: function () { TV.player.stop(); TV.exit(); } }, { label: T("Cancel") }], focus: 1 });
+    /* (17/12, the test build) Home is no more: the way back leads to the first tab (Live TV) */
+    function homeId() { return TABS.some(function (t) { return t.id === "home"; }) ? "home" : (TABS[0] && TABS[0].id) || "live"; }
+    /* (17/12) out of APL TV: Back three times (within 3 s) on the first tab, no question; a note says how many are left */
+    var quitN = 0, quitT = 0;
+    function quitPress() {
+        var now = Date.now();
+        if (now - quitT > 3000) quitN = 0;
+        quitT = now; quitN++;
+        if (quitN >= 3) { quitN = 0; TV.player.stop(); TV.exit(); return; }
+        TV.toast(quitN === 1 ? T("Press Back 2 more times to leave APL TV") : T("Press Back once more to leave APL TV"));
     }
+    function askQuit() { quitPress(); }
 
     // a media server added or removed: its tab comes or goes
     D.onChange(function () {

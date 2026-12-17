@@ -242,7 +242,6 @@
             if (wasOff) { TV.toast(T("Loading movies and series…")); D.refresh(null, function () {}).then(function () { TV.toast(T("Movies and series are back")); }); }
         };
         var offBefore = D.vodOff();
-        rows.push(toggleRow(T("Home Tab"), "homeTab", T("The Home tab in the top bar. Off: APL TV opens on Live TV (or Sports)."), function () { TV.shell.retab(); }));
         rows.push(toggleRow(T("Movies Tab"), "moviesTab", T("The Movies tab in the top bar. With Series off too: your accounts' movies and series are not downloaded, so APL TV starts quicker and uses less memory."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
         rows.push(toggleRow(T("Series Tab"), "seriesTab", T("The Series tab in the top bar. With Movies off too: your accounts' movies and series are not downloaded, so APL TV starts quicker and uses less memory."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
         rows.push(toggleRow(T("Sports Tab"), "sportsTab", ownDesc(T("The Sports tab in the top bar. Off: it goes away, and Sports loads nothing at all.")), function () { TV.shell.retab(); }));

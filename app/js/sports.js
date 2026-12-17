@@ -1523,7 +1523,7 @@
         function btn(html, run, cls) { var b = el("div", "btn " + cls, html); box.appendChild(b); tiles.push(b); self.acts.push(run); }
         // one capsule (watch it, else its page) and, next to "Watch", a round glass button for the page
         if (list.length && soon) {
-            btn(TV.icon("play", 28) + watchOn(list[0].ch), function () { var chs = list.map(function (x) { return x.ch; }); TV.live.play(chs[0], chs); }, "btn--primary");
+            btn(TV.icon("play", 28) + (sideOk() ? shortOn(list[0].ch) : watchOn(list[0].ch)), function () { var chs = list.map(function (x) { return x.ch; }); TV.live.play(chs[0], chs); }, "btn--primary");
             btn(TV.icon("info", 30), function () { openMatch(m); }, "btn--round sh__round");
         } else btn(TV.icon("info", 28) + esc(T("Match Details")), function () { openMatch(m); }, "btn--primary");
         this.nav.setTiles(tiles, Math.min(keepBtn, tiles.length - 1));
@@ -1609,6 +1609,9 @@
     // In play first, then what comes, then what is over (hidden if you chose so)
     function rank(m) { return isLive(m) ? 0 : m.state === "pre" ? 1 : 2; }
     function byRank(a, b) { return rank(a) - rank(b) || byTime(a, b); }
+    /* (Settings > Appearance > Match Card Size) the rows' height and the gap between cards; the cards' own size: css
+       html.mc-medium / html.mc-small (js/look.js). Large: 4 across, Medium: 5, Small: 6 */
+    var CARD_SIZE = { large: [330, 40], medium: [272, 32], small: [232, 26] };
     function drawRows() {
         var was = strips[zone], wasKey = was && was.key, wasId = was && was.current() && was.current().id;
         var list = shownList();
@@ -1666,7 +1669,8 @@
     /* A row; its title starts with the competition's logo, a star (My Teams) or a red dot (Live Now) */
     function addRow(key, title, items, withLeague, sub, mark, dated) {
         // Apple's metrics: 80 px from the edge, 40 px between the tiles (four 410 px tiles, the fifth peeking)
-        var s = new TV.Strip({ title: title, sub: sub, items: items, kind: "match", height: 330, gap: 40, left: 80, make: function (m) { return makeCard(m, withLeague, dated); },
+        var cs = CARD_SIZE[TV.pref("matchCards")] || CARD_SIZE.large;
+        var s = new TV.Strip({ title: title, sub: sub, items: items, kind: "match", height: cs[0], gap: cs[1], left: 80, make: function (m) { return makeCard(m, withLeague, dated); },
                                onFocus: function (i, m) { prepare(m); } });
         s.key = key;
         var t = s.root.querySelector(".row__title");
@@ -2473,7 +2477,7 @@
         function side(t, k) {
             var goals = d ? d.scorers[t === m.home ? "h" : "a"] : [];
             return "<div class='match__side" + (score ? result(t, m, st) : "") + "'><i class='match__logo' style='background-image:" +
-                esc(crestBg(crest(t, m.sport), 240)) + "'></i><div class='match__team'>" + esc(shown(t, true)) + "</div>" +
+                esc(crestBg(crest(t, m.sport), 240)) + "'></i><div class='match__team'>" + esc(sideOk() && shown(t, true).length > 16 ? shown(t) : shown(t, true)) + "</div>" +
                 (goals.length ? "<div class='match__goals'>" + goals.slice(0, 5).map(esc).join("<br>") + (goals.length > 5 ? "<br>+" + (goals.length - 5) : "") + "</div>" : "") + "</div>";
         }
         var day = dayStart(0), when = m.start >= day + 86400000 && m.start < day + 2 * 86400000 ? T("Tomorrow") : m.start >= day - 86400000 && m.start < day ? T("Yesterday") : m.start >= day && m.start < day + 86400000 ? T("Today") : longDay(m.start);
@@ -2496,9 +2500,9 @@
         var btns = el("div", "match__btns"), tiles = [], acts = [];
         function btn(html, run, primary) { var b = el("div", "btn" + (primary ? " btn--primary" : ""), html); btns.appendChild(b); tiles.push(b); acts.push(run); }
         if (list.length) {
-            btn(TV.icon("play", 28) + watchOn(list[0].ch), function () { play(0); }, true);
-            btn(TV.icon("speaker", 28) + esc(T("Versions") + " · " + langName(sheet.lang)), versions);
-            if (isLive(m) && liveWithTv().some(function (x) { return x.id !== m.id; })) { var mi = mvItem(m); btn(TV.icon("grid", 28) + esc(mi.label), mi.run); }
+            btn(TV.icon("play", 28) + (sideOk() ? shortOn(list[0].ch) : watchOn(list[0].ch)), function () { play(0); }, true);
+            btn(TV.icon("speaker", 28) + esc(sideOk() ? langName(sheet.lang) : T("Versions") + " · " + langName(sheet.lang)), versions);
+            if (isLive(m) && liveWithTv().some(function (x) { return x.id !== m.id; })) { var mi = mvItem(m); btn(TV.icon("grid", 28) + esc(sideOk() ? T("Multiview") : mi.label), mi.run); }
         }
         var video = videoFound[m.id];
         if (video && !sheet.told.video) { sheet.told.video = 1; TV.log("sports: summary button " + (Date.now() - sheet.t0) + " ms after opening"); }
@@ -2584,6 +2588,12 @@
     var PVR = [64, 64, 608, 342];               // css/tv2.css .mwl__pv, and the hole in .match__bg (.has-spv)
     var wl = { rows: [], pick: [], idx: 0, root: null, inner: null, els: [], m: null, pv: null, pvCh: null, timer: null, tick: null, y: 0 };
     // "Watch on …": cut short with … when the channel's name is long (an event channel's: css .btn__cut)
+    /* (17/12) beside the list, short: the channel's name without its country and quality ("UK| TNT SPORTS 1 FHD": TNT
+       SPORTS 1), cut with … if long; the full one is in the list */
+    function shortOn(ch) {
+        var n = String(ch.cname || ch.name).replace(/^\s*[A-Z]{2,5}\s*[|:★\-]+\s*/, "").replace(/\s+(F?HD|UHD|SD|4K|8K|HEVC|H\.?26[45]|RAW|\d{2,3}\s?FPS)(\s.*)?$/i, "").trim() || ch.name;
+        return "<span class='btn__cut btn__short'>" + esc(n) + "</span>";
+    }
     function watchOn(ch) { return "<span class='btn__cut'>" + esc(T("Watch on {name}", { name: ch.name })) + "</span>"; }
     function sideOk() { return !TV.PORTRAIT; }
     function sideOn() { return !!(wl.root && sheet.el && sheet.el.classList.contains("match--side")); }
@@ -3801,14 +3811,16 @@
             visible = true;
             TV.bg("");
             if (dayStart(0) !== today) { today = dayStart(0); matches = []; }
-            if (!matches.length) load(true); else { load(false); drawBar(); paint(); }
+            if (!matches.length) load(true);
+            else { drawBar(); paint(); setTimeout(function () { if (visible) load(false); }, 450); }    // (17/12) the page in first, smoothly
             tick();
             /* (2.1.3) Light Mode: not every guide when Sports opens (the provider's and the public ones: 60 to 95 s of work
                on a small Android TV, crash report #123). The start loads them as usual; a match's page asks the helper's
                guide for its own hour (aheadFor) */
-            if (TV.epg.loadAll && !TV.SMALL) TV.epg.loadAll();
+            if (TV.epg.loadAll && !TV.SMALL) setTimeout(function () { if (visible) TV.epg.loadAll(); }, 1500);
         },
         hide: function () { visible = false; tick(); document.body.classList.remove("in-rows"); document.body.classList.remove("in-sports"); },
+        redraw: function () { if (root && matches.length) { drawRows(); if (visible) paint(); } },
         enter: function () {
             if (zone >= strips.length) zone = strips.length - 1;
             paint(true);
