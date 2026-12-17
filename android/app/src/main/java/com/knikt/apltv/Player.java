@@ -148,7 +148,10 @@ final class Player {
         long heapMb = am != null ? am.getLargeMemoryClass() : 256;
         // little memory: 32 MB (about 50 s of a 1080p channel); (2.1.3) under 2.5 GB (Light Mode turned off): 64 MB
         int bufferBytes = (int) Math.max(16L << 20, Math.min(Crash.small(act) ? 32L << 20 : Crash.under2g5(act) ? 64L << 20 : 128L << 20, (heapMb << 20) / 4));
-        DefaultLoadControl load = new DefaultLoadControl.Builder().setBufferDurationsMs(15000, 50000, 2500, 5000).setTargetBufferBytes(bufferBytes).build();
+        // (test build 18/12) Live Buffer (Settings > Playback, Stream Info): how much is kept before the picture starts
+        builtMode = bufMode;
+        int[] bm = "extra".equals(bufMode) ? new int[]{20000, 60000, 9000, 12000} : "steady".equals(bufMode) ? new int[]{15000, 50000, 5000, 8000} : new int[]{15000, 50000, 2500, 5000};
+        DefaultLoadControl load = new DefaultLoadControl.Builder().setBufferDurationsMs(bm[0], bm[1], bm[2], bm[3]).setTargetBufferBytes(bufferBytes).build();
         meter = new DefaultBandwidthMeter.Builder(act).build();
         exo = new ExoPlayer.Builder(act, new SyncedRenderers(act).setEnableDecoderFallback(true))
             .setTrackSelector(selector)
@@ -161,9 +164,15 @@ final class Player {
         // (2.1.3) the video's decoder, for the log (decoderSaid)
         exo.addAnalyticsListener(new androidx.media3.exoplayer.analytics.AnalyticsListener() {
             @Override public void onVideoDecoderInitialized(androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime t, String name, long initializedMs, long durationMs) {
+                vDec = name;
                 decoderSaid(name, durationMs);
             }
+            @Override public void onAudioDecoderInitialized(androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime t, String name, long initializedMs, long durationMs) {
+                aDec = name;
+                kindOf(name);
+            }
         });
+        exo.setVideoFrameMetadataListener((pts, rel, fmt, mf) -> frameSeen(pts, rel));
         exo.addListener(new androidx.media3.common.Player.Listener() {
             @Override public void onPlaybackStateChanged(int s) {
                 if (s == androidx.media3.common.Player.STATE_BUFFERING) event("buffering", "true");
@@ -187,6 +196,7 @@ final class Player {
                 if (reason == androidx.media3.common.Player.DISCONTINUITY_REASON_SEEK && pendingSeek != 0) { event("seeked", String.valueOf(pendingSeek)); pendingSeek = 0; }
             }
         });
+        ui.removeCallbacks(ticker);
         ui.post(ticker);
     }
 
@@ -245,6 +255,7 @@ final class Player {
                         if (dc.renderedOutputBufferCount != lastRendered || lastFrameAt == 0) { lastRendered = dc.renderedOutputBufferCount; lastFrameAt = now; }
                         else if (!stallSaid && now - lastFrameAt > 5000) { stallSaid = true; event("videostall", String.valueOf(dc.droppedBufferCount)); }
                         rateTick(dc, now);
+                        if (!hitchSaid) { int h = hitchesLastMinute(); if (h >= 4) { hitchSaid = true; event("hitches", String.valueOf(h)); } }
                     }
                 }
                 if (System.currentTimeMillis() - statsWanted < 4000) readStats();
@@ -266,7 +277,9 @@ final class Player {
     /* ---------- AVPlay's calls ---------- */
     void open(String u) {
         ui.post(() -> {
+            if (exo != null && builtMode != null && !builtMode.equals(bufMode)) { exo.release(); exo = null; }
             ensure();
+            smoothReset();
             url = u; prepared = false; wantPlay = false; durationMs = 0; positionMs = 0; lastSummary = "";
             lastRendered = -1; lastFrameAt = 0; stallSaid = false;
             rateDone = false; rateT0 = 0; ui.removeCallbacks(rateBack);
@@ -504,6 +517,7 @@ final class Player {
             o.put("buffered", exo.getTotalBufferedDuration() / 1000.0);
             DecoderCounters dc = exo.getVideoDecoderCounters();
             if (dc != null) { dc.ensureUpdated(); o.put("dropped", dc.droppedBufferCount); o.put("frames", dc.renderedOutputBufferCount); }
+            smoothStats(o);
             statsJson = o.toString();
         } catch (Exception ignored) {}
     }
@@ -556,6 +570,74 @@ final class Player {
             if (on && exo != null) exo.setPlaybackParameters(PlaybackParameters.DEFAULT);
         });
     }
+    /* (test build 18/12) Smoothness (Stream Info): each picture as it goes to the screen (VideoFrameMetadataListener, on
+       the player's thread: arithmetic only). Its time in the stream (pts) gives the channel's frame rate, counted, and
+       whether the provider's timing is even; its time on the screen gives the hitches: a picture held 2.5 frames or
+       more (45 ms at least), a stall of under 3 s included. A picture sent to the screen after its time: late. */
+    static volatile String bufMode = "fast";
+    private String builtMode = null;
+    private volatile String vDec = "", aDec = "";
+    private final long[] ptsD = new long[128];
+    private final long[] hitchAt = new long[64];
+    private int ptsN = 0, hitchN = 0, lateN = 0, frameN = 0;
+    private long lastPts = -1, lastRel = -1, perUs = 0;
+    private boolean hitchSaid = false;
+    private synchronized void smoothReset() { ptsN = 0; hitchN = 0; lateN = 0; frameN = 0; lastPts = -1; lastRel = -1; perUs = 0; hitchSaid = false; }
+    private synchronized void frameSeen(long pts, long rel) {
+        long now = System.nanoTime();
+        frameN++;
+        if (rel < now - 2000000L) lateN++;
+        if (lastPts >= 0) {
+            long d = pts - lastPts;
+            if (d > 0 && d < 200000) {
+                ptsD[ptsN % ptsD.length] = d; ptsN++;
+                if (ptsN % 32 == 0) { int n = Math.min(ptsN, ptsD.length); long[] c = java.util.Arrays.copyOf(ptsD, n); java.util.Arrays.sort(c); perUs = c[n / 2]; }
+            }
+        }
+        if (lastRel >= 0 && perUs > 0) {
+            long gap = rel - lastRel, per = perUs * 1000L;
+            if (gap > Math.max(per * 5 / 2, 45000000L) && gap < 3000000000L) { hitchAt[hitchN % hitchAt.length] = android.os.SystemClock.elapsedRealtime(); hitchN++; }
+        }
+        lastPts = pts; lastRel = rel;
+    }
+    private synchronized int hitchesLastMinute() {
+        long t = android.os.SystemClock.elapsedRealtime() - 60000; int c = 0;
+        for (int i = 0; i < Math.min(hitchN, hitchAt.length); i++) if (hitchAt[i] >= t) c++;
+        return c;
+    }
+    private static String kindOf(String name) {
+        if (name == null || name.isEmpty()) return "";
+        if (name.startsWith("APL TV")) return "app";
+        String how = decoders.get(name);
+        if (how == null) {
+            how = name.startsWith("OMX.google.") || name.startsWith("c2.android.") ? "software" : "hardware";
+            try {
+                for (android.media.MediaCodecInfo i : new android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS).getCodecInfos())
+                    if (!i.isEncoder() && name.equals(i.getName())) { if (android.os.Build.VERSION.SDK_INT >= 29) how = i.isSoftwareOnly() ? "software" : "hardware"; break; }
+            } catch (Exception ignored) {}
+            decoders.put(name, how + ",?");
+        }
+        return how.startsWith("software") ? "software" : "hardware";
+    }
+    private void smoothStats(JSONObject o) throws org.json.JSONException {
+        synchronized (this) {
+            int n = Math.min(ptsN, ptsD.length);
+            if (n >= 32 && perUs > 0) {
+                o.put("fpsc", Math.round(1e7 / perUs) / 10.0);
+                long dev = 0; for (int i = 0; i < n; i++) dev += Math.abs(ptsD[i] - perUs);
+                o.put("jitter", Math.round(dev / (double) n / 100.0) / 10.0);           // ms
+            }
+            o.put("hitches", hitchesLastMinute());
+            o.put("late", lateN); o.put("shown", frameN);
+        }
+        try { o.put("hz", Math.round(act.getWindowManager().getDefaultDisplay().getRefreshRate() * 100) / 100.0); } catch (Exception ignored) {}
+        o.put("vdec", vDec); o.put("vkind", kindOf(vDec));
+        o.put("adec", aDec); o.put("akind", kindOf(aDec));
+        o.put("buf", builtMode != null ? builtMode : bufMode);
+        o.put("tunnel", tunnel);
+    }
+    void bufferMode(String m) { bufMode = "steady".equals(m) || "extra".equals(m) ? m : "fast"; }
+
     /* (test build 17/12) Match Frame Rate (Settings > Playback): the screen at the channel's own rate while it plays full
        screen, 50 Hz for a 25/50 fps channel, 60 for 30/60, 24 for a 24 fps film, as TiviMate and Kodi do. A 50 fps channel
        on a 60 Hz screen shows every fifth picture twice: ten hitches a second, plain on a football pan. An MPEG-TS

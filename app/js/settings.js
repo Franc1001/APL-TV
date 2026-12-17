@@ -198,6 +198,16 @@
             run: function () { choose(T("Sound Delay (AV Sync)"), "audioDelay", delaySteps().map(function (n) { return [n, delayLabel(n)]; })); } });
         // (2.0.1) Android: the TV's chip shows the picture in step with the sound (Player.java), where a decoder can
         if (TV.ANDROID && (canTunnel() || TV.pref("tunnel"))) rows.push(toggleRow(T("Smoother Video (Tunneling)"), "tunnel", T("The TV's own chip shows each picture in step with the sound: smoother movies on some Android TVs, 24 fps movies above all. Playback speed and Sound Delay don't work with it. If a video stays black or silent, turn it off.")));
+        // (test build 18/12) Live Buffer: how far behind live a channel plays (Player.java bufMode, js/live.js bufFor)
+        if (TV.ANDROID && global.APLAndroid && global.APLAndroid.bufferMode) rows.push({ label: T("Live Buffer"), acc: "chevron",
+            value: { fast: T("Fast"), steady: T("Steady"), extra: T("Extra Steady") }[TV.pref("liveBuffer")] || T("Automatic"),
+            desc: T("How far behind live channels play, to absorb uneven timing. Automatic: fast, and steadier by itself on a channel that hitches."),
+            run: function () {
+                var cur = TV.pref("liveBuffer") || "auto";
+                TV.menu(T("Live Buffer"), [["auto", T("Automatic")], ["fast", T("Fast")], ["steady", T("Steady")], ["extra", T("Extra Steady")]].map(function (o) {
+                    return { label: o[1], check: cur === o[0], focus: cur === o[0], run: function () { TV.setPref("liveBuffer", o[0]); if (o[0] !== "auto") TV.save("chBuffer", {}); redraw(); } };
+                }));
+            } });
         // (test build) the screen at the channel's own frame rate while it plays full screen (Player.java rateTick)
         if (TV.ANDROID && global.APLAndroid && global.APLAndroid.matchRate) rows.push(toggleRow(T("Match Frame Rate"), "matchRate", T("Full screen, the TV switches to the channel's own rate: 50 Hz for a 50 fps football channel, 60 Hz for 60 fps. Smooth pans with no stutter. The screen goes black for a second or two when the rate changes.")));
         rows.push({ section: T("Display") });

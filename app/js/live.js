@@ -487,8 +487,34 @@
         }, 0);
         return true;
     }
+    /* (test build 18/12) Live Buffer (Settings > Playback, Stream Info): the buffer the player keeps before the picture
+       starts. Automatic: Fast, and Steady for a channel that hitched (4 in a minute, Player.java), kept 14 days. */
+    function chBufs() { var m = TV.load("chBuffer", {}); return m && typeof m === "object" ? m : {}; }
+    function bufFor(ch) {
+        var m = TV.pref("liveBuffer") || "auto";
+        if (m !== "auto") return m;
+        var r = ch && chBufs()[ch.id];
+        return r && Date.now() - r < 14 * 86400000 ? "steady" : "fast";
+    }
+    function setBuf(ch) { try { if (global.APLAndroid && global.APLAndroid.bufferMode) global.APLAndroid.bufferMode(bufFor(ch)); } catch (e) {} }
+    function onHitches(n) {
+        var ch = current();
+        if (!ch || (TV.pref("liveBuffer") || "auto") !== "auto" || bufFor(ch) !== "fast") return;
+        var m = chBufs(), keys; m[ch.id] = Date.now(); keys = Object.keys(m);
+        if (keys.length > 300) keys.sort(function (a, b) { return m[a] - m[b]; }).slice(0, keys.length - 300).forEach(function (k) { delete m[k]; });
+        TV.save("chBuffer", m);
+        TV.log("hitches on " + ch.name + " (" + n + " in a minute): Steady buffer");
+        TV.toast(T("The picture hitches: this channel now plays a few seconds behind live, smoother"));
+        var cur = TV.player.current();
+        playChannel(ch, (cur && cur.opts && cur.opts.rect) || FULL);
+    }
+    function restartNow() {
+        var ch = current(), cur = TV.player.current();
+        if (ch) playChannel(ch, (cur && cur.opts && cur.opts.rect) || FULL);
+    }
     function playChannel(ch, rect, url, more) {
         if (!built) build();
+        setBuf(ch);
         if (playing && playing.id !== ch.id && TV.player.state() === "PLAYING") TV.shots.take(playing);
         playing = ch;
         markPlaying();
@@ -1092,21 +1118,34 @@
        asked again 25 s later first, since a channel just left may still count for a moment at the provider. The same
        count is not shown again for 10 minutes; a new screen is. Nothing is asked while nothing plays. */
     var inUse = { ch: null, since: 0, next: 0, shownN: 0, shownAt: 0, busy: false, box: null, hide: null };
+    /* (test build 18/12) the account a channel plays from: an Xtream one, or an M3U one whose channels are an Xtream
+       panel's (http://server/live/user/pass/123.ts, or /user/pass/123): the notice said nothing for those */
+    function accountOf(ch) {
+        var src = D.sourceOf(ch);
+        if (!src) return null;
+        if (src.type === "xtream") return src;
+        if (src.type !== "m3u") return null;
+        var m = String(ch.url || "").match(/^(https?:\/\/[^\/?#]+)\/(?:live\/)?([^\/?#]+)\/([^\/?#]+)\/\d+(?:\.\w+)?(?:[?#].*)?$/i);
+        return m && m[2] !== "live" ? { type: "xtream", id: src.id, name: src.name, server: m[1], user: decodeURIComponent(m[2]), pass: decodeURIComponent(m[3]) } : null;
+    }
     function ownScreens() { return 1 + (TV.osd.pip && TV.osd.pip.on() ? 1 : 0); }
     function useTick() {
         var now = Date.now();
         if (!playing || TV.pref("accountWatch") === false || TV.player.state() !== "PLAYING" || (TV.multiview && TV.multiview.isOpen())) { inUse.ch = null; return; }
         if (inUse.ch !== playing) { inUse.ch = playing; inUse.since = now; inUse.next = Math.max(inUse.next, now + 10000); return; }
         if (inUse.busy || now < inUse.next) return;
-        var src = D.sourceOf(playing);
-        if (!src || src.type !== "xtream" || !D.accountUse) { inUse.next = now + 180000; return; }
+        var src = accountOf(playing);
+        if (!src || !D.accountUse) { inUse.next = now + 180000; inUse.last = { none: "type" }; return; }
         inUse.busy = true;
         D.accountUse(src).then(function (u) {
             inUse.busy = false;
             var own = ownScreens();
-            if (!u || u.active <= own) { inUse.next = Date.now() + 120000; inUse.sure = 0; if (u) inUse.shownN = 0; return; }
-            if (!inUse.sure) { inUse.sure = 1; inUse.next = Date.now() + 25000; return; }          // asked again first
-            inUse.sure = 0; inUse.next = Date.now() + 120000;
+            inUse.last = u ? { active: u.active, max: u.max, at: Date.now() } : { none: "provider", at: Date.now() };
+            if (!u) { inUse.fails = (inUse.fails || 0) + 1; inUse.next = Date.now() + (inUse.fails > 2 ? 600000 : 60000); return; }
+            inUse.fails = 0;
+            if (u.active <= own) { inUse.next = Date.now() + 60000; inUse.sure = 0; inUse.shownN = 0; return; }
+            if (!inUse.sure) { inUse.sure = 1; inUse.next = Date.now() + 15000; return; }          // asked again first
+            inUse.sure = 0; inUse.next = Date.now() + 60000;
             if (u.active <= inUse.shownN && Date.now() - inUse.shownAt < 600000) return;
             inUse.shownN = u.active; inUse.shownAt = Date.now();
             showInUse(src, u);
@@ -1131,7 +1170,7 @@
     }
     setInterval(useTick, 5000);
 
-    TV.live = { stageTap: stageTap, current: current, playingNow: function () { return playing; }, play: function (ch, ctx) { fullScreen(ch, ctx); }, findNumber: findNumber, playChannel: function (ch, rect, url, more) { playChannel(ch, rect, url, more); }, pickCategory: pickCategory, guideMenu: guideMenu, listMode: listMode };
+    TV.live = { onHitches: onHitches, restartNow: restartNow, accountNow: function () { return inUse.last || null; }, stageTap: stageTap, current: current, playingNow: function () { return playing; }, play: function (ch, ctx) { fullScreen(ch, ctx); }, findNumber: findNumber, playChannel: function (ch, rect, url, more) { playChannel(ch, rect, url, more); }, pickCategory: pickCategory, guideMenu: guideMenu, listMode: listMode };
     // a phone turned while Live TV shows: the picture at the top (upright) or behind everything (sideways)
     if (TV.turned) TV.turned(function () {
         if (visible && playing && !TV.osd.isOpen() && !(TV.multiview && TV.multiview.isOpen())) TV.player.setRect(rectNow());

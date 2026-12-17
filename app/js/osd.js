@@ -851,7 +851,7 @@
     function infoItems() {
         var s = TV.player.stats() || {}, items = [];
         function row(label, value) { if (value) items.push({ label: label, value: value, run: function () {} }); }
-        var fps = +s.fps ? Math.round(+s.fps * 100) / 100 : 0;
+        var fps = +s.fps ? Math.round(+s.fps * 100) / 100 : +s.fpsc ? Math.round(+s.fpsc) : 0;     // (test build) counted for MPEG-TS
         row(T("Picture"), s.w ? s.w + " × " + s.h + (fps ? " · " + T("{n} fps", { n: fps }) : "") : "");
         row(T("Video Format"), [codecName(s.vcodec), s.hdr || ""].filter(Boolean).join(" · "));
         row(T("Video Bitrate"), +s.vbitrate > 0 ? mbps(s.vbitrate) : "");
@@ -861,8 +861,39 @@
         row(T("Dropped Frames"), s.dropped !== undefined ? String(s.dropped) + (s.frames ? " / " + s.frames : "") : "");
         if (streamQ && streamQ.list.length > 1) row(T("Stream Quality"), streamQ.current === "auto" ? T("Automatic") : qName(streamQ.list.filter(function (q) { return q.id === streamQ.current; })[0] || {}));
         row(T("Stream"), [s.format || "", s.engine || ""].filter(Boolean).join(" · "));
-        if (items.length < 2) items.unshift({ label: T("Waiting for the picture…"), run: function () {} });
+        if (items.length < 2) { items.unshift({ label: T("Waiting for the picture…"), run: function () {} }); return items; }
+        /* (test build 18/12) Smoothness: why a channel hitches on one device and not on another (Player.java smoothStats) */
+        if (s.hitches === undefined) return items;
+        items.unshift({ head: T("Stream") });
+        items.push({ head: T("Smoothness"), col2: true });
+        var h = +s.hitches || 0;
+        row(T("Hitches"), h ? T("{n} in the last minute", { n: h }) : T("None in the last minute"));
+        if (+s.shown) row(T("Late Frames"), T("{n} of {total}", { n: +s.late || 0, total: +s.shown }));
+        if (s.jitter !== undefined) row(T("Frame Timing"), (+s.jitter < 3 ? T("Even") : T("Uneven")) + " · ±" + (+s.jitter) + " ms");
+        if (+s.hz) row(T("Screen"), Math.round(+s.hz) + " Hz");
+        function dec(name, kind) { return name ? (kind === "app" ? T("APL TV, software") : kind === "software" ? T("Android, software") : T("Device chip")) + " · " + name : ""; }
+        row(T("Video Decoder"), (s.tunnel ? T("Tunneled") + " · " : "") + dec(s.vdec, s.vkind));
+        row(T("Sound Decoder"), dec(s.adec, s.akind));
+        var acc = TV.live && TV.live.accountNow && TV.live.accountNow();
+        if (acc) row(T("Account"), acc.none ? (acc.none === "type" ? T("Not checked for this playlist") : T("The provider doesn't say")) :
+            (acc.max ? T("{n} of {max} connections", { n: acc.active, max: acc.max }) : T("{n} connections", { n: acc.active })) + " · " + T("{n} s ago", { n: Math.max(0, Math.round((Date.now() - acc.at) / 1000)) }));
+        var bm = TV.pref("liveBuffer") || "auto";
+        if (TV.ANDROID) items.push({ label: T("Live Buffer"), value: bufName(bm) + (bm === "auto" ? " (" + bufName(s.buf || "fast") + ")" : "") + " ›", keep: true, run: function () { openPop("buffer"); } });
         return items;
+    }
+    /* (test build 18/12) Live Buffer, from Stream Info: the channel starts again with it */
+    function bufName(m) { return { fast: T("Fast"), steady: T("Steady"), extra: T("Extra Steady"), auto: T("Automatic") }[m] || T("Automatic"); }
+    function bufferItems() {
+        var cur = TV.pref("liveBuffer") || "auto";
+        return [["fast", T("Starts in about 2 s, closest to live")], ["steady", T("Starts in about 5 s, a few seconds behind live: for slower TVs and phones")],
+                ["extra", T("Starts in about 9 s, for very uneven providers")], ["auto", T("Fast, then Steady by itself on a channel that hitches, kept for that channel")]].map(function (o) {
+            return { label: bufName(o[0]), sub: o[1], check: o[0] === cur, run: function () {
+                TV.setPref("liveBuffer", o[0]);
+                if (o[0] !== "auto") TV.save("chBuffer", {});
+                openPop("info");
+                if (TV.live && TV.live.restartNow) TV.live.restartNow();
+            } };
+        });
     }
     /* Picture Size: the whole picture (black bars if needed), stretched to the whole screen, or the shape the video asks for */
     function pictureItems() {
@@ -876,8 +907,8 @@
             return { label: m[1], sub: m[2], check: m[0] === cur, run: function () { TV.setPref("pictureMode", m[0]); TV.player.setPicture(m[0]); closePop(); } };
         });
     }
-    function itemsFor(kind) { return kind === "subs" ? subsItems() : kind === "picture" ? pictureItems() : kind === "quality" ? qualityItems() : kind === "info" ? infoItems() : audioItems(); }
-    var POP_TITLE = { subs: "Subtitles", picture: "Picture Size", quality: "Quality", info: "Stream Info", audio: "Audio" };
+    function itemsFor(kind) { return kind === "subs" ? subsItems() : kind === "picture" ? pictureItems() : kind === "quality" ? qualityItems() : kind === "info" ? infoItems() : kind === "buffer" ? bufferItems() : audioItems(); }
+    var POP_TITLE = { subs: "Subtitles", picture: "Picture Size", quality: "Quality", info: "Stream Info", audio: "Audio", buffer: "Live Buffer" };
     var BTN_ICON = { subs: "cc", audio: "speaker", quality: "quality", picture: "aspect", pip: "pip", info: "info", more: "more" };
     /* Sync to a line: the next words of the subtitles are shown, OK the moment you hear them said, and the delay is
        set from that (a quarter of a second taken off for the time the thumb takes). ◀ ▶ another line. */
@@ -940,14 +971,15 @@
         var items = pop.items = itemsFor(pop.kind);
         if (pop.index >= items.length) pop.index = items.length - 1;
         while (items[pop.index] && items[pop.index].head) pop.index++;
-        var html = "<div class='osd__pophead'>" + esc(pop.kind === "quality" ? qLabel() : T(POP_TITLE[pop.kind] || "Audio")) + "</div><div class='osd__poplist'>";
+        var two = pop.kind === "info" && !TV.PORTRAIT && items.some(function (it) { return it.col2; });
+        var html = "<div class='osd__pophead'>" + esc(pop.kind === "quality" ? qLabel() : T(POP_TITLE[pop.kind] || "Audio")) + "</div><div class='osd__poplist'>" + (two ? "<div class='osd__popcol'>" : "");
         items.forEach(function (it, i) {
-            if (it.head) { html += "<div class='osd__popsec'>" + esc(it.head) + "</div>"; return; }
+            if (it.head) { html += (two && it.col2 ? "</div><div class='osd__popcol'>" : "") + "<div class='osd__popsec" + (it.col2 ? " is-new" : "") + "'>" + esc(it.head) + "</div>"; return; }
             html += "<div class='osd__popitem" + (i === pop.index ? " is-focused" : "") + "' data-i='" + i + "'><span class='osd__popcheck'>" + (it.check ? TV.icon("check", 24) : "") + "</span>" +
                 "<span class='osd__poptxt'><b>" + esc(it.label) + "</b>" + (it.sub ? "<small>" + esc(it.sub) + "</small>" : "") + "</span>" + (it.value ? "<em>" + esc(it.value) + "</em>" : "") + "</div>";
         });
-        popEl.innerHTML = html + "</div>";
-        popEl.className = "osd__pop is-on" + (pop.kind === "info" ? " is-info" : "");
+        popEl.innerHTML = html + (two ? "</div>" : "") + "</div>";
+        popEl.className = "osd__pop is-on" + (pop.kind === "info" ? " is-info" : "") + (two ? " is-two" : "") + (pop.kind === "buffer" ? " is-buffer" : "");
         var f = popEl.querySelector(".is-focused"), listBox = popEl.querySelector(".osd__poplist");
         if (f && listBox) listBox.scrollTop = Math.max(0, f.offsetTop - listBox.clientHeight / 2 + f.offsetHeight / 2);
     }
@@ -968,6 +1000,16 @@
             while (items[j] && items[j].head) j += d;
             if (j < 0 || j >= items.length) { TV.sound.edge(); return; }
             pop.index = j; TV.sound.tick(); refreshPop(); return;
+        }
+        // (test build) Live Buffer: Back to Stream Info; Stream Info in two columns: ◀ ▶ from one to the other
+        if (pop.kind === "buffer" && TV.isBack(code)) { openPop("info"); return; }
+        if (pop.kind === "info" && (code === K.LEFT || code === K.RIGHT)) {
+            var c2 = -1; items.forEach(function (it, k) { if (it.col2 && c2 < 0) c2 = k; });
+            if (c2 > 0 && !TV.PORTRAIT) {
+                var to = code === K.RIGHT && i < c2 ? c2 + 1 : code === K.LEFT && i > c2 ? 0 : -1;
+                while (items[to] && items[to].head) to++;
+                if (to >= 0 && items[to]) { pop.index = to; TV.sound.tick(); refreshPop(); return; }
+            }
         }
         if (TV.isBack(code) || code === K.LEFT || code === K.RIGHT) { closePop(); return; }
     }

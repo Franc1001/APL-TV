@@ -190,7 +190,8 @@
        own answer (player_api.php), asked of the server in use, nothing kept. null: not an Xtream account, or no answer */
     function accountUse(src) {
         if (!src || src.type !== "xtream" || !src.user) return Promise.resolve(null);
-        return TV.fetchJSON(xApiUrl(src, ""), { provider: true, timeout: 12000 }).then(function (j) {
+        // (test build) a new address each time: a cached answer said the old number of connections
+        return TV.fetchJSON(xApiUrl(src, "", "_=" + Date.now()), { provider: true, timeout: 12000 }).then(function (j) {
             var ui = j && j.user_info;
             if (!ui || String(ui.auth) !== "1") return null;
             var max = parseInt(ui.max_connections, 10) || 0, active = parseInt(ui.active_cons, 10);
