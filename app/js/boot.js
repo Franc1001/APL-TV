@@ -38,7 +38,7 @@
         (function wait() {
             if (done) return;
             var ready = global.TV_BOOT_OK || (doc.body && !doc.body.classList.contains("is-booting"));
-            if ((ready && Date.now() - t0 >= 3300) || Date.now() - t0 > 9000) { doc.documentElement.classList.add("intro-out"); end(false); return; }
+            if ((ready && Date.now() - t0 >= 3300) || Date.now() - t0 > 9000) { doc.documentElement.classList.add("intro-out"); setTimeout(function () { doc.documentElement.classList.remove("intro-out"); }, 1200); end(false); return; }
             setTimeout(wait, 120);
         })();
     })();
