@@ -897,7 +897,8 @@
             var ch = cards.current();
             // (iPhone 08/12) upright: a channel plays first in the picture at the top, as phone apps do; the same one again: full screen
             // (the List layout on a tablet too: a tap plays it in the picture at the right, a second one full screen)
-            if (ch && (TV.PORTRAIT || (listMode() && TV.PHONE)) && !(playing && playing.id === ch.id && TV.player.state() !== "NONE")) { clearTimeout(previewTimer); playChannel(ch, rectNow()); return; }
+            // (test build 17/12) Automatic Preview off: OK plays it in the preview first, OK again full screen
+            if (ch && (TV.PORTRAIT || (listMode() && TV.PHONE) || !TV.pref("autoPreview")) && !(playing && playing.id === ch.id && TV.player.state() !== "NONE")) { clearTimeout(previewTimer); playChannel(ch, rectNow()); return; }
             if (ch) fullScreen(ch);
         },
         canHold: function () { return zone === "cards" ? !!cards.current() : zone === "chips" && !lens && !sortF && !!(cats[catIndex] && (cats[catIndex].kind || cats[catIndex].mine)); },
