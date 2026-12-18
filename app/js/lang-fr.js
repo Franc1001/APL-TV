@@ -1878,6 +1878,9 @@ window.TV_LANG_FR = {
         "Sur un téléphone, la bande-annonce du titre à la une se lance en haut de l'accueil, sans le son tant que tu ne l'actives pas.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vidéo plus fluide (tunneling)",
+    "Your Sports": "Vos sports",
+    "Paused": "En pause",
+    "Tap to Unlock": "Touchez pour déverrouiller",
     "No matches that day.": "Aucun match ce jour-là.",
     "Search countries, competitions and teams": "Rechercher pays, compétitions et équipes",
     "Your Leagues": "Vos compétitions",

@@ -261,7 +261,7 @@
     var head = null, HEAD_H = 112;
     function paintHead() {
         // (test build 18/12) TiviHome Phone: Live TV's video at the very top (no top, unless the Guide shares the page)
-        var on = TV.PORTRAIT && !!current && current !== "home" && current !== "settings" && !(TV.PHONE_APP && current === "live" && !phoneGroup());
+        var on = TV.PORTRAIT && !!current && current !== "home" && current !== "settings" && !(TV.PHONE_APP && current === "live" && !phoneGroup()) && !(TV.PHONE_APP && (current === "movies" || current === "series"));     // (and its Movies and Series: their own top, js/vod.js pBuild)
         var was = document.documentElement.classList.contains("has-phead");
         document.documentElement.classList.toggle("has-phead", on);
         if (!on) { if (head) head.classList.remove("is-on"); if (was) headMoved(); return; }

@@ -1901,6 +1901,9 @@ window.TV_LANG_PL = {
         "Na telefonie zwiastun polecanego tytułu odtwarza się u góry strony głównej, bez dźwięku, dopóki go nie włączysz.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Płynniejsze wideo (tunelowanie)",
+    "Your Sports": "Twoje sporty",
+    "Paused": "Wstrzymano",
+    "Tap to Unlock": "Dotknij, aby odblokować",
     "No matches that day.": "Brak meczów tego dnia.",
     "Search countries, competitions and teams": "Szukaj krajów, rozgrywek i drużyn",
     "Your Leagues": "Twoje ligi",

@@ -1907,6 +1907,7 @@
             mine.forEach(function (m) { mid[m.id] = 1; });
             r.mine.forEach(function (m, i) { var tw = twins[i]; if (tw) m = tw; if (!mid[m.id]) { mid[m.id] = 1; mine.push(tw ? keep(m) : keepSoft(m)); } });
             officialTv(matches.concat(mine));
+            if (warmCb) { var wc = warmCb; warmCb = null; try { wc(matches.filter(isLive).length); } catch (e) {} }
             if (!visible && !sheet.open) return;
             var show = function () {
                 if (!visible && !sheet.open) return;
@@ -3945,7 +3946,17 @@
 
     TV.views = TV.views || {};
     TV.views.sports = view;
-    TV.sports = { open: openMatch, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey,
+    /* (test build 18/12) TiviHome Phone's Home: the live matches (Your Sports), their tiles, asked once a few minutes */
+    var warmCb = null, warmAt = 0;
+    function warm(cb) {
+        if (Date.now() - warmAt < 180000 && matches.length) return;
+        warmAt = Date.now();
+        if (!root) build();
+        warmCb = cb;
+        if (!loading) load(!matches.length);
+    }
+    function liveNow() { return matches.filter(function (m) { return isLive(m) && activeKey(m); }).sort(function (a, b) { return leagueRank(a) - leagueRank(b) || byTime(a, b); }); }
+    TV.sports = { open: openMatch, warm: warm, liveNow: liveNow, card: function (m) { return makeCard(m, true); }, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey,
                   // Settings: the countries whose broadcasters APL TV knows, and the one in use
                   rightsCountries: function () { return Object.keys(TV_RIGHTS); }, country: function () { return viewerCountry(); },
                   regionChanged: function () { rightsMemo = null; if (visible || sheet.open) findSoon(50); } };

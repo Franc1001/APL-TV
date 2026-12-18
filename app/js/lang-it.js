@@ -1864,6 +1864,9 @@ window.TV_LANG_IT = {
         "Su un telefono, il trailer del titolo in evidenza parte in cima alla Home, senza audio finché non lo attivi.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Video più fluido (tunneling)",
+    "Your Sports": "I tuoi sport",
+    "Paused": "In pausa",
+    "Tap to Unlock": "Tocca per sbloccare",
     "No matches that day.": "Nessuna partita quel giorno.",
     "Search countries, competitions and teams": "Cerca paesi, competizioni e squadre",
     "Your Leagues": "Le tue competizioni",

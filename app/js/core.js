@@ -292,7 +292,7 @@
     var DEFAULTS = { whoAtStart: true, guideKeep: false, tvGuide: true, sportsTab: true, guideTab: false, liveLayout: "list", sportsCountry: "AL", homeBanner: "full", homeTab: true, homeCards: "medium", matchCards: "medium", matchRate: false, liveBuffer: "auto", decoding: "standard", moviesTab: false, seriesTab: false, audioDelay: 0, pictureMode: "fit", language: "auto", sounds: true, searchSuggest: false, showAdult: false, mergeQuality: true, chanOrder: "list", autoPreview: false, accountWatch: true, motion: true, startTab: "home", lastChannel: null, timeFormat: "24",
                      audioLang: "auto", audioLang2: "orig", subLang: "auto", subLang2: "off", subSize: "m", subColor: "white", subBg: "outline", subPos: "low", autoNext: false, backToCorner: false, skipIntro: "button", resumePrompt: true, autoUpdate: true, screenSaver: "auto", oledMode: "auto", tidyCats: true, tidyNames: true, kbLayout: "auto", timeshift: true, crashReports: "ask", lightMode: "auto" };
     // (test build 18/12) TiviHome Phone: the Cinematic look (warm charcoal, sand gold) until you choose another
-    if (TV.PHONE_APP) { DEFAULTS.theme = "cinematic"; DEFAULTS.accent = "sand"; DEFAULTS.cornerPreview = true; }
+    if (TV.PHONE_APP) { DEFAULTS.theme = "cinematic"; DEFAULTS.accent = "sand"; DEFAULTS.cornerPreview = true; DEFAULTS.moviesTab = true; }
     var prefs = TV.load("prefs", {}) || {};
     var prefListeners = [];
     /* (2.0) A profile's own settings: its languages and subtitles (the first profile's until it chooses), and its
@@ -976,6 +976,12 @@
         star: '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" stroke="none"/>',
         starLine: '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
         plus: '<path d="M12 5v14M5 12h14"/>',
+        skipPrev: '<path d="M6 5v14" stroke-width="2.6"/><path d="M19 5.5v13L9 12z" fill="currentColor" stroke="none"/>',
+        skipNext: '<path d="M18 5v14" stroke-width="2.6"/><path d="M5 5.5v13L15 12z" fill="currentColor" stroke="none"/>',
+        rotate: '<rect x="7" y="3" width="10" height="18" rx="2.4"/><path d="M3 9.5a9 9 0 0 1 3-5M21 14.5a9 9 0 0 1-3 5"/><path d="M3 4.5v5h5M21 19.5v-5h-5"/>',
+        unlock: '<rect x="5" y="11" width="14" height="10" rx="2.4"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2"/>',
+        heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
+        heartOn: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor"/>',
         pin: '<path d="M9 3.5h6l-1 6 3.5 3.5h-11L10 9.5z" fill="currentColor" stroke="none"/><path d="M12 13v7.5"/>',
         rec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>',
         check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',

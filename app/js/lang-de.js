@@ -1843,6 +1843,9 @@ window.TV_LANG_DE = {
         "Auf einem Handy läuft oben auf der Startseite der Trailer des empfohlenen Titels, ohne Ton, bis du ihn einschaltest.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Flüssigeres Video (Tunneling)",
+    "Your Sports": "Deine Sportarten",
+    "Paused": "Pausiert",
+    "Tap to Unlock": "Zum Entsperren tippen",
     "No matches that day.": "Keine Spiele an diesem Tag.",
     "Search countries, competitions and teams": "Länder, Wettbewerbe und Teams suchen",
     "Your Leagues": "Deine Ligen",

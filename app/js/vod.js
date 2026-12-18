@@ -85,6 +85,7 @@
                         return p;
                     }
                     var c = TV.card.title(it); if (catId === "top") c.querySelector(".card__art").appendChild(el("b", "card__no" + (i < 3 ? " is-p" + (i + 1) : ""), String(i + 1))); return c; } });
+            if (TV.PHONE_APP) pBuild();
         }
         var bgFor = TV.debounce(function (it) {
             return;                                     // fixed backdrop in the grid: smoother on the screen
@@ -382,6 +383,7 @@
                     esc(emptyText(id)) + "</div></div>";
             }
             paintChips();
+            if (P && P.step === "cat") pHead();
         }
 
         function emptyText(id) {
@@ -426,19 +428,109 @@
             load(want !== "sort" && want !== "genres" && exists(want) ? want : firstCat(), keep);
         }
 
+        /* (test build 18/12) TiviHome Phone: Movies and Series as its Live TV, the categories one under the other (All,
+           My List, History, New, Top 100, the genres, the provider's), the titles added last in a row above them; a
+           category opens on a page of its own, its posters under a header with Back, its name and Sort */
+        var P = null;
+        function phone() { return !!P && TV.PORTRAIT && !TV.WIDE; }
+        function pBuild() {
+            P = { step: "home", pend: null };
+            P.home = el("div", "plv__home pvod__home nat-y");
+            P.head = el("div", "plv__head pvod__head");
+            root.appendChild(P.home); root.appendChild(P.head);
+            pStep("home");
+        }
+        function pRow(act, icon, name, n) {
+            return "<div class='plv__row plv__act' data-act='" + esc(act) + "'>" + (icon ? "<span class='plv__ric'>" + icon + "</span>" : "") +
+                "<span class='plv__rn'>" + esc(name) + "</span>" + (n ? "<span class='plv__rc'>" + n + "</span>" : "") + "<span class='plv__chev'>" + TV.icon("chevron", 26) + "</span></div>";
+        }
+        function pHome() {
+            var cat = D.catalog(), h = P.home;
+            var html = "<div class='plv__top'><span class='plv__circ plv__act' data-act='search'>" + TV.icon("search", 30) + "</span></div>" +
+                "<div class='plv__pl'><span>" + esc(kind === "movies" ? T("Movies") : T("Series")) + "</span></div>";
+            var fresh = cat ? D.itemsIn(key, "recent").slice(0, 16) : [];
+            if (fresh.length) html += "<div class='plv__h'>" + esc(T("Recently Added")) + "</div><div class='plv__recent nat-x'><div class='plv__recin pvod__recin'></div></div>";
+            var all = cat ? cat[key].items.length : 0;
+            html += "<div class='plv__list'>" + pRow("all", TV.icon(kind === "movies" ? "film" : "series", 28), T("All"), all) +
+                pRow("mylist", TV.icon("heart", 28), T("My List"), "") + pRow("watched", TV.icon("clock", 28), T("History"), "") +
+                pRow("recent", TV.icon("star", 28), T("New"), "") + pRow("top", TV.icon("starLine", 28), T("Top 100"), "") +
+                (kind === "series" && TV.meta.enabled() ? pRow("calendar", TV.icon("calendar", 28), T("Calendar"), "") : "");
+            if (genreList && genreList.length) {
+                html += "<div class='plv__h'>" + esc(T("Genres")) + "</div>";
+                html += [{ id: "x:premium", name: T("IMAX and Dolby") }].concat(genreList).map(function (g) { return pRow("g:" + g.id, "", g.name, ""); }).join("");
+            }
+            var cats = (cat ? cat[key].cats : []).filter(function (c) { return c.name && !c.off && c.count; });
+            if (cats.length) {
+                html += "<div class='plv__h'>" + esc(T("Categories")) + "</div>";
+                html += cats.map(function (c) { return pRow(c.id, "", c.name, c.count); }).join("");
+            }
+            html += "</div>";
+            var keep = h.scrollTop;
+            h.innerHTML = html;
+            var rin = h.querySelector(".pvod__recin");
+            if (rin) fresh.forEach(function (it) {
+                var c = TV.card.poster(it);
+                c.classList.add("plv__act", "pvod__poster");
+                c.setAttribute("data-act", "open:" + it.id);
+                c._item = it;
+                rin.appendChild(c);
+                if (c._art) c._art();
+            });
+            h.scrollTop = keep;
+            if (!genreList) TV.meta.genres(kind === "movies" ? "movie" : "tv").then(function (l) { genreList = l; if (visible && P.step === "home") pHome(); });
+        }
+        function pTitle(id) {
+            var o = { all: T("All"), mylist: T("My List"), watched: T("History"), recent: T("New"), top: T("Top 100"), calendar: T("Calendar") };
+            return o[id] || nameOf(id) || (kind === "movies" ? T("Movies") : T("Series"));
+        }
+        function pHead() {
+            var sort = sortNow(), sn = sort === "default" ? T("Sort") : SORTS.filter(function (x) { return x[0] === sort; })[0][1].split(/[,，،]/)[0];
+            P.head.innerHTML = "<div class='plv__ctop'><span class='plv__circ plv__act' data-act='back'>" + TV.icon("back", 30) + "</span><span class='plv__ctitle'>" + esc(pTitle(catId)) + "</span>" +
+                "<span class='plv__circ plv__act' data-act='search'>" + TV.icon("search", 30) + "</span></div>" +
+                "<div class='plv__tools'><div class='plv__count'>" + esc(T("{n} titles", { n: grid.items.length })) + "</div>" +
+                "<span class='plv__pill plv__act' data-act='filter'>" + TV.icon("quality", 28) + "<span>" + esc(filterName()) + "</span></span>" +
+                "<span class='plv__pill plv__act' data-act='sort'>" + TV.icon("sort", 28) + "<span>" + esc(sn) + "</span></span></div>";
+        }
+        function pStep(st) {
+            P.step = st;
+            root.classList.add("is-pvod");
+            root.classList.toggle("pvod-home", st === "home");
+            root.classList.toggle("pvod-cat", st === "cat");
+            if (st === "home") { grid.setActive(false); pHome(); }
+            else pHead();
+        }
+        function pOpen(id) {
+            clearTimeout(loadTimer);
+            load(id);
+            zone = "grid"; grid.setActive(false);
+            grid.focus(0);
+            pStep("cat");
+        }
+        function pAct(a) {
+            var act = a.getAttribute("data-act") || "";
+            if (act === "search") { TV.openSearch(); return; }
+            if (act === "back") { pStep("home"); return; }
+            if (act === "sort") { chooseSort(); return; }
+            if (act === "filter") { chooseFilter(); return; }
+            if (act.indexOf("open:") === 0) { if (a._item) TV.detail.open(a._item); return; }
+            pOpen(act);
+        }
+
         var view = {
             show: function () {
                 if (!root) build();
                 visible = true;
                 if (dirty) render(true); else { paintChips(); if (coverStale) grid.refreshCard(grid.index); grid.draw(); }
                 coverStale = false;
+                if (P) { if (P.step === "home") pHome(); else pHead(); }
                 TV.bg("", "dark");
             },
             hide: function () { visible = false; TV.meta.clearQueue(); TV.$("bg").classList.remove("is-dark"); },
-            enter: function () { zone = grid.items.length ? "grid" : "chips"; lens = false; paintChips(); grid.setActive(zone === "grid"); },
+            enter: function () { if (phone() && P.step === "home") return; zone = grid.items.length ? "grid" : "chips"; lens = false; paintChips(); grid.setActive(zone === "grid"); },
             /* Back (#56): deep in the grid, to its first row; on the first row, up to the categories (My List, New…);
                there, out to the tabs as before */
             backHandled: function () {
+                if (phone()) { if (P.step === "cat") { pStep("home"); TV.sound.tick(); return true; } return false; }
                 if (zone !== "grid") return false;
                 if (grid.index >= grid.cols) { grid.focus(0); TV.sound.tick(); return true; }
                 zone = "chips"; lens = false; TV.sound.tick(); grid.setActive(false); paintChips(); return true;
@@ -449,6 +541,7 @@
                nothing until it was tapped again (an iPhone) */
             pointAt: function (el) {
                 if (!grid) return false;
+                if (phone()) { var pa = el.closest && el.closest(".plv__act"); if (pa && root.contains(pa)) { P.pend = pa; return true; } P.pend = null; }
                 for (var i = 0; i < chipEls.length; i++) if (chipEls[i] && chipEls[i].contains(el)) {
                     if (zone !== "chips" || chipIndex !== i) { zone = "chips"; chipIndex = i; grid.setActive(false); paintChips(); }
                     return true;
@@ -493,6 +586,8 @@
                 return true;
             },
             ok: function () {
+                if (P && P.pend) { var pa = P.pend; P.pend = null; pAct(pa); return; }
+                if (phone() && P.step === "home") return;
                 if (zone === "chips" && lens) { TV.openSearch(); return; }
                 if (zone === "chips" && chips[chipIndex] && chips[chipIndex].id === "sort") { clearTimeout(loadTimer); chooseSort(); return; }
                 if (zone === "chips" && chips[chipIndex] && chips[chipIndex].id === "filter") { clearTimeout(loadTimer); chooseFilter(); return; }
@@ -502,7 +597,7 @@
                 var it = grid.current();
                 if (it) TV.detail.open(it);
             },
-            canHold: function () { return zone === "grid" ? !!grid.current() : zone === "chips" && !lens && !!provCat(); },
+            canHold: function () { if (phone() && P.step === "home") return false; return zone === "grid" ? !!grid.current() : zone === "chips" && !lens && !!provCat(); },
             longOk: function () {
                 if (zone === "chips") {             // OK held on the list's chip, on one of the provider's categories: hide it, or its whole country
                     TV.categoryMenu(provCat(), function () {

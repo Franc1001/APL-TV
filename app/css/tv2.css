@@ -2350,6 +2350,22 @@ html.is-phoneapp.is-portrait:not(.is-wide) .phead.is-on { background: linear-gra
 /* (test build 18/12) TiviHome Phone: Home's top says the app's name, its "home" in the house's orange */
 .home__logo { font-size: 58px; letter-spacing: -1.2px; }
 .home__logo b { font-weight: inherit; color: #ff8a3d; }
+/* its banner as a phone app's: the title big at the left, Play, More Info in words, the round button beside them */
+html.is-phoneapp.is-portrait:not(.is-wide) .hero { align-items: flex-start; text-align: left; padding-bottom: 84px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__logo { margin: 0 0 22px; object-position: left bottom; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__title { font-size: 70px; line-height: 1.04; letter-spacing: -1px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__meta { justify-content: flex-start; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__desc { -webkit-line-clamp: 2; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__btns { justify-content: flex-start; gap: 16px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__btns .btn { height: 84px; border-radius: 42px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__btns .btn--primary { min-width: 0; padding: 0 40px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__btns .btn:not(.btn--primary):nth-child(2) { width: auto; padding: 0 32px; font-size: 27px; gap: 12px; border-radius: 42px; background: rgba(255,255,255,0.16); }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__btns .btn:not(.btn--primary):nth-child(2) svg { width: 32px; height: 32px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__dots { justify-content: flex-start; left: var(--pad); }
+/* the page in the theme's warm smoke, as Sports and Live TV (the banner's picture covers its top) */
+html.is-phoneapp #v-home { background: radial-gradient(120% 100% at 20% 0%, var(--theme-a, #2a3550) 0%, var(--theme-b, #161c2b) 48%, var(--theme-c, #0d1018) 100%); }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__btns .btn.hero__fav { width: 84px; padding: 0; font-size: 0; border-radius: 50%; background: rgba(255,255,255,0.16); }
+html.is-phoneapp.is-portrait:not(.is-wide) .hero__btns .btn.hero__fav.is-on { color: var(--blue); }
 /* == end phoneapp: home == */
 
 /* == phoneapp: sports == */
@@ -2413,6 +2429,80 @@ html.is-phoneapp .match__body--where .card--channel::after { content: ""; positi
 html.is-phoneapp .match__tabs.seg .chip.is-focused { background: none; color: rgba(255,255,255,0.72); transform: none; box-shadow: none; }
 html.is-phoneapp .match__tabs.seg .chip.is-current, html.is-phoneapp .match__tabs.seg .chip.is-current.is-focused { background: rgba(255,255,255,0.2); color: #fff; }
 /* == end phoneapp: watch on == */
+
+/* == phoneapp: movies == */
+/* (test build 18/12) TiviHome Phone, Movies and Series (js/vod.js pBuild): the categories one under the other as in its
+   Live TV, a category on a page of its own (its header 250 px, the posters under it) */
+.pvod__home, .pvod__head { display: none; }
+html.is-phoneapp .is-pvod { background: radial-gradient(120% 100% at 20% 0%, var(--theme-a, #2a3550) 0%, var(--theme-b, #161c2b) 48%, var(--theme-c, #0d1018) 100%); }
+html.is-phoneapp .is-pvod > .vod__chips, html.is-phoneapp .is-pvod > .vod__info { display: none !important; }
+html.is-phoneapp .is-pvod.pvod-home > .pvod__home { display: block; z-index: 3; }
+html.is-phoneapp .is-pvod.pvod-home > .vod__grid, html.is-phoneapp .is-pvod.pvod-home > .vod__count { display: none; }
+html.is-phoneapp .is-pvod.pvod-cat > .pvod__head { display: block; z-index: 3; }
+html.is-phoneapp .is-pvod.pvod-cat > .vod__grid { top: calc(212px + var(--safe-top, 0px)); }
+.pvod__recin { gap: 22px; }
+.pvod__recin .pvod__poster { position: relative; flex: none; width: 210px; left: auto; top: auto; transform: none; }
+.pvod__recin .pvod__poster .card__art { width: 210px; height: 315px; border-radius: 18px; }
+.pvod__recin .pvod__poster .card__cap { font-size: 23px; margin-top: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvod__recin .pvod__poster .card__sub { font-size: 21px; }
+/* under the phone's status bar */
+html.is-phoneapp .is-pvod > .pvod__home { top: var(--safe-top, 0px); }
+html.is-phoneapp .is-pvod > .pvod__head { top: var(--safe-top, 0px); }
+/* == end phoneapp: movies == */
+
+/* == phoneapp: player == */
+/* (test build 18/12) TiviHome Phone, a channel full screen (js/osd.js drawPl): its own controls over the picture, as a
+   phone app's player; the TV's bar and clock not shown */
+.opl { display: none; }
+html.is-phoneapp .osd--pl .osd__bar, html.is-phoneapp .osd--pl .osd__clock, html.is-phoneapp .osd--pl .osd__shade { display: none !important; }
+html.is-phoneapp .osd--pl .opl { display: block; position: absolute; z-index: 5; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; transition: opacity 220ms ease;
+    background: linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.25) 26%, rgba(0,0,0,0.2) 60%, rgba(0,0,0,0.8) 100%); }
+html.is-phoneapp .osd--pl.is-shown .opl { opacity: 1; pointer-events: auto; }
+html.is-phoneapp .osd--pl.has-list .opl { opacity: 0; pointer-events: none; }
+.opl__b { flex: none; width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff;
+    background: rgba(40,35,31,0.62); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); -webkit-tap-highlight-color: transparent; }
+.opl__b svg { width: 40px; height: 40px; }
+.opl__b:active { background: rgba(255,255,255,0.22); }
+.opl__top { position: absolute; left: calc(56px + var(--safe-left, 0px)); right: calc(56px + var(--safe-right, 0px)); top: 34px; display: flex; align-items: center; gap: 20px; }
+.opl__clock { font-size: 34px; font-weight: 700; color: #fff; letter-spacing: 0.3px; padding-left: 8px; }
+.opl__sp { flex: 1; }
+.opl__info { position: absolute; left: calc(56px + var(--safe-left, 0px)); right: 40%; top: 152px; display: flex; align-items: center; gap: 24px; }
+.opl__logo { flex: none; width: 150px; height: 96px; border-radius: 18px; background: rgba(255,255,255,0.12) center / 80% auto no-repeat; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; color: #fff; text-align: center; overflow: hidden; }
+.opl__txt { min-width: 0; }
+.opl__name { font-size: 46px; font-weight: 800; color: #fff; letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opl__now { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-size: 28px; color: rgba(255,255,255,0.8); }
+.opl__live { flex: none; font-size: 21px; font-weight: 800; color: #fff; background: #ff453a; border-radius: 7px; padding: 3px 10px; letter-spacing: 0.5px; }
+.opl__live.is-behind { background: rgba(255,255,255,0.22); }
+.opl__prog { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opl__mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 110px; }
+.opl__mid .opl__b { width: 112px; height: 112px; background: rgba(40,35,31,0.45); }
+.opl__mid .opl__b svg { width: 50px; height: 50px; }
+.opl__mid .opl__pp { width: 150px; height: 150px; }
+.opl__mid .opl__pp svg { width: 70px; height: 70px; }
+.opl__bot { position: absolute; left: calc(56px + var(--safe-left, 0px)); right: calc(56px + var(--safe-right, 0px)); bottom: 30px; }
+.opl__time { display: flex; align-items: center; gap: 22px; font-size: 26px; font-weight: 600; color: rgba(255,255,255,0.85); }
+.opl__time i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.24); overflow: hidden; }
+.opl__time b { display: block; height: 100%; border-radius: 4px; background: var(--blue, #c0a373); }
+.opl__tools { display: flex; justify-content: space-between; margin-top: 22px; padding: 0 40px; }
+.opl__tools .opl__b { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.opl__tools .opl__b svg { width: 44px; height: 44px; }
+/* locked: nothing but, once the screen is touched, the way to unlock it */
+.opl__unlock { display: none; }
+html.is-phoneapp .osd--pl.is-locked.is-unlock .opl { opacity: 1; pointer-events: auto; background: none; }
+html.is-phoneapp .osd--pl.is-locked .opl > :not(.opl__unlock) { display: none; }
+html.is-phoneapp .osd--pl.is-locked.is-unlock .opl__unlock { display: flex; position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); align-items: center; gap: 16px;
+    height: 96px; padding: 0 40px; border-radius: 48px; background: rgba(40,35,31,0.8); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: #fff; font-size: 28px; font-weight: 700; }
+.opl__unlock svg { width: 40px; height: 40px; } .opl__unlock em { font-style: normal; }
+/* held upright (Turn): the same, closer together */
+html.is-portrait .opl__info { right: 36px; top: calc(150px + var(--safe-top, 0px)); }
+html.is-portrait .opl__top { top: calc(24px + var(--safe-top, 0px)); left: 36px; right: 36px; }
+html.is-portrait .opl__mid { gap: 56px; }
+html.is-portrait .opl__bot { left: 36px; right: 36px; bottom: calc(30px + var(--safe-bottom, 0px)); }
+html.is-portrait .opl__tools { padding: 0; }
+/* turned upright, the page's tab bar stays under the player */
+html.is-phoneapp body.is-fullscreen #tabs { visibility: hidden; pointer-events: none; }
+/* == end phoneapp: player == */
 
 /* ---- GENERATED by tools/make-build.py from the gaps above: do not edit ---- */
 .no-gap * { row-gap: 0 !important; column-gap: 0 !important; }
@@ -2691,6 +2781,18 @@ html.is-phoneapp .match__tabs.seg .chip.is-current, html.is-phoneapp .match__tab
 .no-gap html.is-phoneapp .match__body--where .row__strip > * + * { margin-top: 14px; }
 .no-gap html.is-phoneapp .match__body--where .card--channel > * + * { margin-left: 22px; }
 .no-gap html.is-phoneapp .match__body--where .card--channel > .dot { margin-left: calc(14px + 22px); }
+.no-gap .opl__top > * + * { margin-left: 20px; }
+.no-gap .opl__top > .dot { margin-left: calc(14px + 20px); }
+.no-gap .opl__info > * + * { margin-left: 24px; }
+.no-gap .opl__info > .dot { margin-left: calc(14px + 24px); }
+.no-gap .opl__now > * + * { margin-left: 14px; }
+.no-gap .opl__now > .dot { margin-left: calc(14px + 14px); }
+.no-gap .opl__mid > * + * { margin-left: 110px; }
+.no-gap .opl__mid > .dot { margin-left: calc(14px + 110px); }
+.no-gap .opl__time > * + * { margin-left: 22px; }
+.no-gap .opl__time > .dot { margin-left: calc(14px + 22px); }
+.no-gap html.is-phoneapp .osd--pl.is-locked.is-unlock .opl__unlock > * + * { margin-left: 16px; }
+.no-gap html.is-phoneapp .osd--pl.is-locked.is-unlock .opl__unlock > .dot { margin-left: calc(14px + 16px); }
 .no-gap .sfav__count, .no-gap .pv__end, .no-gap .osd__liveicons, .no-gap .phead__me, .no-gap .csheet__done { margin-left: auto !important; }
 html.has-tx .hero__meta { font-size: calc(25px * var(--tx, 1)); }
 html.has-tx .hero__desc { font-size: calc(27px * var(--tx, 1)); }
@@ -2759,4 +2861,6 @@ html.has-tx.hc-large .view--home .card__cap { font-size: calc(25px * var(--tx, 1
 html.has-tx.is-phoneapp .is-plv .lv__cards.is-down .lcard__t { font-size: calc(27px * var(--tx, 1)); }
 html.has-tx.is-phoneapp .is-plv .lv__cards.is-down .lcard__p { font-size: calc(24px * var(--tx, 1)); }
 html.has-tx.is-phoneapp .match__body--where .card--channel .card__cap { font-size: calc(29px * var(--tx, 1)); }
+html.has-tx .pvod__recin .pvod__poster .card__cap { font-size: calc(23px * var(--tx, 1)); }
+html.has-tx .pvod__recin .pvod__poster .card__sub { font-size: calc(21px * var(--tx, 1)); }
 /* ---- end of the generated spacing ---- */

@@ -763,6 +763,8 @@
     function backUseful() {
         var s = TV.topNav && TV.topNav();
         if (!s) return false;
+        // (TiviHome Phone) its player has its own ✕ at the top left (js/osd.js drawPl): no second button there
+        if (document.querySelector(".osd.osd--pl.is-on:not(.has-list)")) return false;
         if (onTabsScreen()) return !!(TV.shell.canBack && TV.shell.canBack());
         if (s.noBack && s.noBack()) return false;
         if (document.querySelector(".osd.is-on[data-own-touch]")) return false;
