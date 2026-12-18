@@ -65,6 +65,8 @@
                 else if (!a.same) TV.toast(TV.t("Screen set to {hz} Hz for this {fps} fps channel", { hz: a.hz, fps: a.fps }));
                 if (TV.log) TV.log("frame rate " + a.fps + " fps, screen " + (a.none ? "no mode" : a.hz + " Hz" + (a.same ? " already" : "")));
             } break;
+            // (test build) Decoding Fast and a decoder that won't have it: Standard on this device, the channel again
+            case "asyncfail": if (global.TV && TV.setPref) { TV.setPref("decoding", "standard"); if (TV.toast) TV.toast(TV.t("This TV's decoder doesn't take Fast decoding: Standard now")); } break;
             case "hitches": if (global.TV && TV.live && TV.live.onHitches) TV.live.onHitches(a); break;     // (test build) Player.java
             case "seeked": var cb = seekCbs[a]; delete seekCbs[a]; if (cb) { clearTimeout(cb.t); if (cb.ok) cb.ok(); } break;
         }

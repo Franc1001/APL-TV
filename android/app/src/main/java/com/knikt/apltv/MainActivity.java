@@ -528,6 +528,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void tunneling(boolean on) { player.tunneling(on); }
         @JavascriptInterface public void matchRate(boolean on) { player.matchRate(on); }
         @JavascriptInterface public void bufferMode(String m) { player.bufferMode(m); }
+        @JavascriptInterface public void decoding(boolean fast, boolean hint) { player.decoding(fast, hint); }
         /* (2.0.1) The page hidden over a video while nothing is drawn on it (js/osd.js), and shown again */
         @JavascriptInterface public void still(boolean on) { runOnUiThread(() -> setStill(on)); }
         /* js/crash.js: what Android knows about the last stop without warning, then "answered" */

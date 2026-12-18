@@ -868,12 +868,14 @@
         items.push({ head: T("Smoothness"), col2: true });
         var h = +s.hitches || 0;
         row(T("Hitches"), h ? T("{n} in the last minute", { n: h }) : T("None in the last minute"));
+        if (+s.shownFps && +s.fpsc) row(T("Shown"), T("{n} of {total} fps", { n: Math.min(Math.round(+s.shownFps), Math.round(+s.fpsc)), total: Math.round(+s.fpsc) }));
         if (+s.shown) row(T("Late Frames"), T("{n} of {total}", { n: +s.late || 0, total: +s.shown }));
         if (s.jitter !== undefined) row(T("Frame Timing"), (+s.jitter < 3 ? T("Even") : T("Uneven")) + " · ±" + (+s.jitter) + " ms");
         if (+s.hz) row(T("Screen"), Math.round(+s.hz) + " Hz");
         function dec(name, kind) { return name ? (kind === "app" ? T("APL TV, software") : kind === "software" ? T("Android, software") : T("Device chip")) + " · " + name : ""; }
         row(T("Video Decoder"), (s.tunnel ? T("Tunneled") + " · " : "") + dec(s.vdec, s.vkind));
         row(T("Sound Decoder"), dec(s.adec, s.akind));
+        if (s.async !== undefined) row(T("Decoding"), (s.async ? T("Fast") : T("Standard")) + " · " + (+s.oprate > 0 ? T("speed set to {n} fps", { n: +s.oprate }) : T("speed not set")));
         var acc = TV.live && TV.live.accountNow && TV.live.accountNow();
         if (acc) row(T("Account"), acc.none ? (acc.none === "type" ? T("Not checked for this playlist") : T("The provider doesn't say")) :
             (acc.max ? T("{n} of {max} connections", { n: acc.active, max: acc.max }) : T("{n} connections", { n: acc.active })) + " · " + T("{n} s ago", { n: Math.max(0, Math.round((Date.now() - acc.at) / 1000)) }));

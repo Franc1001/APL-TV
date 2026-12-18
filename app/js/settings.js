@@ -198,6 +198,17 @@
             run: function () { choose(T("Sound Delay (AV Sync)"), "audioDelay", delaySteps().map(function (n) { return [n, delayLabel(n)]; })); } });
         // (2.0.1) Android: the TV's chip shows the picture in step with the sound (Player.java), where a decoder can
         if (TV.ANDROID && (canTunnel() || TV.pref("tunnel"))) rows.push(toggleRow(T("Smoother Video (Tunneling)"), "tunnel", T("The TV's own chip shows each picture in step with the sound: smoother movies on some Android TVs, 24 fps movies above all. Playback speed and Sound Delay don't work with it. If a video stays black or silent, turn it off.")));
+        // (test build 18/12) Decoding: Fast (the decoder's buffers handled as they come, and its speed set for MPEG-TS);
+        // Standard (its speed only); Original (as before: neither). Player.java FastVideo, asyncDecode.
+        if (TV.ANDROID && global.APLAndroid && global.APLAndroid.decoding) rows.push({ label: T("Decoding"), acc: "chevron",
+            value: { standard: T("Standard"), original: T("Original") }[TV.pref("decoding")] || T("Fast"),
+            desc: T("Fast: 50 and 60 fps channels smooth on TVs whose chip slows down on MPEG-TS. Standard if a channel won't start. Original: as before."),
+            run: function () {
+                var cur = TV.pref("decoding") || "fast";
+                TV.menu(T("Decoding"), [["fast", T("Fast")], ["standard", T("Standard")], ["original", T("Original")]].map(function (o) {
+                    return { label: o[1], check: cur === o[0], focus: cur === o[0], run: function () { TV.setPref("decoding", o[0]); redraw(); } };
+                }));
+            } });
         // (test build 18/12) Live Buffer: how far behind live a channel plays (Player.java bufMode, js/live.js bufFor)
         if (TV.ANDROID && global.APLAndroid && global.APLAndroid.bufferMode) rows.push({ label: T("Live Buffer"), acc: "chevron",
             value: { fast: T("Fast"), steady: T("Steady"), extra: T("Extra Steady") }[TV.pref("liveBuffer")] || T("Automatic"),
@@ -1521,6 +1532,10 @@
         if (!TV.ANDROID || !A || !A.tunneling) return;
         try { A.tunneling(!!TV.pref("tunnel")); } catch (e) {}
         TV.onPref(function (k, v) { if (k === "tunnel") { try { A.tunneling(!!v); } catch (e) {} } });
+        if (A.decoding) {
+            var decSay = function () { var d = TV.pref("decoding") || "fast"; try { A.decoding(d === "fast", d !== "original"); } catch (e) {} };
+            decSay(); TV.onPref(function (k) { if (k === "decoding") { decSay(); if (TV.live && TV.live.restartNow) TV.live.restartNow(); } });
+        }
         if (A.matchRate) { try { A.matchRate(!!TV.pref("matchRate")); } catch (e) {} TV.onPref(function (k, v) { if (k === "matchRate") { try { A.matchRate(!!v); } catch (e) {} } }); }
     })();
     // Android: the version of the package (.apk), which the automatic updates don't change; "" for a package before 1.0.15

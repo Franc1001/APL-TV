@@ -1843,6 +1843,13 @@ window.TV_LANG_DE = {
         "Auf einem Handy läuft oben auf der Startseite der Trailer des empfohlenen Titels, ohne Ton, bis du ihn einschaltest.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Flüssigeres Video (Tunneling)",
+    "{n} of {total} fps": "{n} von {total} fps",
+    "Decoding": "Dekodierung",
+    "Original": "Original",
+    "speed set to {n} fps": "Tempo auf {n} fps gesetzt",
+    "speed not set": "Tempo nicht gesetzt",
+    "Fast: 50 and 60 fps channels smooth on TVs whose chip slows down on MPEG-TS. Standard if a channel won't start. Original: as before.": "Schnell: 50- und 60-fps-Sender flüssig auf Fernsehern, deren Chip bei MPEG-TS langsamer wird. Standard, wenn ein Sender nicht startet. Original: wie vorher.",
+    "This TV's decoder doesn't take Fast decoding: Standard now": "Der Decoder dieses Fernsehers verträgt keine schnelle Dekodierung: jetzt Standard",
     "Trailer · sound on": "Trailer · Ton an",
     "Trailer · sound off · the Trailer button for sound": "Trailer · ohne Ton · die Trailer-Taste für den Ton",
     "No trailer for this title": "Kein Trailer für diesen Titel",

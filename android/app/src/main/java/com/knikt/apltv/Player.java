@@ -71,8 +71,41 @@ final class Player {
        box (a TCL with a Realtek chip placed a fifth of its frames a refresh early or late). ExoPlayer uses it only
        where the decoder and the sound both can, and plays as before otherwise. Not with a playback speed. */
     static volatile boolean tunnel = false;
+    /* (test build 18/12) Smooth 50 and 60 fps on MPEG-TS. An MPEG-TS channel never says its frame rate (media3's H.264 and
+       H.265 readers don't read it; an HLS playlist says it): with none, media3 sets no speed on the decoder and counts on
+       an "assumed minimum" of 30 frames a second (MediaCodecVideoRenderer, assumedMinimumCodecOperatingRate). A TV's chip
+       (an MStar, OMX.MS.AVC.Decoder, 18/12: 5642 pictures dropped for 335 shown) then decodes at its easy pace: 25 and 30
+       fps play, 50 and 60 fall behind, and the late pictures are dropped. TiviMate plays the same channel smoothly there.
+       So, with no frame rate known: the decoder told to run for 60 a second (KEY_OPERATING_RATE), up to Full HD (4K: only
+       a rate counted before), and the rate counted on that channel before given as its frame rate (KEY_FRAME_RATE). */
+    static volatile boolean speedHint = true;
+    static volatile float hintFps = 0;
+    static volatile float opRate = -1;
+    private static final class FastVideo extends androidx.media3.exoplayer.video.MediaCodecVideoRenderer {
+        FastVideo(android.content.Context c, androidx.media3.exoplayer.mediacodec.MediaCodecAdapter.Factory f, androidx.media3.exoplayer.mediacodec.MediaCodecSelector s,
+                  long join, boolean fallback, android.os.Handler h, androidx.media3.exoplayer.video.VideoRendererEventListener l) {
+            super(c, f, s, join, fallback, h, l, 50);
+        }
+        @Override protected float getCodecOperatingRateV23(float speed, Format format, Format[] formats) {
+            float r = super.getCodecOperatingRateV23(speed, format, formats);
+            if (r != CODEC_OPERATING_RATE_UNSET || !speedHint) return r;
+            float known = hintFps;
+            if (format.width > 1920 || format.height > 1088) return known > 30 ? known * speed : r;
+            return Math.max(known, 60f) * speed;
+        }
+        @Override protected android.media.MediaFormat getMediaFormat(Format format, String mime, CodecMaxValues max, float rate, boolean noPost, int tunnelId) {
+            android.media.MediaFormat m = super.getMediaFormat(format, mime, max, rate, noPost, tunnelId);
+            if (speedHint && hintFps > 0 && !m.containsKey(android.media.MediaFormat.KEY_FRAME_RATE)) m.setFloat(android.media.MediaFormat.KEY_FRAME_RATE, hintFps);
+            opRate = m.containsKey(android.media.MediaFormat.KEY_OPERATING_RATE) ? m.getFloat(android.media.MediaFormat.KEY_OPERATING_RATE) : -1;
+            return m;
+        }
+    }
     private static final class SyncedRenderers extends DefaultRenderersFactory {
         SyncedRenderers(android.content.Context c) { super(c); }
+        @Override protected void buildVideoRenderers(android.content.Context c, int mode, androidx.media3.exoplayer.mediacodec.MediaCodecSelector sel, boolean fallback,
+                android.os.Handler handler, androidx.media3.exoplayer.video.VideoRendererEventListener listener, long joining, java.util.ArrayList<androidx.media3.exoplayer.Renderer> out) {
+            out.add(new FastVideo(c, getCodecAdapterFactory(), sel, joining, fallback, handler, listener));
+        }
         /* (2.0, #33) MP2 sound (channels from satellite): our own decoder after the device's, for the devices with none
            (Fire TV Stick 4K Plus). A device that has one keeps it: the player takes the first renderer that can. */
         @Override protected void buildAudioRenderers(android.content.Context c, int mode, androidx.media3.exoplayer.mediacodec.MediaCodecSelector sel, boolean fallback,
@@ -153,7 +186,11 @@ final class Player {
         int[] bm = "extra".equals(bufMode) ? new int[]{20000, 60000, 9000, 12000} : "steady".equals(bufMode) ? new int[]{15000, 50000, 5000, 8000} : new int[]{15000, 50000, 2500, 5000};
         DefaultLoadControl load = new DefaultLoadControl.Builder().setBufferDurationsMs(bm[0], bm[1], bm[2], bm[3]).setTargetBufferBytes(bufferBytes).build();
         meter = new DefaultBandwidthMeter.Builder(act).build();
-        exo = new ExoPlayer.Builder(act, new SyncedRenderers(act).setEnableDecoderFallback(true))
+        builtAsync = asyncDecode;
+        SyncedRenderers rf = new SyncedRenderers(act);
+        rf.setEnableDecoderFallback(true);
+        if (asyncDecode) rf.forceEnableMediaCodecAsynchronousQueueing();      // (test build 18/12) Decoding: Fast
+        exo = new ExoPlayer.Builder(act, rf)
             .setTrackSelector(selector)
             .setBandwidthMeter(meter)
             .setMediaSourceFactory(new DefaultMediaSourceFactory(http, ex))
@@ -184,6 +221,10 @@ final class Player {
                 } else if (s == androidx.media3.common.Player.STATE_ENDED) event("ended", null);
             }
             @Override public void onPlayerError(PlaybackException e) {
+                int ec = e.errorCode;
+                if (asyncDecode && ec >= PlaybackException.ERROR_CODE_DECODER_INIT_FAILED && ec <= PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED) {
+                    asyncDecode = false; event("asyncfail", JSONObject.quote(e.getErrorCodeName()));
+                }
                 event("error", JSONObject.quote(e.getErrorCodeName() + (e.getCause() != null ? " " + e.getCause().getClass().getSimpleName() : "")));
             }
             @Override public void onTracksChanged(Tracks t) { readTracks(); }
@@ -255,6 +296,7 @@ final class Player {
                         if (dc.renderedOutputBufferCount != lastRendered || lastFrameAt == 0) { lastRendered = dc.renderedOutputBufferCount; lastFrameAt = now; }
                         else if (!stallSaid && now - lastFrameAt > 5000) { stallSaid = true; event("videostall", String.valueOf(dc.droppedBufferCount)); }
                         rateTick(dc, now);
+                        rateWindow(dc, now);
                         if (!hitchSaid) { int h = hitchesLastMinute(); if (h >= 4) { hitchSaid = true; event("hitches", String.valueOf(h)); } }
                     }
                 }
@@ -277,7 +319,8 @@ final class Player {
     /* ---------- AVPlay's calls ---------- */
     void open(String u) {
         ui.post(() -> {
-            if (exo != null && builtMode != null && !builtMode.equals(bufMode)) { exo.release(); exo = null; }
+            if (exo != null && ((builtMode != null && !builtMode.equals(bufMode)) || builtAsync != asyncDecode)) { exo.release(); exo = null; }
+            Float learnt = rates.get(u); hintFps = learnt != null ? learnt : 0;
             ensure();
             smoothReset();
             url = u; prepared = false; wantPlay = false; durationMs = 0; positionMs = 0; lastSummary = "";
@@ -582,7 +625,24 @@ final class Player {
     private int ptsN = 0, hitchN = 0, lateN = 0, frameN = 0;
     private long lastPts = -1, lastRel = -1, perUs = 0;
     private boolean hitchSaid = false;
-    private synchronized void smoothReset() { ptsN = 0; hitchN = 0; lateN = 0; frameN = 0; lastPts = -1; lastRel = -1; perUs = 0; hitchSaid = false; }
+    static volatile boolean asyncDecode = true;
+    private boolean builtAsync = true;
+    private static final java.util.Map<String, Float> rates = new java.util.concurrent.ConcurrentHashMap<>();
+    private long winT = 0; private int winAll = 0, winShown = 0;
+    private float streamFps = 0, shownFps = 0;
+    /* each half second: pictures in (shown + dropped + skipped) and shown, over a few seconds */
+    private void rateWindow(DecoderCounters dc, long now) {
+        int all = dc.renderedOutputBufferCount + dc.droppedBufferCount + dc.skippedOutputBufferCount, shown = dc.renderedOutputBufferCount;
+        if (winT == 0 || all < winAll) { winT = now; winAll = all; winShown = shown; return; }
+        long dt = now - winT;
+        if (dt < 3000) return;
+        float f = (all - winAll) * 1000f / dt, s = (shown - winShown) * 1000f / dt;
+        streamFps = streamFps == 0 ? f : streamFps * 0.5f + f * 0.5f; shownFps = shownFps == 0 ? s : shownFps * 0.5f + s * 0.5f;
+        winT = now; winAll = all; winShown = shown;
+        float snap = 0; for (float r : RATES) if (Math.abs(streamFps - r) / r < 0.06f) snap = r;
+        if (snap > 0 && url != null) { if (rates.size() > 400) rates.clear(); rates.put(url, snap); }
+    }
+    private synchronized void smoothReset() { winT = 0; streamFps = 0; shownFps = 0; ptsN = 0; hitchN = 0; lateN = 0; frameN = 0; lastPts = -1; lastRel = -1; perUs = 0; hitchSaid = false; }
     private synchronized void frameSeen(long pts, long rel) {
         long now = System.nanoTime();
         frameN++;
@@ -594,8 +654,9 @@ final class Player {
                 if (ptsN % 32 == 0) { int n = Math.min(ptsN, ptsD.length); long[] c = java.util.Arrays.copyOf(ptsD, n); java.util.Arrays.sort(c); perUs = c[n / 2]; }
             }
         }
-        if (lastRel >= 0 && perUs > 0) {
-            long gap = rel - lastRel, per = perUs * 1000L;
+        long pu = streamFps > 5 ? (long) (1e6 / streamFps) : perUs;
+        if (lastRel >= 0 && pu > 0) {
+            long gap = rel - lastRel, per = pu * 1000L;
             if (gap > Math.max(per * 5 / 2, 45000000L) && gap < 3000000000L) { hitchAt[hitchN % hitchAt.length] = android.os.SystemClock.elapsedRealtime(); hitchN++; }
         }
         lastPts = pts; lastRel = rel;
@@ -622,9 +683,11 @@ final class Player {
     private void smoothStats(JSONObject o) throws org.json.JSONException {
         synchronized (this) {
             int n = Math.min(ptsN, ptsD.length);
-            if (n >= 32 && perUs > 0) {
-                o.put("fpsc", Math.round(1e7 / perUs) / 10.0);
-                long dev = 0; for (int i = 0; i < n; i++) dev += Math.abs(ptsD[i] - perUs);
+            long pu = streamFps > 5 ? (long) (1e6 / streamFps) : perUs;
+            if (streamFps > 5) o.put("fpsc", Math.round(streamFps * 10) / 10.0);
+            if (shownFps > 0) o.put("shownFps", Math.round(shownFps * 10) / 10.0);
+            if (n >= 32 && pu > 0) {           // the provider's timing: each gap against the nearest whole number of pictures
+                long dev = 0; for (int i = 0; i < n; i++) { long m = ptsD[i] % pu; dev += Math.min(m, pu - m); }
                 o.put("jitter", Math.round(dev / (double) n / 100.0) / 10.0);           // ms
             }
             o.put("hitches", hitchesLastMinute());
@@ -635,7 +698,9 @@ final class Player {
         o.put("adec", aDec); o.put("akind", kindOf(aDec));
         o.put("buf", builtMode != null ? builtMode : bufMode);
         o.put("tunnel", tunnel);
+        o.put("oprate", Math.round(opRate)); o.put("async", builtAsync);
     }
+    void decoding(boolean fast, boolean hint) { asyncDecode = fast; speedHint = hint; }
     void bufferMode(String m) { bufMode = "steady".equals(m) || "extra".equals(m) ? m : "fast"; }
 
     /* (test build 17/12) Match Frame Rate (Settings > Playback): the screen at the channel's own rate while it plays full

@@ -1878,6 +1878,13 @@ window.TV_LANG_FR = {
         "Sur un téléphone, la bande-annonce du titre à la une se lance en haut de l'accueil, sans le son tant que tu ne l'actives pas.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vidéo plus fluide (tunneling)",
+    "{n} of {total} fps": "{n} sur {total} i/s",
+    "Decoding": "Décodage",
+    "Original": "Original",
+    "speed set to {n} fps": "vitesse réglée à {n} i/s",
+    "speed not set": "vitesse non réglée",
+    "Fast: 50 and 60 fps channels smooth on TVs whose chip slows down on MPEG-TS. Standard if a channel won't start. Original: as before.": "Rapide : les chaînes à 50 et 60 i/s fluides sur les TV dont la puce ralentit en MPEG-TS. Standard si une chaîne ne démarre pas. Original : comme avant.",
+    "This TV's decoder doesn't take Fast decoding: Standard now": "Le décodeur de cette TV n'accepte pas le décodage Rapide : Standard maintenant",
     "Trailer · sound on": "Bande-annonce · son activé",
     "Trailer · sound off · the Trailer button for sound": "Bande-annonce · sans son · le bouton Bande-annonce pour le son",
     "No trailer for this title": "Pas de bande-annonce pour ce titre",

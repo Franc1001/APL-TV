@@ -1901,6 +1901,13 @@ window.TV_LANG_PL = {
         "Na telefonie zwiastun polecanego tytułu odtwarza się u góry strony głównej, bez dźwięku, dopóki go nie włączysz.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Płynniejsze wideo (tunelowanie)",
+    "{n} of {total} fps": "{n} z {total} kl./s",
+    "Decoding": "Dekodowanie",
+    "Original": "Oryginalne",
+    "speed set to {n} fps": "szybkość ustawiona na {n} kl./s",
+    "speed not set": "szybkość nieustawiona",
+    "Fast: 50 and 60 fps channels smooth on TVs whose chip slows down on MPEG-TS. Standard if a channel won't start. Original: as before.": "Szybkie: kanały 50 i 60 kl./s płynne na telewizorach, których układ zwalnia przy MPEG-TS. Standardowe, jeśli kanał nie startuje. Oryginalne: jak wcześniej.",
+    "This TV's decoder doesn't take Fast decoding: Standard now": "Dekoder tego telewizora nie obsługuje Szybkiego dekodowania: teraz Standardowe",
     "Trailer · sound on": "Zwiastun · dźwięk włączony",
     "Trailer · sound off · the Trailer button for sound": "Zwiastun · bez dźwięku · przycisk Zwiastun włącza dźwięk",
     "No trailer for this title": "Brak zwiastuna dla tego tytułu",
