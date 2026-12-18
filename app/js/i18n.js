@@ -75,6 +75,7 @@
         var known = Object.prototype.hasOwnProperty.call(table, text);
         var s = known ? table[text] : String(text).replace(/^[a-z]+\|/, "");
         if (typeof s === "string" && s.indexOf("OK") >= 0) s = forHands(s, !known);         // (a text not translated yet: its English)
+        if (typeof s === "string" && s.indexOf("APL TV") >= 0) s = s.replace(/APL TV/g, "TiviHome");     // (the test build 18/12) its name: TiviHome
         if (vars) {
             s = String(s).replace(/\{(\w+)\}/g, function (m, k) {
                 return Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m;

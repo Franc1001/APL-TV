@@ -276,11 +276,11 @@
     function pickFeatured() {
         why = {};
         // little memory (core.js TV.SMALL): the new releases only (the trending titles need the whole catalog indexed)
-        var out = TV.SMALL ? [] : interleave(D.itemsIn("movies", "trend").slice(0, 12), D.itemsIn("series", "trend").slice(0, 8), "trend");
+        var out = lean() ? [] : interleave(D.itemsIn("movies", "trend").slice(0, 12), D.itemsIn("series", "trend").slice(0, 8), "trend");
         if (out.length < 6) out = out.concat(interleave(D.itemsIn("movies", "new").slice(0, 12), D.itemsIn("series", "new").slice(0, 8), "new").filter(function (x) { return out.indexOf(x) < 0; }));
         // (iPhone 08/12) nothing new nor trending (an M3U without dates, a catalog of old films): the best rated titles, else
         // the last ones added, called Featured. The banner was hidden and Home began with a row
-        if (!out.length && !TV.SMALL) out = interleave(D.itemsIn("movies", "top").slice(0, 12), D.itemsIn("series", "top").slice(0, 8), "pick");
+        if (!out.length && !lean()) out = interleave(D.itemsIn("movies", "top").slice(0, 12), D.itemsIn("series", "top").slice(0, 8), "pick");
         if (!out.length) out = interleave(D.itemsIn("movies", "recent").slice(0, 12), D.itemsIn("series", "recent").slice(0, 8), "pick");
         // titles already known to have an adult rating stay out of the banner (see TV.meta.bannerSafe)
         // and not what you already watched or put in My List (#57): the banner is for what you haven't seen
@@ -346,6 +346,14 @@
     /* (test build 18/12) Cinema (a TV, Home Banner: Full Screen): the title's picture sharp over the whole screen, slowly
        coming closer, a bigger title; 3 s on it, its trailer over the whole screen in the cinema's bands (2.39:1), the top
        bar and the rows away, the sound off until the Trailer button. ▼ or ▲: the rows or the tabs, the trailer stops. */
+    /* (test build 18/12) Light Mode keeps Home to New Movies and New Shows only with big lists (an IPTV account's movies
+       and series, tens of thousands: each row is TMDB's list matched against all of them). Your Stremio addons' lists
+       alone (the Movies and Series tabs off) are small: Home whole, its trending, top rated, services and genre rows. */
+    function lean() {
+        if (!TV.SMALL) return false;
+        var c = D.catalog(), n = c ? (c.movies.items.length + c.series.items.length) : 0;
+        return n > 4000;
+    }
     function cine() { return !TV.PHONE && !TV.PORTRAIT && !cardsOn(); }
     var trLayer = null;
     function trBox() {
@@ -948,7 +956,7 @@
         } });
         /* A device with little memory (core.js TV.SMALL): 2 catalogs, New Movies and New Shows, 20 covers each; no
            trending, top rated nor genre rows (each one is TMDB's list matched against the whole catalog, and its covers) */
-        var small = TV.SMALL, N = small ? 20 : 30;
+        var small = lean(), N = small ? 20 : 30;
         if (!small) addRow(T("Trending Movies"), D.itemsIn("movies", "trend").slice(0, 30), "poster", { sub: T("This week"), rid: "trendmovies" });
         if (!small) addRow(T("Trending Series"), D.itemsIn("series", "trend").slice(0, 30), "poster", { sub: T("This week"), rid: "trendseries" });
         if (!small && TV.meta.enabled() && TV.pref("platformRow") !== false) addRow(T("Streaming Services"), platformsShown(), "platform", { make: platformCard, rid: "platforms" });

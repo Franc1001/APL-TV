@@ -29,7 +29,7 @@ jobs:
       - name: A separate test app
         run: |
           sed -i 's/applicationId "com.knikt.apltv"/applicationId "com.knikt.apltv.test"/' android/app/build.gradle
-          sed -i 's/android:authorities="com.knikt.apltv.shelf"/android:authorities="com.knikt.apltv.test.shelf"/; s/android:label="APL TV"/android:label="APL TV Test"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:authorities="com.knikt.apltv.shelf"/android:authorities="com.knikt.apltv.test.shelf"/; s/android:label="APL TV"/android:label="TiviHome"/' android/app/src/main/AndroidManifest.xml
           grep -n 'applicationId' android/app/build.gradle
       - name: Build
         env:

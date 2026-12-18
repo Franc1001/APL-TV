@@ -134,6 +134,12 @@ big = fitted(fpath, "APL TV", 46, 150)
 draw.text((156, 58), "APL TV", fill=(255, 255, 255), font=big)
 draw.text((158, 112), "Live TV \u00b7 Sports", fill=(255, 190, 120), font=fitted(fpath, "Live TV \u00b7 Sports", 19, 150))
 os.makedirs(os.path.join(MAIN, "res", "drawable"), exist_ok=True)
+# (the test build 18/12) TiviHome: the banner drawn ahead (app/banner.png, 640 x 360), sharp on a TV (xhdpi)
+if os.path.exists(os.path.join(A, "banner.png")):
+    drawn = Image.open(os.path.join(A, "banner.png")).convert("RGB")
+    banner = drawn.resize((320, 180), Image.LANCZOS)
+    os.makedirs(os.path.join(MAIN, "res", "drawable-xhdpi"), exist_ok=True)
+    drawn.resize((640, 360), Image.LANCZOS).save(os.path.join(MAIN, "res", "drawable-xhdpi", "banner.png"))
 banner.save(os.path.join(MAIN, "res", "drawable", "banner.png"))
 
 # ---- the tools (on this PC: E:, where there is room; on GitHub: what the runner provides)
