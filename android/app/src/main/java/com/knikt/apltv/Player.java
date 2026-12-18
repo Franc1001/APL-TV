@@ -815,7 +815,7 @@ final class Player {
         o.put("tunnel", tunnel);
         o.put("oprate", Math.round(opRate)); o.put("async", builtAsync);
         Format vf = exo != null ? exo.getVideoFormat() : null;
-        o.put("engine", androidx.media3.common.MediaLibraryInfo.VERSION);
+        o.put("media3", androidx.media3.common.MediaLibraryInfo.VERSION);
         if (vf != null) o.put("pics", MimeTypes.VIDEO_H264.equals(vf.sampleMimeType) && tsGuess ? "guessed" : "markers");
     }
     void decoding(boolean fast, boolean hint) { asyncDecode = fast; speedHint = hint; }

@@ -879,7 +879,7 @@
         row(T("Video Decoder"), (s.tunnel ? T("Tunneled") + " · " : "") + dec(s.vdec, s.vkind));
         row(T("Sound Decoder"), dec(s.adec, s.akind));
         // (test build 18/12, 2) how the pictures of an MPEG-TS channel are told apart (Player.java TsFactory)
-        if (s.engine) row(T("Video Player"), "ExoPlayer (media3) " + s.engine);
+        if (s.media3) row(T("Video Player"), "ExoPlayer (media3) " + s.media3);
         if (s.pics) row(T("Pictures By"), s.pics === "guessed" ? T("Guessed (the channel has no markers)") : T("The stream's markers"));
         if (s.async !== undefined) {           // (test build 18/12) chosen here too: Fast, Standard, Original
             var dv = decName(TV.pref("decoding") || "standard") + " · " + (+s.oprate > 0 ? T("speed set to {n} fps", { n: +s.oprate }) : T("speed not set"));
