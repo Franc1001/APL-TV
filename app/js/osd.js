@@ -860,7 +860,10 @@
         row(T("Buffer"), s.buffered !== undefined && s.buffered >= 0 ? T("{n} s ahead", { n: Math.round(s.buffered) }) : "");
         row(T("Dropped Frames"), s.dropped !== undefined ? String(s.dropped) + (s.frames ? " / " + s.frames : "") : "");
         if (streamQ && streamQ.list.length > 1) row(T("Stream Quality"), streamQ.current === "auto" ? T("Automatic") : qName(streamQ.list.filter(function (q) { return q.id === streamQ.current; })[0] || {}));
-        row(T("Stream"), [s.format || "", s.engine || ""].filter(Boolean).join(" · "));
+        // (test build 18/12) Stream: MPEG-TS or HLS chosen here, for this channel or every one (Xtream channels)
+        var sv = [s.format || "", s.engine || ""].filter(Boolean).join(" · ");
+        if (sv && fmtChannel()) items.push({ label: T("Stream"), value: sv + " ›", keep: true, run: function () { openPop("format"); } });
+        else row(T("Stream"), sv);
         if (items.length < 2) { items.unshift({ label: T("Waiting for the picture…"), run: function () {} }); return items; }
         /* (test build 18/12) Smoothness: why a channel hitches on one device and not on another (Player.java smoothStats) */
         if (s.hitches === undefined) return items;
@@ -875,13 +878,55 @@
         function dec(name, kind) { return name ? (kind === "app" ? T("APL TV, software") : kind === "software" ? T("Android, software") : T("Device chip")) + " · " + name : ""; }
         row(T("Video Decoder"), (s.tunnel ? T("Tunneled") + " · " : "") + dec(s.vdec, s.vkind));
         row(T("Sound Decoder"), dec(s.adec, s.akind));
-        if (s.async !== undefined) row(T("Decoding"), (s.async ? T("Fast") : T("Standard")) + " · " + (+s.oprate > 0 ? T("speed set to {n} fps", { n: +s.oprate }) : T("speed not set")));
+        if (s.async !== undefined) {           // (test build 18/12) chosen here too: Fast, Standard, Original
+            var dv = decName(TV.pref("decoding") || "fast") + " · " + (+s.oprate > 0 ? T("speed set to {n} fps", { n: +s.oprate }) : T("speed not set"));
+            items.push({ label: T("Decoding"), value: dv + " ›", keep: true, run: function () { openPop("decoding"); } });
+        }
         var acc = TV.live && TV.live.accountNow && TV.live.accountNow();
         if (acc) row(T("Account"), acc.none ? (acc.none === "type" ? T("Not checked for this playlist") : T("The provider doesn't say")) :
             (acc.max ? T("{n} of {max} connections", { n: acc.active, max: acc.max }) : T("{n} connections", { n: acc.active })) + " · " + T("{n} s ago", { n: Math.max(0, Math.round((Date.now() - acc.at) / 1000)) }));
         var bm = TV.pref("liveBuffer") || "auto";
         if (TV.ANDROID) items.push({ label: T("Live Buffer"), value: bufName(bm) + (bm === "auto" ? " (" + bufName(s.buf || "fast") + ")" : "") + " ›", keep: true, run: function () { openPop("buffer"); } });
         return items;
+    }
+    /* (test build 18/12) Stream and Decoding, from Stream Info: the channel starts again with what you chose */
+    function fmtChannel() {
+        var ch = TV.live && TV.live.playingNow && TV.live.playingNow(), cur = TV.player.current && TV.player.current();
+        if (!ch || !cur || !cur.opts || !cur.opts.live) return null;
+        var src = TV.data.sourceOf(ch);
+        return src && src.type === "xtream" ? ch : null;
+    }
+    function decName(d) { return { standard: T("Standard"), original: T("Original") }[d] || T("Fast"); }
+    function formatItems() {
+        var ch = fmtChannel(), mine = !!TV.pref("liveFormatMine"), base = TV.pref("liveFormat") === "m3u8" ? "m3u8" : "ts";
+        var own = ch && !mine ? TV.data.chFormat(ch.id) : "", now = /\.m3u8(\?|$)/i.test((TV.player.current() || {}).url || "") ? "m3u8" : "ts";
+        function name(f) { return f === "m3u8" ? "HLS" : "MPEG-TS"; }
+        function again() { openPop("info"); if (TV.live && TV.live.restartNow) TV.live.restartNow(); }
+        var out = [{ head: T("This Channel") }];
+        ["ts", "m3u8"].forEach(function (f) {
+            out.push({ label: name(f), sub: f === "ts" ? T("Starts quicker, closest to live") : T("In pieces a few seconds long: often smoother on a TV"),
+                check: !!ch && now === f, run: function () {
+                    if (!ch) return;
+                    if (mine) TV.setPref("liveFormatMine", 0);          // a channel of its own: Automatic again, every other one as it was
+                    TV.data.setChFormat(ch.id, f, 0); again();
+                } });
+        });
+        out.push({ head: T("Every Channel") });
+        [["auto", T("Automatic"), T("MPEG-TS, and HLS by itself for a channel that freezes, remembered for it")], ["ts", "MPEG-TS", ""], ["m3u8", "HLS", ""]].forEach(function (o) {
+            out.push({ label: o[1], sub: o[2], check: o[0] === "auto" ? !mine && !own : mine && base === o[0], run: function () {
+                if (o[0] === "auto") { TV.setPref("liveFormatMine", 0); TV.setPref("liveFormat", TV.FIRETV || TV.IOS ? "m3u8" : "ts"); TV.setPref("noAutoHls", 0); }
+                else { TV.setPref("liveFormat", o[0]); TV.setPref("liveFormatMine", 1); }
+                again();
+            } });
+        });
+        return out;
+    }
+    function decodingItems() {
+        var cur = TV.pref("decoding") || "fast";
+        return [["fast", T("The decoder's speed set and its buffers handled as they come: for TVs whose chip slows down at 50 and 60 fps")],
+                ["standard", T("Its speed set only")], ["original", T("As before: neither")]].map(function (o) {
+            return { label: decName(o[0]), sub: o[1], check: o[0] === cur, run: function () { TV.setPref("decoding", o[0]); openPop("info"); } };   // js/settings.js: the channel again
+        });
     }
     /* (test build 18/12) Live Buffer, from Stream Info: the channel starts again with it */
     function bufName(m) { return { fast: T("Fast"), steady: T("Steady"), extra: T("Extra Steady"), auto: T("Automatic") }[m] || T("Automatic"); }
@@ -909,8 +954,8 @@
             return { label: m[1], sub: m[2], check: m[0] === cur, run: function () { TV.setPref("pictureMode", m[0]); TV.player.setPicture(m[0]); closePop(); } };
         });
     }
-    function itemsFor(kind) { return kind === "subs" ? subsItems() : kind === "picture" ? pictureItems() : kind === "quality" ? qualityItems() : kind === "info" ? infoItems() : kind === "buffer" ? bufferItems() : audioItems(); }
-    var POP_TITLE = { subs: "Subtitles", picture: "Picture Size", quality: "Quality", info: "Stream Info", audio: "Audio", buffer: "Live Buffer" };
+    function itemsFor(kind) { return kind === "subs" ? subsItems() : kind === "picture" ? pictureItems() : kind === "quality" ? qualityItems() : kind === "info" ? infoItems() : kind === "buffer" ? bufferItems() : kind === "format" ? formatItems() : kind === "decoding" ? decodingItems() : audioItems(); }
+    var POP_TITLE = { subs: "Subtitles", picture: "Picture Size", quality: "Quality", info: "Stream Info", audio: "Audio", buffer: "Live Buffer", format: "Stream", decoding: "Decoding" };
     var BTN_ICON = { subs: "cc", audio: "speaker", quality: "quality", picture: "aspect", pip: "pip", info: "info", more: "more" };
     /* Sync to a line: the next words of the subtitles are shown, OK the moment you hear them said, and the delay is
        set from that (a quarter of a second taken off for the time the thumb takes). ◀ ▶ another line. */
@@ -981,7 +1026,7 @@
                 "<span class='osd__poptxt'><b>" + esc(it.label) + "</b>" + (it.sub ? "<small>" + esc(it.sub) + "</small>" : "") + "</span>" + (it.value ? "<em>" + esc(it.value) + "</em>" : "") + "</div>";
         });
         popEl.innerHTML = html + (two ? "</div>" : "") + "</div>";
-        popEl.className = "osd__pop is-on" + (pop.kind === "info" ? " is-info" : "") + (two ? " is-two" : "") + (pop.kind === "buffer" ? " is-buffer" : "");
+        popEl.className = "osd__pop is-on" + (pop.kind === "info" ? " is-info" : "") + (two ? " is-two" : "") + (pop.kind === "buffer" || pop.kind === "format" || pop.kind === "decoding" ? " is-buffer" : "");
         var f = popEl.querySelector(".is-focused"), listBox = popEl.querySelector(".osd__poplist");
         if (f && listBox) listBox.scrollTop = Math.max(0, f.offsetTop - listBox.clientHeight / 2 + f.offsetHeight / 2);
     }
@@ -1004,7 +1049,7 @@
             pop.index = j; TV.sound.tick(); refreshPop(); return;
         }
         // (test build) Live Buffer: Back to Stream Info; Stream Info in two columns: ◀ ▶ from one to the other
-        if (pop.kind === "buffer" && TV.isBack(code)) { openPop("info"); return; }
+        if ((pop.kind === "buffer" || pop.kind === "format" || pop.kind === "decoding") && TV.isBack(code)) { openPop("info"); return; }
         if (pop.kind === "info" && (code === K.LEFT || code === K.RIGHT)) {
             var c2 = -1; items.forEach(function (it, k) { if (it.col2 && c2 < 0) c2 = k; });
             if (c2 > 0 && !TV.PORTRAIT) {
@@ -2391,6 +2436,7 @@
         }
     };
 
+    TV.osdVersions = function (c) { return variantsOf(c); };          // (test build 18/12) js/live.js: ▶ on a channel, its versions
     TV.osd = {
         live: live, vod: vodPlay, isOpen: function () { return open && !pip; }, tap: liveTap, leave: function () { if (open) finish(); }, screenNav: screen, buffering: buffering, error: error, codecHint: codecHint, number: number,
         close: function () { if (open) finish(); }, current: function () { return ch; }, voice: voice,

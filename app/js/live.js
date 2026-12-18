@@ -67,7 +67,7 @@
             onWindow: function (a, b) { for (var i = a; i < b; i++) { var c = cards.items[i]; if (c) TV.prefetchLogo(c.logo); } } });
         // List layout: the search, then every category one under the other
         side = el("div", "lv__side glass");
-        sideLens = el("div", "lvs__lens", TV.icon("search", 26) + "<span>" + esc(T("Search")) + "</span>");
+        sideLens = el("div", "lvs__lens", TV.icon("search", 26) + "<span>" + esc(T("Search Categories")) + "</span>");
         side.appendChild(sideLens);
         sideSort = el("div", "lvs__head");
         side.appendChild(sideSort);
@@ -77,6 +77,12 @@
         root.appendChild(side);
         sideList = new TV.HList({ clip: sideClip, inner: sideIn, step: 66, viewW: 800, vert: true, render: renderSide, onFocus: onSideFocus });
         built = true;
+    }
+    function lit(name) {           // (test build) what you typed, lit in the category's name
+        var f = fold(name), on = [], words = fold(catQ).split(/\s+/).filter(Boolean), i, k, out = "";
+        words.forEach(function (w) { var p = f.indexOf(w); if (p >= 0) for (k = p; k < p + w.length; k++) on[k] = 1; });
+        for (i = 0; i < name.length; i++) out += (on[i] && !on[i - 1] ? "<mark class='lvs__hit'>" : "") + esc(name.charAt(i)) + (on[i] && !on[i + 1] ? "</mark>" : "");
+        return out;
     }
     function renderSide(c, j) {
         if (!c) return el("div", "lvs__row");
@@ -88,7 +94,7 @@
         }
         var icon = c.id === "fav" ? TV.icon("star", 22) : c.mine ? TV.icon("tv", 22) : isPinned(c) ? TV.icon("pin", 22) : "";
         var r = el("div", "lvs__row" + (j === catIndex ? " is-current" : "") + (c.sub || subSet[c.id] ? " is-sub" : ""),
-            (icon ? "<span class='lvs__icon'>" + icon + "</span>" : "") + "<span class='lvs__name'>" + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + "</span>" +
+            (icon ? "<span class='lvs__icon'>" + icon + "</span>" : "") + "<span class='lvs__name'>" + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + (catQ && !c.none ? lit(c.name) : esc(c.name)) + "</span>" +
             (c.count ? "<span class='lvs__n'>" + c.count + "</span>" : ""));
         return r;
     }
@@ -154,7 +160,52 @@
         // first: every category in a list (a big account has hundreds: too many to scroll through here)
         // (the List layout: none, its column has them all)
         if (!listMode()) list.unshift({ id: "pick", name: T("Categories"), count: 0 });
+        // (test build 18/12) the column's search: the categories whose name has what you typed, of every account
+        if (listMode() && catQ) {
+            var words = fold(catQ).split(/\s+/).filter(Boolean);
+            var hits = shown.filter(function (c) { var n = fold((c.tag ? c.tag + " " : "") + c.name); return words.every(function (w) { return n.indexOf(w) >= 0; }); });
+            hits = sortCats(hits);
+            catHits = hits.length;
+            return hits.length ? hits : [{ id: "none", name: T("No category with “{q}”", { q: catQ }), count: 0, none: true }];
+        }
         return list;
+    }
+    /* (test build 18/12) ▶ on a channel (the List layout): its versions, 4K, Full HD, HD, HEVC... (the player's Quality,
+       js/osd.js variantsOf: its merged versions and the channels of the same name in your other categories). OK: full screen. */
+    function qualityMenu(c) {
+        if (!c) { TV.sound.edge(); return; }
+        var vs = TV.osdVersions ? TV.osdVersions(c) : [];
+        if (vs.length < 2) { TV.sound.edge(); TV.toast(T("Only one quality")); return; }
+        TV.sound.tick();
+        var on = playing && playing.id;
+        TV.menu(T("Quality") + " · " + (c.cname || c.name), vs.map(function (v) {
+            var cat = D.catOf ? D.catOf(v) : null;
+            var tag = !v.q && String(v.raw || v.name).match(/\b(HEVC|H\.?265|RAW|UHD|SD|\d{2,3}\s?FPS|BACKUP)\b/i);
+            return { label: v.q || (tag ? tag[1].toUpperCase() : T("Standard")), sub: (v.raw || v.name) + (cat && cat.name && v.cat !== c.cat ? " · " + cat.name : ""), check: v.id === on, focus: v.id === (on || c.id),
+                     run: function () { fullScreen(v); } };
+        }));
+    }
+    /* (test build 18/12) the search above the column: categories only, as you type (Search, the tab, for channels) */
+    var catQ = "", catHits = 0;
+    function fold(s) { s = String(s || "").toLowerCase(); try { s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {} return s; }
+    function lensLabel(typing) {
+        sideLens.classList.toggle("has-q", !!catQ);
+        sideLens.classList.toggle("is-typing", !!typing);
+        sideLens.innerHTML = TV.icon("search", 26) + (catQ || typing ? "<span class='lvs__q'>" + esc(catQ) + "</span>" + (catQ && !typing ? "<span class='lvs__x'>✕</span>" : "")
+            : "<span>" + esc(T("Search Categories")) + "</span>");
+    }
+    function setCatQ(q) {
+        q = String(q || "").replace(/^\s+/, "");
+        if (q === catQ) return;
+        catQ = q; catIndex = 0;
+        cats = categories(); buildChips(); paintChips();
+    }
+    function catSearch() {
+        var before = catQ;
+        lensLabel(true);
+        TV.editText({ value: catQ, onInput: function (v) { setCatQ(v); lensLabel(true); },
+            onDone: function (v) { setCatQ(String(v || "").trim()); lensLabel(false); if (catQ && cats.length && !cats[0].none) { lens = false; catIndex = 0; paintChips(); } },
+            onCancel: function () { setCatQ(before); lensLabel(false); } });
     }
     /* the accounts of the categories shown, in the order of Settings' playlists; null: one account only */
     var subSet = {};                                       // the categories shown under their account's line
@@ -264,7 +315,7 @@
         chipsSig = sig;
         if (listMode()) {                    // the List layout: the column, no chips
             chipStrip.innerHTML = ""; chipEls = []; lensEl = null; lens = false;
-            sideSort.innerHTML = "<span class='lvs__title'>" + esc(T("Categories")) + " · " + realCats + "</span><span class='lvs__sort'>" + TV.icon("sort", 22) + "<span>" + esc(sortLabel()) + "</span></span>";
+            sideSort.innerHTML = "<span class='lvs__title'>" + esc(T("Categories")) + " · " + (catQ ? catHits + " / " + realCats : realCats) + "</span><span class='lvs__sort'>" + TV.icon("sort", 22) + "<span>" + esc(sortLabel()) + "</span></span>";
             sideList.set(cats, catIndex);
             return;
         }
@@ -311,7 +362,7 @@
     }
     function loadCategory(keepId) {
         var c = cats[catIndex];
-        if (!c || c.id === "pick" || c.acc) return;
+        if (!c || c.id === "pick" || c.acc || c.none) return;
         shownCat = c.id;
         TV.setPref("liveCat", c.id);
         var items = D.channelsIn(c.id), idx = 0;
@@ -809,7 +860,7 @@
             case K.UP: return cards.move(-1);                // the first channel: up to the tabs
             case K.DOWN: if (!cards.move(1)) TV.sound.edge(); return true;
             case K.LEFT: lens = false; sortF = false; zone = "chips"; cards.setActive(false); paintChips(); TV.sound.tick(); return true;
-            case K.RIGHT: TV.sound.edge(); return true;
+            case K.RIGHT: qualityMenu(cards.current()); return true;          // (test build 18/12) ▶: its versions
             case K.PLAY: case K.PLAYPAUSE: if (cards.current()) fullScreen(cards.current()); return true;
         }
         return false;
@@ -908,7 +959,7 @@
         },
         ok: function () {
             if (listMode() && zone === "chips" && sortF) { sortMenu(); return; }
-            if (zone === "chips" && lens) { TV.openSearch(); return; }
+            if (zone === "chips" && lens) { if (listMode()) catSearch(); else TV.openSearch(); return; }
             if (zone === "chips" && cats[catIndex] && cats[catIndex].id === "pick") {
                 var cur = TV.pref("liveCat");
                 pickCategory(cur, function (c) {
@@ -961,6 +1012,7 @@
         },
         /* Back (#47, as in TiviMate): deep in a list, to its first channel; there, to All Channels; then out as before */
         backHandled: function () {
+            if (catQ && zone === "chips") { setCatQ(""); lensLabel(false); TV.sound.tick(); return true; }      // (test build) Back: the search away first
             if (zone === "chips") { zone = "cards"; cards.setActive(true); paintChips(); return true; }
             if (cards.items.length && cards.index > 0) { cards.focus(0); TV.sound.tick(); return true; }
             var all = -1;

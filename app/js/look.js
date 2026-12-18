@@ -27,7 +27,14 @@
         ["violet", T("Violet"), ["#3f2d66", "#1f1734", "#0f0b19"]],
         ["forest", T("Forest"), ["#1f4a3a", "#10261e", "#08120e"]],
         ["wine", T("Wine"), ["#52202f", "#28101a", "#13080c"]],
-        ["amber", T("Amber"), ["#4d3a1f", "#261c10", "#120d08"]]
+        ["amber", T("Amber"), ["#4d3a1f", "#261c10", "#120d08"]],
+        // (test build 18/12) more: colours only, nothing more to draw
+        ["midnight", T("Midnight Blue"), ["#1e2f6b", "#101a3d", "#080d1f"]],
+        ["teal", T("Teal"), ["#0f5552", "#082c2b", "#041615"]],
+        ["rose", T("Rose"), ["#5c2a48", "#2e1524", "#170a12"]],
+        ["sunset", T("Sunset"), ["#5e3016", "#2f180b", "#170c06"]],
+        ["steel", T("Steel"), ["#33404d", "#1a2028", "#0d1014"]],
+        ["black", T("Pure Black"), ["#121212", "#070707", "#000000"]]
     ];
     // Apple's colours (dark mode); fg: the text on a selection in that colour
     var ACCENTS = [
@@ -40,15 +47,19 @@
         ["yellow", T("Yellow"), "#ffd60a", "#1c1c1e"],
         ["green", T("Green"), "#30d158", "#1c1c1e"],
         ["mint", T("Mint"), "#63e6e2", "#1c1c1e"],
-        ["graphite", T("Graphite"), "#98989d", "#1c1c1e"]
+        ["graphite", T("Graphite"), "#98989d", "#1c1c1e"],
+        ["mango", T("Mango"), "#ff8a1f", "#1c1c1e"],
+        ["teal", T("Teal"), "#2ec4b6", "#1c1c1e"],
+        ["gold", T("Gold"), "#e8b33d", "#1c1c1e"],
+        ["cyan", T("Cyan"), "#22d3ee", "#1c1c1e"]
     ];
-    var GLASS = [["clear", T("See-Through")], ["normal", T("Standard")], ["frosted", T("Frosted")], ["solid", T("Solid")]];
+    var GLASS = [["clear", T("See-Through")], ["normal", T("Standard")], ["frosted", T("Frosted")], ["solid", T("Solid")], ["dark", T("Dark Glass")], ["light", T("Light Glass")], ["tinted", T("Tinted Edge")]];
     // the letters (css/tv.css html.font-*): Inter, APL TV's own, or one of five open-licence fonts in app/fonts
     // (Home) the featured titles: cards side by side, or the title over the whole screen
     var BANNER = [["cards", "Cards"], ["full", "Full Screen"]];
     var SPEED = [["5", "Every 5 Seconds"], ["8", "Every 8 Seconds"], ["10", "Every 10 Seconds"], ["15", "Every 15 Seconds"], ["off", "Off"]];
     var DESC = [["2", "2 Lines"], ["3", "3 Lines"], ["off", "Hidden"]];
-    var FONTS = [["inter", "Inter"], ["roboto", "Roboto"], ["poppins", "Poppins"], ["montserrat", "Montserrat"], ["dmsans", "DM Sans"], ["firasans", "Fira Sans"]];
+    var FONTS = [["inter", "Inter"], ["roboto", "Roboto"], ["poppins", "Poppins"], ["montserrat", "Montserrat"], ["dmsans", "DM Sans"], ["firasans", "Fira Sans"], ["opensans", "Open Sans"], ["sourcesans", "Source Sans"]];
     var CARDS = [["poster", T("Posters")], ["landscape", T("Landscape")]];
     var BAR = [["words", T("Words")], ["icons", T("Icons")], ["both", T("Icons and Words")]];
     var ANIM = [["off", T("Off")], ["aurora", T("Aurora")], ["stars", T("Stars")], ["bokeh", T("Bokeh")], ["waves", T("Waves")], ["snow", T("Snow")], ["nebula", T("Nebula")]];
@@ -59,7 +70,8 @@
     function glass() { return find(GLASS, TV.pref("glass") || "normal")[0]; }
     function anim() { return find(ANIM, TV.pref("animBg"))[0]; }
     // the animated background stays off where it would cost: Reduce Motion, Light Mode (js/core.js TV.SMALL)
-    function animOn() { return anim() !== "off" && !TV.pref("reduceMotion") && !TV.SMALL; }
+    // (test build 18/12) Light Mode too: its lighter one (css/tv2.css html.lite .bg__anim: 2 layers, slower); off with Reduce Motion
+    function animOn() { return anim() !== "off" && !TV.pref("reduceMotion"); }
 
     var layer = null;
     function animLayer() {
@@ -96,6 +108,7 @@
         var mc = TV.pref("matchCards") || "large";
         h.classList.toggle("mc-medium", mc === "medium"); h.classList.toggle("mc-small", mc === "small");
         h.classList.toggle("bar-both", bar === "both");
+        h.classList.toggle("has-anim", animOn());          // (test build) css/tv2.css: Live TV's frame away while nothing plays
         animLayer();
     }
 
@@ -157,8 +170,9 @@
               run: function () { TV.setPref("bannerGlow", TV.pref("bannerGlow") === false); redraw(); } },
             row(T("Movie and Series Cards"), "cardShape", CARDS, T("In the rows of Home, Movies and Series: the poster, or a wide picture of the movie with its title. Light Mode keeps the posters."), "poster"),
             row(T("Top Bar"), "topBar", BAR, T("The tabs at the top in words, in icons (the name shows on the tab you are on), or both."), "words"),
-            row(T("Animated Background"), "animBg", ANIM, TV.pref("reduceMotion") || TV.SMALL
-                ? T("A slow movement behind the pages, never under a video. Off for now: Reduce Motion or Light Mode is on.")
+            row(T("Animated Background"), "animBg", ANIM, TV.pref("reduceMotion")
+                ? T("A slow movement behind the pages, never under a video. Off for now: Reduce Motion is on.")
+                : TV.SMALL ? T("A slow movement behind the pages, never under a video: a lighter one in Light Mode. Only on this screen.")
                 : T("A slow movement behind the pages, never under a video. Only on this screen."), "off")
         ];
         return { title: T("Appearance"), icon: "star", desc: T("The colours of APL TV, its glass, its cards and its top bar."), preview: preview, rebuild: function () { return page(push, choose, redraw); }, rows: rows };

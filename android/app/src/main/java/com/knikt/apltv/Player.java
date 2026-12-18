@@ -637,10 +637,20 @@ final class Player {
         long dt = now - winT;
         if (dt < 3000) return;
         float f = (all - winAll) * 1000f / dt, s = (shown - winShown) * 1000f / dt;
+        // (18/12) a decoder dropping by the thousand (a Felsen TV, HiSilicon: 59308 dropped, "968 fps"): the rate from the
+        // pictures' own times instead, the shortest gap that comes often (a tenth of them) between two shown in a row
+        if (f > 75 || f < 5) { float p = ptsRate(); if (p > 0) f = p; else return; }
         streamFps = streamFps == 0 ? f : streamFps * 0.5f + f * 0.5f; shownFps = shownFps == 0 ? s : shownFps * 0.5f + s * 0.5f;
         winT = now; winAll = all; winShown = shown;
         float snap = 0; for (float r : RATES) if (Math.abs(streamFps - r) / r < 0.06f) snap = r;
         if (snap > 0 && url != null) { if (rates.size() > 400) rates.clear(); rates.put(url, snap); }
+    }
+    private synchronized float ptsRate() {
+        int n = Math.min(ptsN, ptsD.length);
+        if (n < 16) return 0;
+        long[] c = java.util.Arrays.copyOf(ptsD, n); java.util.Arrays.sort(c);
+        long d = c[n / 10];
+        return d > 0 ? 1e6f / d : 0;
     }
     private synchronized void smoothReset() { winT = 0; streamFps = 0; shownFps = 0; ptsN = 0; hitchN = 0; lateN = 0; frameN = 0; lastPts = -1; lastRel = -1; perUs = 0; hitchSaid = false; }
     private synchronized void frameSeen(long pts, long rel) {
