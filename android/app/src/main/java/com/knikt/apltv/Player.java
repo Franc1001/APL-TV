@@ -403,6 +403,9 @@ final class Player {
         @Override public synchronized ExtractorsFactory setSubtitleParserFactory(androidx.media3.extractor.text.SubtitleParser.Factory f) {
             parsers = f; base.setSubtitleParserFactory(f); return this;
         }
+        @Override public synchronized ExtractorsFactory experimentalSetCodecsToParseWithinGopSampleDependencies(int codecs) {
+            base.experimentalSetCodecsToParseWithinGopSampleDependencies(codecs); return this;
+        }
         @Override public Extractor[] createExtractors() { return createExtractors(Uri.EMPTY, new java.util.HashMap<>()); }
         @Override public synchronized Extractor[] createExtractors(Uri uri, java.util.Map<String, List<String>> headers) {
             Extractor[] a = base.createExtractors(uri, headers);
@@ -812,6 +815,7 @@ final class Player {
         o.put("tunnel", tunnel);
         o.put("oprate", Math.round(opRate)); o.put("async", builtAsync);
         Format vf = exo != null ? exo.getVideoFormat() : null;
+        o.put("engine", androidx.media3.common.MediaLibraryInfo.VERSION);
         if (vf != null) o.put("pics", MimeTypes.VIDEO_H264.equals(vf.sampleMimeType) && tsGuess ? "guessed" : "markers");
     }
     void decoding(boolean fast, boolean hint) { asyncDecode = fast; speedHint = hint; }
