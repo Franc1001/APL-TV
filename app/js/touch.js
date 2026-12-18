@@ -193,7 +193,7 @@
                 ".sfav__tile, .sfav__key, .setup__row, .scal__day, .tab, .chip, .pv__btn, .pv__tab, .osd__skip, .osd__nextcard, .mvt, " +
                 ".kb__key, .search__field, .who__p, .who__manage, .rate__b, .pin__k, " +
                 ".lvs__row, .lvs__lens, .lvs__head" +       // (Live TV's List layout: its column; never focused by keys on a tablet, so never learned)
-                ", .csheet__row, .csheet__sort, .csheet__done, .plv__act";   // (test build 18/12) TiviHome Phone: the sheet of categories (js/live.js catSheet)
+                ", .csheet__row, .csheet__sort, .csheet__done, .plv__act, .sp__act";   // (test build 18/12) TiviHome Phone: the sheet of categories (js/live.js catSheet)
     var LEARNED = {}, itemSel = null;
     function items() { if (!itemSel) { var k = Object.keys(LEARNED); itemSel = ITEMS + (k.length ? ", ." + k.join(", .") : ""); } return itemSel; }
     function itemAt(x, y, el) {

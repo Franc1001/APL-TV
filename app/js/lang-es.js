@@ -1974,6 +1974,10 @@ window.TV_LANG_ES = {
         "En un móvil, el tráiler del título destacado se reproduce arriba en Inicio, sin sonido hasta que lo actives.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo más fluido (tunneling)",
+    "No matches that day.": "No hay partidos ese día.",
+    "Search countries, competitions and teams": "Buscar países, competiciones y equipos",
+    "Your Leagues": "Tus ligas",
+    "Your Teams": "Tus equipos",
     "All Playlists": "Todas las listas",
     "History": "Historial",
     "Cinematic": "Cine",

@@ -2352,6 +2352,68 @@ html.is-phoneapp.is-portrait:not(.is-wide) .phead.is-on { background: linear-gra
 .home__logo b { font-weight: inherit; color: #ff8a3d; }
 /* == end phoneapp: home == */
 
+/* == phoneapp: sports == */
+/* (test build 18/12) TiviHome Phone's Sports (js/sports.js pDraw): the day and a search, Live Now wide, Your Leagues and
+   Your Teams in tiles, the day's matches in posters; a competition's or a team's page with ‹ back */
+.sp__lead { padding: 6px 30px 8px; }
+.sp__date { font-size: 26px; color: rgba(255,255,255,0.55); margin: 4px 4px 16px; }
+.sp__search { display: flex; align-items: center; gap: 16px; height: 88px; padding: 0 26px; border-radius: 24px; background: rgba(255,255,255,0.09); color: rgba(255,255,255,0.5); font-size: 28px; }
+.sp__search svg { width: 34px; height: 34px; flex: none; }
+.sp__search:active { background: rgba(255,255,255,0.14); }
+.sp__ptop { display: flex; align-items: center; gap: 20px; height: 110px; }
+.sp__ptop .sp__act { flex: none; width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); color: #fff; }
+.sp__ptop .sp__act svg { width: 38px; height: 38px; }
+.sp__plogo { flex: none; width: 70px; height: 70px; background: center / contain no-repeat; }
+.sp__pname { flex: 1; min-width: 0; font-size: 44px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp__none { padding: 60px 30px; font-size: 30px; color: rgba(255,255,255,0.55); text-align: center; }
+/* Live Now: wide cards across, a little of the next one showing */
+html.is-phoneapp #v-sports { background: radial-gradient(120% 100% at 20% 0%, var(--theme-a, #2a3550) 0%, var(--theme-b, #161c2b) 48%, var(--theme-c, #0d1018) 100%); }
+html.is-phoneapp .row--wide .row__clip { --row-h: 530px !important; height: 530px; }
+html.is-phoneapp .row--wide .card.mc { width: 620px !important; }
+html.is-phoneapp .row--wide .mc__art { width: 620px !important; height: 340px !important; border-radius: 28px; }
+html.is-phoneapp .row--wide .mc__crest { width: 110px; height: 110px; margin: -55px 0 0 -55px; }
+html.is-phoneapp .row--wide .mc__board { height: 120px; margin-top: -60px; }
+html.is-phoneapp .row--wide .mc__board .mc__crest { width: 84px; height: 84px; margin: 0 0 0 26px; }
+html.is-phoneapp .row--wide .mc__board .mc__crest:last-child { margin: 0 26px 0 0; }
+html.is-phoneapp .row--wide .mc__board b { font-size: 60px; }
+html.is-phoneapp .row--wide .mc__board span { width: 100px; height: 38px; border-radius: 19px; font-size: 20px; }
+html.is-phoneapp .row--wide .mc__badge { top: 18px; left: 18px; height: 40px; padding: 0 16px; border-radius: 20px; font-size: 20px; }
+html.is-phoneapp .row--wide .mc__cap { margin-top: 16px; font-size: 30px; font-weight: 700; }
+html.is-phoneapp .row--wide .mc__sub { height: 34px; font-size: 22px; }
+/* Your Leagues, Your Teams: square tiles, the logo on a card, "2 live" on it */
+html.is-phoneapp .row--tiles .row__clip { --row-h: 330px !important; height: 330px; }
+.sptile { width: 220px !important; }
+.sptile__pic { position: relative; width: 220px; height: 220px; border-radius: 30px; background: center 58% / 58% no-repeat rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; }
+.sptile--team .sptile__pic { border-radius: 30px; }
+.sptile__pic b { font-size: 54px; font-weight: 800; color: rgba(255,255,255,0.85); }
+.sptile__live { position: absolute; left: 14px; top: 14px; height: 36px; padding: 0 12px; border-radius: 18px; display: flex; align-items: center; font-size: 19px; font-weight: 800; color: #fff; background: var(--live, #ff453a); }
+.sptile__n { margin-top: 14px; font-size: 25px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sptile__s { margin-top: 4px; font-size: 21px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.is-phoneapp .row--tiles .card.sptile:active .sptile__pic { background-color: rgba(255,255,255,0.14); }
+html.is-phoneapp .row--tiles .card.sptile.is-focused { transform: none; box-shadow: none; }
+/* == end phoneapp: sports == */
+
+/* == phoneapp: watch on == */
+/* (test build 18/12) TiviHome Phone, a match's page: Where to Watch's channels one under the other (as "Watch on"):
+   the logo, the channel's name, ▶ at the right; LIVE on the logo while it plays */
+html.is-phoneapp .match__body--where .row__clip { height: auto !important; overflow: visible !important; touch-action: pan-y; }
+html.is-phoneapp .match__body--where .row__strip { position: relative; left: 0 !important; top: 0; display: flex !important; flex-direction: column; gap: 14px; width: auto;
+    padding: 6px 26px 20px !important; box-sizing: border-box; transform: none !important; }
+html.is-phoneapp .match__body--where .card--channel { position: relative; width: auto !important; height: 124px; margin: 0; display: flex; align-items: center; gap: 22px;
+    padding: 0 96px 0 14px; border-radius: 26px; background: rgba(255,255,255,0.08); box-shadow: none; transform: none; box-sizing: border-box; }
+html.is-phoneapp .match__body--where .card--channel:active { background: rgba(255,255,255,0.15); }
+html.is-phoneapp .match__body--where .card--channel.is-focused { transform: none; box-shadow: none; }
+html.is-phoneapp .match__body--where .card--channel .card__art { position: relative; flex: none; width: 140px !important; height: 96px !important; border-radius: 16px; background: rgba(0,0,0,0.25); box-shadow: none; }
+html.is-phoneapp .match__body--where .card--channel .card__logo { font-size: 20px; }
+html.is-phoneapp .match__body--where .card--channel .card__now, html.is-phoneapp .match__body--where .card--channel .card__bar { display: none !important; }
+html.is-phoneapp .match__body--where .card--channel .card__live { top: auto; bottom: 6px; left: 6px; transform: scale(0.8); transform-origin: left bottom; }
+html.is-phoneapp .match__body--where .card--channel .card__cap { flex: 1; min-width: 0; margin: 0; font-size: 29px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.is-phoneapp .match__body--where .card--channel::after { content: ""; position: absolute; right: 26px; top: 50%; width: 52px; height: 52px; margin-top: -26px; border-radius: 50%;
+    background: var(--blue, #c0a373) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M9 6.5v11l9-5.5z' fill='%231c1c1e'/></svg>") center / 30px no-repeat; }
+html.is-phoneapp .match__tabs.seg .chip.is-focused { background: none; color: rgba(255,255,255,0.72); transform: none; box-shadow: none; }
+html.is-phoneapp .match__tabs.seg .chip.is-current, html.is-phoneapp .match__tabs.seg .chip.is-current.is-focused { background: rgba(255,255,255,0.2); color: #fff; }
+/* == end phoneapp: watch on == */
+
 /* ---- GENERATED by tools/make-build.py from the gaps above: do not edit ---- */
 .no-gap * { row-gap: 0 !important; column-gap: 0 !important; }
 .no-gap .tabs > * + * { margin-left: 4px; }
@@ -2622,6 +2684,13 @@ html.is-phoneapp.is-portrait:not(.is-wide) .phead.is-on { background: linear-gra
 .no-gap .plv__pill > .dot { margin-left: calc(14px + 12px); }
 .no-gap .plv__minibar > * + * { margin-left: 12px; }
 .no-gap .plv__minibar > .dot { margin-left: calc(14px + 12px); }
+.no-gap .sp__search > * + * { margin-left: 16px; }
+.no-gap .sp__search > .dot { margin-left: calc(14px + 16px); }
+.no-gap .sp__ptop > * + * { margin-left: 20px; }
+.no-gap .sp__ptop > .dot { margin-left: calc(14px + 20px); }
+.no-gap html.is-phoneapp .match__body--where .row__strip > * + * { margin-top: 14px; }
+.no-gap html.is-phoneapp .match__body--where .card--channel > * + * { margin-left: 22px; }
+.no-gap html.is-phoneapp .match__body--where .card--channel > .dot { margin-left: calc(14px + 22px); }
 .no-gap .sfav__count, .no-gap .pv__end, .no-gap .osd__liveicons, .no-gap .phead__me, .no-gap .csheet__done { margin-left: auto !important; }
 html.has-tx .hero__meta { font-size: calc(25px * var(--tx, 1)); }
 html.has-tx .hero__desc { font-size: calc(27px * var(--tx, 1)); }
@@ -2689,4 +2758,5 @@ html.has-tx.hc-small .view--home .card__cap { font-size: calc(21px * var(--tx, 1
 html.has-tx.hc-large .view--home .card__cap { font-size: calc(25px * var(--tx, 1)); }
 html.has-tx.is-phoneapp .is-plv .lv__cards.is-down .lcard__t { font-size: calc(27px * var(--tx, 1)); }
 html.has-tx.is-phoneapp .is-plv .lv__cards.is-down .lcard__p { font-size: calc(24px * var(--tx, 1)); }
+html.has-tx.is-phoneapp .match__body--where .card--channel .card__cap { font-size: calc(29px * var(--tx, 1)); }
 /* ---- end of the generated spacing ---- */

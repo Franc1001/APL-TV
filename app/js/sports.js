@@ -1625,6 +1625,7 @@
             zone = -1; paint(); return;
         }
         msg("");
+        if (posters() && dayOff !== "next" && dayOff !== "past") { pDraw(list, my); restore(wasKey, wasId); return; }
         var f = featured();
         if (f.list.length) { var h = new Hero(f); strips.push(h); rowsEl.appendChild(h.root); }
         if (dayOff === "past") my.sort(function (a, b) { return b.start - a.start; });
@@ -1675,6 +1676,76 @@
         paint();
     }
     function posters() { return TV.PHONE_APP && TV.PORTRAIT && !TV.WIDE; }
+    /* ---------- (test build 18/12) TiviHome Phone's Sports ----------
+       The day and a search; Live Now, wide; Your Leagues (the competitions playing that day, each with how many are
+       live); Your Teams; then the day's matches in posters, two by two. A competition or a team touched: a page of its
+       own (‹ back), its matches live and of the day. */
+    var pPage = null, pPend = null;        // { kind: "league" | "team", key, name, logo }
+    function pAct(html, act) { return "<span class='sp__act' data-act='" + esc(act) + "'>" + html + "</span>"; }
+    function pLeagues(list) {
+        var by = {}, out = [];
+        list.forEach(function (m) {
+            if (!activeKey(m)) return;
+            var k = m.lkey, o = by[k];
+            if (!o) { o = by[k] = { pl: "league", key: k, name: T(m.league[1]), sub: m.league[3] ? T(m.league[3]) : T(sportOf(m.sport) ? sportOf(m.sport).label : ""), logo: logos[k] || "", n: 0, live: 0, rank: leagueRank(m) }; out.push(o); }
+            o.n++; if (isLive(m)) o.live++;
+        });
+        return out.sort(function (a, b) { return (b.live > 0) - (a.live > 0) || a.rank - b.rank; });
+    }
+    function pTeams() {
+        var f = chosen();
+        return f ? f.teams.map(function (t) { return { pl: "team", key: t.s + ":" + t.id, id: t.id, s: t.s, name: t.n, logo: t.logo || "" }; }) : [];
+    }
+    function pTile(o) {
+        var c = el("div", "card sptile" + (o.pl === "team" ? " sptile--team" : ""));
+        c._m = o;
+        var pic = el("div", "sptile__pic");
+        if (o.logo) pic.style.backgroundImage = crestBg(o.logo, 160);
+        else pic.innerHTML = "<b>" + esc(String(o.name || "?").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 3).toUpperCase()) + "</b>";
+        if (o.live) pic.appendChild(el("span", "sptile__live", "● " + esc(T("{n} live", { n: o.live }))));
+        c.appendChild(pic);
+        c.appendChild(el("div", "sptile__n", esc(o.name)));
+        if (o.sub || o.n) c.appendChild(el("div", "sptile__s", esc(o.sub || (o.n > 1 ? T("{n} matches", { n: o.n }) : T("1 match")))));
+        return c;
+    }
+    function pRow(key, title, items, make, cls, mark) {
+        var s = new TV.Strip({ title: title, items: items, kind: "match", height: 300, gap: 22, left: 80, make: make });
+        s.key = key;
+        s.root.classList.add(cls);
+        if (mark) { var t = s.root.querySelector(".row__title"); if (t) t.insertBefore(el("i", "row__mark is-live"), t.firstChild); }
+        strips.push(s);
+        rowsEl.appendChild(s.root);
+        return s;
+    }
+    function pDraw(list, my) {
+        var lead = el("div", "sp__lead");
+        if (pPage) {
+            lead.innerHTML = "<div class='sp__ptop'>" + pAct(TV.icon("back", 30), "back") + (pPage.logo ? "<i class='sp__plogo' style='background-image:" + esc(crestBg(pPage.logo, 120)) + "'></i>" : "") +
+                "<span class='sp__pname'>" + esc(pPage.name) + "</span></div>";
+            rowsEl.appendChild(lead);
+            var mine2 = list.concat(my.filter(function (m) { return list.indexOf(m) < 0; })).filter(function (m) {
+                return pPage.pl === "league" ? m.lkey === pPage.key : m.sport === pPage.s && (String(m.home.id) === String(pPage.id) || String(m.away.id) === String(pPage.id));
+            }).sort(byRank);
+            var lv = mine2.filter(isLive), rest = mine2.filter(function (m) { return !isLive(m); });
+            if (lv.length) addRow("plive", T("Live Now"), lv, true, "", "live");
+            if (rest.length) addRow("pday", pPage.pl === "team" ? T("Matches") : T("Today"), rest, true, rest.length > 1 ? T("{n} matches", { n: rest.length }) : T("1 match"));
+            if (!mine2.length) rowsEl.appendChild(el("div", "sp__none", esc(T("No matches that day."))));
+            return;
+        }
+        var d = new Date(); if (dayOff && typeof dayOff === "number") d = new Date(dayStart(dayOff));
+        lead.innerHTML = "<div class='sp__date'>" + esc(longDay(d.getTime())) + "</div>" + pAct(TV.icon("search", 28) + "<span>" + esc(T("Search countries, competitions and teams")) + "</span>", "search").replace("sp__act'", "sp__act sp__search'");
+        rowsEl.appendChild(lead);
+        var live = list.filter(isLive).filter(activeKey).sort(function (a, b) { return leagueRank(a) - leagueRank(b) || byTime(a, b); });
+        if (live.length) addRow("live", T("Live Now"), live, true, "", "live");
+        var lgs = pLeagues(list);
+        if (lgs.length) pRow("leagues", T("Your Leagues"), lgs, pTile, "row--tiles");
+        var tms = pTeams();
+        if (tms.length) pRow("teams", T("Your Teams"), tms, pTile, "row--tiles");
+        var wall = list.filter(function (m) { return activeKey(m) && !isLive(m); }).sort(function (a, b) { return byRank(a, b) || leagueRank(a) - leagueRank(b); });
+        if (wall.length) addRow("day", dayOff === 0 ? T("Today") : T("Matches"), wall, true, wall.length > 1 ? T("{n} matches", { n: wall.length }) : T("1 match"));
+    }
+    function pOpen(o) { pPage = o; zone = -1; drawRows(); if (page) page.scrollTop = 0; }
+    function pBack() { if (!pPage) return false; pPage = null; drawRows(); return true; }
     /* A row; its title starts with the competition's logo, a star (My Teams) or a red dot (Live Now) */
     function addRow(key, title, items, withLeague, sub, mark, dated) {
         // Apple's metrics: 80 px from the edge, 40 px between the tiles (four 410 px tiles, the fifth peeking)
@@ -1684,7 +1755,8 @@
         s.key = key;
         /* (test build 18/12) TiviHome Phone: a competition's matches two by two, in posters (css/tv2.css .row--grid): all of
            them made at once, the page scrolling down instead of each row sideways */
-        if (posters()) { s.grow(items.length); s.root.classList.add("row--grid"); }
+        if (posters() && (key === "live" || key === "plive")) s.root.classList.add("row--wide");
+        else if (posters()) { s.grow(items.length); s.root.classList.add("row--grid"); }
         var t = s.root.querySelector(".row__title");
         if (t && mark) {
             var i = el("i", "row__mark" + (mark === "live" ? " is-live" : mark === "star" ? " is-star" : ""), mark === "star" ? TV.icon("star", 26) : "");
@@ -3839,7 +3911,13 @@
             if (!fav()) openSetup();                     // the first time: your favourites
         },
         blur: function () { zone = -1; paint(false); },
-        pointAt: function (el) { return TV.pointStrips(strips, el, function (i) { if (zone !== i) { zone = i; paint(true); } }); },   // (2.1) js/ui.js
+        pointAt: function (el) {
+            pPend = null;
+            var a = posters() && el && el.closest && el.closest(".sp__act");
+            if (a && root && root.contains(a)) { pPend = a; return true; }
+            return TV.pointStrips(strips, el, function (i) { if (zone !== i) { zone = i; paint(true); } });
+        },   // (2.1) js/ui.js
+        backHandled: function () { return posters() && pBack(); },
         key: function (code) {
             var K = TV.KEY;
             if (code === K.UP) { if (zone === -1) return false; zone--; TV.sound.tick(); paint(true); return true; }
@@ -3852,13 +3930,15 @@
             return false;
         },
         ok: function () {
+            if (pPend) { var a = pPend.getAttribute("data-act"); pPend = null; if (a === "back") pBack(); else if (a === "search") TV.openSearch(); return; }
             if (zone === -1) { chipNav.ok(); return; }
             if (strips[zone] && strips[zone].isHero) { strips[zone].nav.ok(); return; }
             var m = strips[zone] && strips[zone].current();
+            if (m && m.pl) { pOpen(m); return; }                     // (TiviHome Phone: a competition's or a team's page)
             if (m) { TV.sound.select(); openMatch(m); }
         },
-        canHold: function () { return zone >= 0 && !!strips[zone] && !!strips[zone].current(); },
-        longOk: function () { var m = strips[zone] && strips[zone].current(); if (m) matchMenu(m); }
+        canHold: function () { return zone >= 0 && !!strips[zone] && !!strips[zone].current() && !strips[zone].current().pl; },
+        longOk: function () { var m = strips[zone] && strips[zone].current(); if (m && !m.pl) matchMenu(m); }
     };
     TV.epg.onUpdate(function () { if (visible || sheet.open) findSoon(1500); });
     D.onChange(function () { langsCache = null; aliasMemo = {}; if (visible || sheet.open) findSoon(1500); });
