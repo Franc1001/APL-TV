@@ -343,25 +343,56 @@
        screen), cut to that shape, and 20 % bigger so that YouTube's title (top left) and logo (bottom right) are off
        the screen (trFit; css/tv2.css .home__vidbox). */
     var tr = null, trSound = false, trTimer = null, trWatch = null;
-    function trOk() { return !!TV.PORTRAIT && visible && !document.hidden && TV.pref("homeTrailers") !== false && !!(TV.helper && TV.helper.PORT) && TV.topNav() === TV.shell.screen && heroInSight(); }
+    /* (test build 18/12) Cinema (a TV, Home Banner: Full Screen): the title's picture sharp over the whole screen, slowly
+       coming closer, a bigger title; 3 s on it, its trailer over the whole screen in the cinema's bands (2.39:1), the top
+       bar and the rows away, the sound off until the Trailer button. ▼ or ▲: the rows or the tabs, the trailer stops. */
+    function cine() { return !TV.PHONE && !TV.PORTRAIT && !cardsOn(); }
+    var trLayer = null;
+    function trBox() {
+        if (!cine()) return picsEl;
+        if (!trLayer) {
+            trLayer = el("div", "cine", "<i class='cine__band'></i><i class='cine__band cine__band--b'></i><div class='home__vidbox cine__box'></div>" +
+                "<div class='cine__chip'></div><div class='cine__prog'><i></i></div>");
+            var bg = TV.$("bg");
+            if (bg && bg.parentNode) bg.parentNode.insertBefore(trLayer, bg.nextSibling); else document.body.appendChild(trLayer);
+        }
+        return trLayer;
+    }
+    function trShown(on) {
+        var b = trBox();
+        b.classList.toggle("is-video", !!on);
+        if (cine()) { document.documentElement.classList.toggle("home-trailer", !!on); chipSay(); }
+    }
+    function chipSay() {
+        if (!trLayer) return;
+        trLayer.querySelector(".cine__chip").innerHTML = TV.icon(trSound ? "speaker" : "speakerOff", 28) + "<span>" + esc(trSound ? T("Trailer · sound on") : T("Trailer · sound off · the Trailer button for sound")) + "</span>";
+    }
+    function trNow(item) {
+        if (tr && tr.item === item && tr.playing) { TV.homeSound(); return; }
+        trSound = true;
+        clearTimeout(trTimer); trStop();
+        trStart(item, true);
+    }
+    function trOk() { return (!!TV.PORTRAIT || (cine() && zone === -1)) && visible && !document.hidden && TV.pref("homeTrailers") !== false && !!(TV.helper && TV.helper.PORT) && TV.topNav() === TV.shell.screen && heroInSight(); }
     function heroInSight() { var r = heroEl && heroEl.getBoundingClientRect(); return !!r && r.bottom > (global.innerHeight || 800) * 0.4; }
     function trailerSoon(item) {
         clearTimeout(trTimer); trStop();
-        if (!TV.PORTRAIT) return;
+        if (!TV.PORTRAIT && !cine()) return;
         trTimer = setTimeout(function () { trStart(item); }, 3000);
     }
-    function trStart(item) {
-        if (!trOk() || featured[heroIndex] !== item) return;
+    function trStart(item, asked) {
+        if (!trOk() || featured[heroIndex] !== item) { if (asked) TV.toast(T("No trailer for this title")); return; }
         TV.meta.lookup(item).then(function (m) {
-            if (!m || !m.trailer || tr || featured[heroIndex] !== item || !trOk()) return;
+            if (!m || !m.trailer || tr || featured[heroIndex] !== item || !trOk()) { if (asked && !(m && m.trailer)) TV.toast(T("No trailer for this title")); return; }
             var f = document.createElement("iframe");
             f.className = "home__vid"; f.tabIndex = -1; f.setAttribute("allow", "autoplay; encrypted-media");
             f.src = "http://127.0.0.1:" + TV.helper.PORT + "/yt?v=" + encodeURIComponent(m.trailer) + "&cue=1&mute=1";
             tr = { item: item, f: f, at: Date.now(), playing: false, told: false };
             // sideways the box is the screen: from the top of the screen, whatever the page's own offset
-            if (TV.WIDE) { var vr = page.parentNode.getBoundingClientRect(); picsEl.style.top = -(vr.top + page.offsetTop) + "px"; }
+            if (cine()) { /* the TV's own layer over the whole screen (trBox) */ }
+            else if (TV.WIDE) { var vr = page.parentNode.getBoundingClientRect(); picsEl.style.top = -(vr.top + page.offsetTop) + "px"; }
             else picsEl.style.top = "";
-            picsEl.querySelector(".home__vidbox").appendChild(f);
+            trBox().querySelector(".home__vidbox").appendChild(f);
             trFit();
             clearInterval(trWatch);
             trWatch = setInterval(function () {
@@ -377,7 +408,7 @@
        YouTube's 16:9 picture: the band showed as a black bar across the top of the screen (an iPhone). The picture is
        now as tall as the box even for that shape (16 / 2.39 = 6.7 of its 9 parts), and 8 % more for YouTube's marks */
     function trFit() {
-        var box = picsEl && picsEl.querySelector(".home__vidbox");
+        var tb = trBox(), box = tb && tb.querySelector(".home__vidbox");
         if (!tr || !box || !box.offsetWidth || !box.offsetHeight) return;
         var k = Math.max(box.offsetWidth / 16 * 1.2, box.offsetHeight / 6.7 * 1.08);
         tr.f.style.width = Math.round(16 * k) + "px"; tr.f.style.height = Math.round(9 * k) + "px";
@@ -387,7 +418,7 @@
         clearInterval(trWatch); trWatch = null;
         if (!tr) return;
         var f = tr.f; tr = null;
-        f.classList.remove("is-on"); picsEl.classList.remove("is-video"); soundBtn(false);
+        f.classList.remove("is-on"); trShown(false); soundBtn(false);
         setTimeout(function () { try { f.src = "about:blank"; } catch (e) {} if (f.parentNode) f.parentNode.removeChild(f); }, 700);
     }
     global.addEventListener("message", function (ev) {
@@ -402,14 +433,15 @@
             tr.playing = true;
             if (trSound) trCmd("unmute");
             // YouTube's own words over its first seconds (its title, its channel) are left out
-            setTimeout(function () { if (tr && tr.playing && !tr.ending) { trFit(); tr.f.classList.add("is-on"); picsEl.classList.add("is-video"); soundBtn(true); } }, 2000);
+            setTimeout(function () { if (tr && tr.playing && !tr.ending) { trFit(); tr.f.classList.add("is-on"); trShown(true); soundBtn(true); } }, 2000);
             return;
         }
         // (08/12) gone before its last second: YouTube draws its own end over the last picture (a pause sign over the
         // words, seen on an iPhone held sideways); the title's picture comes back while it ends
+        if (trLayer && m.d > 0 && m.t >= 0) trLayer.querySelector(".cine__prog i").style.width = Math.min(100, 100 * m.t / m.d).toFixed(1) + "%";
         if (tr.playing && !tr.ending && m.d > 0 && m.t > 0 && m.d - m.t < 1.6) {
             tr.ending = true;
-            tr.f.classList.remove("is-on"); picsEl.classList.remove("is-video"); soundBtn(false);
+            tr.f.classList.remove("is-on"); trShown(false); soundBtn(false);
         }
         if (m.state === 0 && tr.playing) {
             trStop();
@@ -422,6 +454,7 @@
         if (!b) return;
         b.classList.toggle("is-on", !!on);
         b.innerHTML = TV.icon(trSound ? "speaker" : "speakerOff", 40);
+        chipSay();
     }
     TV.homeSound = function () {
         if (!tr || !tr.playing) return;
@@ -573,15 +606,16 @@
         var r = D.resumeOf(item.id);
         var play = el("div", "btn btn--primary", TV.icon("play", 28) + esc(r && r.pos > 60 ? T("Resume") : (item.kind === "series" ? T("Episodes") : T("Play"))));
         var more = el("div", "btn", TV.icon("info", 28) + esc(T("More Info")));
-        btns.appendChild(play); btns.appendChild(more);
+        var trb = cine() && TV.pref("homeTrailers") !== false && TV.helper && TV.helper.PORT ? el("div", "btn", TV.icon("film", 28) + esc(T("Trailer"))) : null;
+        btns.appendChild(play); if (trb) btns.appendChild(trb); btns.appendChild(more);
         [kicker, title, meta, desc, btns].forEach(function (n) { heroEl.appendChild(n); });
         var dots = el("div", "hero__dots");
         featured.forEach(function (f, i) { dots.appendChild(el("i", i === heroIndex ? "is-on" : "")); });
         heroEl.appendChild(dots);
         // Left before Play and Right after More Info: the previous or next title, the rotation going on (#57)
-        heroNav = new TV.Nav({ onSelect: function (i) { if (i === 0 && item.kind === "movie") TV.detail.play(item); else TV.detail.open(item); },
+        heroNav = new TV.Nav({ onSelect: function (i) { if (trb && i === 1) { trNow(item); return; } if (i === 0 && item.kind === "movie") TV.detail.play(item); else TV.detail.open(item); },
                                onEdge: function (dir) { if ((dir !== "left" && dir !== "right") || featured.length < 2) return false; heroStep(dir === "left" ? -1 : 1); return true; } });
-        heroNav.setTiles([play, more], heroNav && zone === -1 ? 0 : 0);
+        heroNav.setTiles(trb ? [play, trb, more] : [play, more], 0);
         if (zone !== -1) heroNav.blur();
         if (cardsOn()) { cardPics(d); if (visible && zone === -1) TV.bg(""); }
         heroBg(item, item.backdrop);
@@ -803,13 +837,16 @@
         makeRow(r[0], r[1], r[2], r[3]);
         if (rowQueue.length) rowTimer = setTimeout(nextRow, 30);
     }
+    /* (test build 18/12) Home Card Size (Settings > Appearance): the rows' heights for the cards of css/tv2.css html.hc-* */
+    var HC = { small: [380, 270, 226], medium: [440, 300, 256], large: [530, 360, 304] };
+    function hcSize() { var v = TV.pref("homeCards"); return HC[v] && !TV.PORTRAIT ? v : "medium"; }
     function makeRow(title, items, kind, opts) {
         opts = opts || {};
         // (2.0) js/look.js: the rows of movies and series in wide pictures (the rows that draw their own covers keep them)
         var land = kind === "poster" && !opts.make && TV.card.land();
         var s = new TV.Strip({
             // (08/12) the streaming services' tiles have no caption under them: no room kept for one
-            title: title, sub: opts.sub, items: items, kind: kind, height: kind === "poster" && !land ? 440 : kind === "channel" ? 290 : kind === "platform" ? 256 : 300,
+            title: title, sub: opts.sub, items: items, kind: kind, height: kind === "poster" && !land ? HC[hcSize()][0] : kind === "channel" ? 290 : kind === "platform" ? HC[hcSize()][2] : HC[hcSize()][1],
             make: opts.make || function (it) { return kind === "channel" ? TV.card.channel(it) : TV.card.title(it); },
             onFocus: function (i, it) { focusItem(it, kind); }
         });
@@ -864,13 +901,8 @@
             make: TV.card.resume
         });
         cwCheck(cw);
-        var favs = D.favChannels();
-        if (favs.length) addRow(T("Favorite Channels"), favs.slice(0, 40), "channel", { sub: T("Live now"), rid: "channels" });
-        else {
-            var rec = D.recentChannels();
-            if (rec.length) addRow(T("Recently Watched Channels"), rec.slice(0, 20), "channel", { rid: "channels", make: function (it) { return TV.card.channel(it, { shot: true }); } });
-
-        }
+        // (test build 18/12) Home is for movies and series: no channel rows (Live TV has them)
+        var favs = [];
         var ml = D.itemsIn("movies", "mylist").concat(D.itemsIn("series", "mylist"));
         addRow(T("My List"), ml, "poster", { rid: "mylist" });
         addRow(T("Recently Watched"), D.recentlyWatched().slice(0, 30), "poster", { rid: "watched" });
@@ -931,7 +963,7 @@
         var cat2 = D.catalog();
         if (cat2) {
             var liveCats = cat2.live.cats.filter(function (c) { return !c.adult && !c.off && c.count >= 3; }).slice(0, small ? 1 : favs.length ? 2 : 4);
-            liveCats.forEach(function (c) { addRow(c.name, D.channelsIn(c.id).slice(0, 24), "channel", { sub: T("Live now"), rid: "live:" + c.id }); });
+            void liveCats;
             // Genre rows (TMDB genres found in your catalog): loaded once, then Home is drawn again
             if (!small) genresOfToday().forEach(function (g) {
                 var items = D.itemsIn(g.kind, "g:" + g.id).slice(0, 30);
@@ -1008,6 +1040,12 @@
         strips.forEach(function (s, i) { s.setActive(active && i === zone); });
         if (heroNav) { if (active && zone === -1) heroNav.refocus(); else heroNav.blur(); }
         scrollTo();
+        document.documentElement.classList.toggle("home-cine", !!(visible && cine() && zone === -1 && featured.length));
+        if (cine()) {
+            if (tr && zone !== -1) { clearTimeout(trTimer); trStop(); }
+            document.documentElement.classList.toggle("home-trailer", !!(tr && trLayer && trLayer.classList.contains("is-video") && active && zone === -1));
+            if (active && zone === -1 && !tr && featured[heroIndex]) trailerSoon(featured[heroIndex]);
+        }
         if (active && zone === -1 && cardsOn()) TV.bg("");
         glowSync();
         if (active && zone === -1 && featured[heroIndex]) { var fi = featured[heroIndex]; TV.meta.lookup(fi).then(function (m) { if (m && m.backdrop) heroBg(fi, m.backdrop); }); }
@@ -1039,7 +1077,7 @@
             // (2.1.1) and in your Stremio account's library (js/stremio.js libFresh)
             if (TV.stremio && TV.stremio.libFresh) TV.stremio.libFresh();
         },
-        hide: function () { visible = false; document.body.classList.remove("has-glow"); clearInterval(heroTimer); clearTimeout(trTimer); trStop(); TV.meta.clearQueue(); document.body.classList.remove("in-rows"); },
+        hide: function () { visible = false; document.documentElement.classList.remove("home-cine", "home-trailer"); document.body.classList.remove("has-glow"); clearInterval(heroTimer); clearTimeout(trTimer); trStop(); TV.meta.clearQueue(); document.body.classList.remove("in-rows"); },
         enter: function () { paint(true); },
         pointAt: function (el) { return TV.pointStrips(strips, el, function (i) { if (zone !== i) { zone = i; paint(true); } }); },   // (2.1) js/ui.js
         /* (iPhone 08/12) back on the featured title: its picture too (Home left from a row by a tab, then come back to by
@@ -1120,11 +1158,11 @@
     // Settings > Home: the rows Home can show, in your order (id, name), and a change to see at once
     TV.homeRows = {
         list: function () {
-            var base = [["continue", T("Continue Watching")], ["channels", T("Favorite Channels")], ["mylist", T("My List")], ["watched", T("Recently Watched")], ["recordings", T("Recordings")],
+            var base = [["continue", T("Continue Watching")], ["mylist", T("My List")], ["watched", T("Recently Watched")], ["recordings", T("Recordings")],
                         ["episodes", T("New Episodes in Your Series")], ["because", T("Because You Watched…")], ["liked", T("Because You Liked…")],
                         ["picks", T("Top Picks for You")], ["top10", T("Top 10 Today")], ["trendmovies", T("Trending Movies")], ["trendseries", T("Trending Series")],
                         ["platforms", T("Streaming Services")], ["collections", T("Your Collections")], ["newmovies", T("New Movies")], ["newshows", T("New Shows")], ["topmovies", T("Top Rated Movies")],
-                        ["topseries", T("Top Rated Series")], ["live", T("Live Channels")], ["genres", T("Genres")]];
+                        ["topseries", T("Top Rated Series")], ["genres", T("Genres")]];
             collections().forEach(function (c) { base.splice(base.length - 2, 0, ["u:" + c.id, c.name]); });
             // each genre row on its own too (Anime, Action…), after the switch for all of them
             HOME_GENRES.forEach(function (g) { var k = g.kind + g.id; if (genreNames[k]) base.push([k, genreNames[k] + (g.kind === "series" ? " · " + T("Series") : "")]); });

@@ -123,8 +123,8 @@
         rows.push(toggleRow(T("Automatic Preview"), "autoPreview", T("In Live TV, staying on a channel plays it behind the list. Off: a channel only plays when you press OK.")));
         rows.push(toggleRow(T("Account in Use Notice"), "accountWatch", T("While a channel plays, a notice at the top right when another screen watches with the same account (accounts with a username and password).")));
         // (iPhone 08/12) a phone: the featured title's trailer at the top of Home (js/home.js), on unless turned off
-        if (TV.PHONE) rows.push({ label: T("Trailers on Home"), value: TV.pref("homeTrailers") !== false ? T("On") : T("Off"),
-            desc: T("On a phone, the featured title's trailer plays at the top of Home, without sound until you turn it on."),
+        rows.push({ label: T("Trailers on Home"), value: TV.pref("homeTrailers") !== false ? T("On") : T("Off"),
+            desc: TV.PHONE ? T("On a phone, the featured title's trailer plays at the top of Home, without sound until you turn it on.") : T("3 seconds on Home's featured title: its trailer over the whole screen, in a cinema's bands, without sound until the Trailer button."),
             run: function () { TV.setPref("homeTrailers", TV.pref("homeTrailers") === false); redraw(); } });
         if (TV.rec) rows.push({ label: T("Recordings"), acc: "chevron", icon: "rec", desc: T("Channels recorded to a USB drive plugged into the screen: now, or a programme of the guide (OK held on it). The screen stays on while it records."),
             run: function () { TV.rec.refresh().then(function () { push(recordingsPage()); }); } });
@@ -254,8 +254,10 @@
             if (wasOff) { TV.toast(T("Loading movies and series…")); D.refresh(null, function () {}).then(function () { TV.toast(T("Movies and series are back")); }); }
         };
         var offBefore = D.vodOff();
-        rows.push(toggleRow(T("Movies Tab"), "moviesTab", T("The Movies tab in the top bar. With Series off too: your accounts' movies and series are not downloaded, so APL TV starts quicker and uses less memory."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
-        rows.push(toggleRow(T("Series Tab"), "seriesTab", T("The Series tab in the top bar. With Movies off too: your accounts' movies and series are not downloaded, so APL TV starts quicker and uses less memory."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
+        // (test build 18/12) Home back, on by default: the app opens on it; movies and series from your Stremio addons
+        rows.push(toggleRow(T("Home Tab"), "homeTab", T("Home with movies and series, in a cinema's style: APL TV opens on it. Off: it opens on Live TV."), function () { TV.shell.retab(); }));
+        rows.push(toggleRow(T("Movies Tab"), "moviesTab", T("The Movies tab, and your IPTV accounts' movies downloaded. Off with Series: Home shows the movies and series of your Stremio addons only, and APL TV stays light."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
+        rows.push(toggleRow(T("Series Tab"), "seriesTab", T("The Series tab, and your IPTV accounts' series downloaded. Off with Movies: Home shows the movies and series of your Stremio addons only, and APL TV stays light."), function () { vodTab(offBefore); offBefore = D.vodOff(); }));
         rows.push(toggleRow(T("Sports Tab"), "sportsTab", ownDesc(T("The Sports tab in the top bar. Off: it goes away, and Sports loads nothing at all.")), function () { TV.shell.retab(); }));
         // #48: the Guide tab can go too; Live TV and the player keep showing what's on
         rows.push(toggleRow(T("Guide Tab"), "guideTab", T("The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on."), function () { TV.shell.retab(); }));

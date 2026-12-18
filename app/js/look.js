@@ -91,6 +91,8 @@
         var bar = find(BAR, TV.pref("topBar"))[0];
         h.classList.toggle("bar-icons", bar === "icons");
         // (Sports) the match cards' size: Large 4 across, Medium 5, Small 6 (js/sports.js CARD_SIZE)
+        var hcs = TV.pref("homeCards") || "medium";
+        h.classList.toggle("hc-small", hcs === "small"); h.classList.toggle("hc-large", hcs === "large");
         var mc = TV.pref("matchCards") || "large";
         h.classList.toggle("mc-medium", mc === "medium"); h.classList.toggle("mc-small", mc === "small");
         h.classList.toggle("bar-both", bar === "both");
@@ -100,6 +102,7 @@
     var KEYS = { theme: 1, accent: 1, focusAccent: 1, glass: 1, font: 1, topBar: 1, animBg: 1, reduceMotion: 1 };
     TV.onPref(function (k) {
         // the cards: Home made again the next time it shows, Movies and Series too
+        if (k === "homeCards") { apply(); var hv = TV.views && TV.views.home; if (hv && hv.invalidate) hv.invalidate(); if (hv && hv.later) hv.later(); return; }
         if (k === "matchCards") { apply(); if (TV.views && TV.views.sports && TV.views.sports.redraw) TV.views.sports.redraw(); return; }
         if (k === "cardShape" || k === "homeBanner" || k === "bannerSpeed" || k === "bannerDesc" || k === "bannerSides" || k === "bannerGlow") { ["home", "movies", "series"].forEach(function (v) { var x = TV.views && TV.views[v]; if (x && x.later) x.later(); else if (x && x.invalidate) x.invalidate(); }); return; }
         if (!KEYS[k]) return;
@@ -144,6 +147,7 @@
             { label: T("Cards at the Sides"), value: TV.pref("bannerSides") === false ? T("Off") : T("On"),
               desc: T("With the cards: the next and previous titles showing beside the big one. Off: the big card is wider."),
               run: function () { TV.setPref("bannerSides", TV.pref("bannerSides") === false); redraw(); } },
+            row(T("Home Card Size"), "homeCards", [["large", T("Large")], ["medium", T("Medium")], ["small", T("Small")]], T("Home's covers: Large, 6 across; Medium, 7; Small, 8."), "medium"),
             row(T("Match Card Size"), "matchCards", [["large", T("Large")], ["medium", T("Medium")], ["small", T("Small")]], T("Sports' match cards: Large, 4 across; Medium, 5; Small, 6."), "large"),
             { label: T("Opening Animation"), value: TV.pref("intro") === false ? T("Off") : T("On"),
               desc: T("The few seconds with the APL TV icon when the app opens. Any button skips them."),

@@ -892,7 +892,10 @@
         D.start(function (m) { bootMsg.textContent = m; global.TV_BOOT_OK = true; }).then(function () {
             D.loadKidTitles();
             var hasData = D.sources().length && D.catalog() && (D.catalog().live.chans.length || D.catalog().movies.items.length);
+            // (test build 18/12) once: Home's cinema banner (Full Screen) and Home on, whatever an earlier test build saved
+            if (!TV.load("cine1812", 0)) { TV.save("cine1812", 1); TV.setPref("homeBanner", "full"); TV.setPref("homeTab", true); }
             var tab = TV.pref("startTab") || "home";
+            if (TV.pref("homeTab") !== false) tab = "home";            // (test build 18/12) Home on: the app opens on it
             if (tab === "settings" || tab === "search" || !TV.views[tab] || !TABS.some(function (t) { return t.id === tab; })) tab = TABS.some(function (t) { return t.id === "home"; }) ? "home" : TABS[0].id;
             go(hasData ? tab : "home", true);
             // the first start (or the first after this update): how to show the playlist, then the rest

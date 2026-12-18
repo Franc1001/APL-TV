@@ -482,8 +482,11 @@
     /* (Settings > Display) Movies Tab or Series Tab off: an app for Live TV and Sports. The accounts' movies (or series)
        are not downloaded nor read (their lists are the biggest of all: up to 4 minutes, and the most memory of a small
        TV), nor kept in memory; a tab turned back on, they come with a refresh. An account added: its channels only. */
-    function kindOff(k) { return TV.pref(k === "movies" ? "moviesTab" : "seriesTab") === false; }
-    function vodOff() { return kindOff("movies") && kindOff("series"); }
+    /* (test build 18/12) only the IPTV accounts (Xtream, M3U, Stalker): your Stremio addons and media servers keep their
+       movies and series with the tabs off, and fill Home with them, without the accounts' big lists */
+    function iptv(src) { return !src || src.type === "xtream" || src.type === "m3u" || src.type === "stalker"; }
+    function kindOff(k, src) { return iptv(src) && TV.pref(k === "movies" ? "moviesTab" : "seriesTab") === false; }
+    function vodOff(src) { return kindOff("movies", src) && kindOff("series", src); }
     var merged = null;
     /* (2.1.2) which catalog the lists are made from: a list asked before the catalog changed (a playlist added, refreshed)
        and found after it is thrown away and made again. Top 100, the genres and the trends of the series stayed empty
@@ -668,7 +671,7 @@
         delete c.keptVod;
         delete c.newOnly;
         ["movies", "series"].forEach(function (k) {
-            if (kindOff(k)) { c[k] = { cats: [], items: [] }; return; }   // (its tab off) none wanted
+            if (kindOff(k, src)) { c[k] = { cats: [], items: [] }; return; }   // (its tab off) none wanted
             var had = prev && prev[k] && prev[k].items && prev[k].items.length || 0;
             if (failed[k] || (had >= 50 && !c[k].items.length && src.type !== "stremio")) {
                 missed.push(k);
@@ -864,9 +867,9 @@
         return " (" + n + " titles in " + (Date.now() - t0) + " ms since start" + (TV.SMALL ? ", little memory" : "") + (mem ? ", heap " + Math.round(mem.usedJSHeapSize / 1048576) + " MB" : "") + ")";
     }
     function vodAway() {
-        var gone = ["movies", "series"].filter(kindOff);
+        var gone = ["movies", "series"].filter(function (k) { return kindOff(k); });
         if (!gone.length) return;
-        Object.keys(cats).forEach(function (k) { var c = cats[k]; if (c) gone.forEach(function (g) { c[g] = { cats: [], items: [] }; }); });
+        Object.keys(cats).forEach(function (k) { var c = cats[k], s = sourceOf({ src: k }); if (c && iptv(s)) gone.forEach(function (g) { c[g] = { cats: [], items: [] }; }); });
         rebuild();
         TV.log(gone.join(" and ") + " let go (their tab off)");
     }
@@ -877,10 +880,10 @@
                 if (!c) return;
                 // a Stremio catalog saved by an earlier version of APL TV is left out; (2.2, #106) the addons' catalogs are kept
                 if (s.type === "stremio" && !c.addonCats) { c.movies = { cats: [], items: [] }; c.series = { cats: [], items: [] }; delete c.vodSaved; }
-                else if (c.vodSaved && !vodOff()) reads.push({ s: s, c: c });
+                else if (c.vodSaved && !vodOff(s)) reads.push({ s: s, c: c });
                 // (Movies and Series tabs off) the saved ones are not read: none, and nothing missing to load again
                 else if (c.vodSaved) { c.movies = { cats: [], items: [] }; c.series = { cats: [], items: [] }; }
-                if (!c.vodSaved) ["movies", "series"].forEach(function (k) { if (kindOff(k) && c[k]) c[k] = { cats: [], items: [] }; });   // (an older shape: all in one)
+                if (!c.vodSaved) ["movies", "series"].forEach(function (k) { if (kindOff(k, s) && c[k]) c[k] = { cats: [], items: [] }; });   // (an older shape: all in one)
                 cats[s.id] = c;
             });
         })); }).then(function () {
@@ -888,7 +891,7 @@
             var missing = list.filter(function (s) { return !s.off && !cats[s.id]; });
             var vod = sequence(reads, function (r) {
                 return readVod(r.s.id, r.c).then(function (c) {
-                    ["movies", "series"].forEach(function (k) { if (kindOff(k)) c[k] = { cats: [], items: [] }; });   // (its tab off) let go
+                    ["movies", "series"].forEach(function (k) { if (kindOff(k, r.s)) c[k] = { cats: [], items: [] }; });   // (its tab off) let go
                     if (!c.movies || !c.series) gaps[r.s.id] = 1;
                 }, function (e) { gaps[r.s.id] = 1; TV.log("saved movies and series of " + r.s.name + ": " + e.message); });
             });
