@@ -1864,6 +1864,13 @@ window.TV_LANG_IT = {
         "Su un telefono, il trailer del titolo in evidenza parte in cima alla Home, senza audio finché non lo attivi.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Video più fluido (tunneling)",
+    "All Playlists": "Tutte le playlist",
+    "History": "Cronologia",
+    "Cinematic": "Cinema",
+    "Warm Smoke": "Fumo caldo",
+    "Sand Gold": "Oro sabbia",
+    "Channel Preview in the Corner": "Anteprima del canale nell'angolo",
+    "Back from full screen, the channel goes on in a small picture above the tabs while you look through Live TV. Off: it stops.": "Uscendo dallo schermo intero, il canale continua in una piccola immagine sopra le schede mentre sfogli la TV in diretta. Disattivato: si ferma.",
     "{n} found": "{n} trovate",
     "Video Player": "Lettore video",
     "Pictures By": "Immagini per",

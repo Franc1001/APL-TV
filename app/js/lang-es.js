@@ -1974,6 +1974,13 @@ window.TV_LANG_ES = {
         "En un móvil, el tráiler del título destacado se reproduce arriba en Inicio, sin sonido hasta que lo actives.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo más fluido (tunneling)",
+    "All Playlists": "Todas las listas",
+    "History": "Historial",
+    "Cinematic": "Cine",
+    "Warm Smoke": "Humo cálido",
+    "Sand Gold": "Oro arena",
+    "Channel Preview in the Corner": "Vista previa del canal en la esquina",
+    "Back from full screen, the channel goes on in a small picture above the tabs while you look through Live TV. Off: it stops.": "Al salir de pantalla completa, el canal sigue en una imagen pequeña sobre las pestañas mientras recorres TV en directo. Desactivado: se detiene.",
     "{n} found": "{n} encontradas",
     "Video Player": "Reproductor de vídeo",
     "Pictures By": "Imágenes por",

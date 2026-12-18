@@ -1878,6 +1878,13 @@ window.TV_LANG_FR = {
         "Sur un téléphone, la bande-annonce du titre à la une se lance en haut de l'accueil, sans le son tant que tu ne l'actives pas.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vidéo plus fluide (tunneling)",
+    "All Playlists": "Toutes les listes",
+    "History": "Historique",
+    "Cinematic": "Cinéma",
+    "Warm Smoke": "Fumée chaude",
+    "Sand Gold": "Or sable",
+    "Channel Preview in the Corner": "Aperçu de la chaîne dans le coin",
+    "Back from full screen, the channel goes on in a small picture above the tabs while you look through Live TV. Off: it stops.": "En quittant le plein écran, la chaîne continue dans une petite image au-dessus des onglets pendant que vous parcourez la TV en direct. Désactivé : elle s'arrête.",
     "{n} found": "{n} trouvées",
     "Video Player": "Lecteur vidéo",
     "Pictures By": "Images par",

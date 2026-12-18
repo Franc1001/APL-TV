@@ -118,7 +118,7 @@
        what the tabs take at the bottom of a phone held upright (css/tv2.css --bar-room) */
     TV.safe = { top: 0, right: 0, bottom: 0, left: 0 };
     // (2.1) the bar across the bottom, its height over the home bar's room (css/tv2.css --bar-room)
-    TV.barRoom = function () { return !TV.PORTRAIT ? 0 : TV.PHONE_APP && !TV.WIDE ? 118 + TV.safe.bottom : TV.WIDE ? 80 + Math.max(10, TV.safe.bottom - 18) + 10 : 108 + Math.max(14, TV.safe.bottom - 14) + 10; };
+    TV.barRoom = function () { return !TV.PORTRAIT ? 0 : TV.PHONE_APP && !TV.WIDE ? 132 + Math.max(20, TV.safe.bottom - 6) + 18 : TV.WIDE ? 80 + Math.max(10, TV.safe.bottom - 18) + 10 : 108 + Math.max(14, TV.safe.bottom - 14) + 10; };
     var turnFns = [];
     TV.turned = function (fn) { turnFns.push(fn); };
     if (TV.PHONE) {
@@ -291,6 +291,8 @@
 
     var DEFAULTS = { whoAtStart: true, guideKeep: false, tvGuide: true, sportsTab: true, guideTab: false, liveLayout: "list", sportsCountry: "AL", homeBanner: "full", homeTab: true, homeCards: "medium", matchCards: "medium", matchRate: false, liveBuffer: "auto", decoding: "standard", moviesTab: false, seriesTab: false, audioDelay: 0, pictureMode: "fit", language: "auto", sounds: true, searchSuggest: false, showAdult: false, mergeQuality: true, chanOrder: "list", autoPreview: false, accountWatch: true, motion: true, startTab: "home", lastChannel: null, timeFormat: "24",
                      audioLang: "auto", audioLang2: "orig", subLang: "auto", subLang2: "off", subSize: "m", subColor: "white", subBg: "outline", subPos: "low", autoNext: false, backToCorner: false, skipIntro: "button", resumePrompt: true, autoUpdate: true, screenSaver: "auto", oledMode: "auto", tidyCats: true, tidyNames: true, kbLayout: "auto", timeshift: true, crashReports: "ask", lightMode: "auto" };
+    // (test build 18/12) TiviHome Phone: the Cinematic look (warm charcoal, sand gold) until you choose another
+    if (TV.PHONE_APP) { DEFAULTS.theme = "cinematic"; DEFAULTS.accent = "sand"; DEFAULTS.cornerPreview = true; }
     var prefs = TV.load("prefs", {}) || {};
     var prefListeners = [];
     /* (2.0) A profile's own settings: its languages and subtitles (the first profile's until it chooses), and its
@@ -985,6 +987,8 @@
         cc: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M17.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',
         eyeCheck: '<path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><path d="M9 12l2 2 4-4"/>',
         chevron: '<path d="M9 5l7 7-7 7"/>',
+        back: '<path d="M15 5l-7 7 7 7"/>',                                   // (test build 18/12) TiviHome Phone's pages
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
         tv: '<rect x="2.5" y="5" width="19" height="13" rx="2.5"/><path d="M8 21h8"/>',
         grid: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',

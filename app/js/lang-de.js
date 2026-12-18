@@ -1843,6 +1843,13 @@ window.TV_LANG_DE = {
         "Auf einem Handy läuft oben auf der Startseite der Trailer des empfohlenen Titels, ohne Ton, bis du ihn einschaltest.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Flüssigeres Video (Tunneling)",
+    "All Playlists": "Alle Playlists",
+    "History": "Verlauf",
+    "Cinematic": "Kino",
+    "Warm Smoke": "Warmer Rauch",
+    "Sand Gold": "Sandgold",
+    "Channel Preview in the Corner": "Senderbild in der Ecke",
+    "Back from full screen, the channel goes on in a small picture above the tabs while you look through Live TV. Off: it stops.": "Nach dem Vollbild läuft der Sender in einem kleinen Bild über den Tabs weiter, während du Live-TV durchsiehst. Aus: Er stoppt.",
     "{n} found": "{n} gefunden",
     "Video Player": "Videoplayer",
     "Pictures By": "Bilder nach",

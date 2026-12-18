@@ -23,6 +23,12 @@
         { id: "search", icon: "search", label: T("Search") },
         { id: "settings", icon: "gear", label: T("Settings") }
     ];
+    /* (test build 18/12) TiviHome Phone: Home, Sports, Live TV, as its bar has them, "Live TV" written whole */
+    if (TV.PHONE_APP) {
+        var spI = BASE.map(function (t) { return t.id; }).indexOf("sports"), spT = BASE.splice(spI, 1)[0];
+        BASE.splice(1, 0, spT);
+        BASE.forEach(function (t) { if (t.id === "live") t.short = T("Live TV"); });
+    }
     var TABS = BASE.slice(), mediaIds = "";
     /* (2.1) A phone: the bar at the bottom has the five places you go to most, as the Apple TV app's: Home, Live TV,
        Movies, Series, Search (and a media server's). The Guide and Sports go with Live TV, a switch at the top of those
@@ -520,6 +526,7 @@
         // (2.0) a tab touched or clicked (js/touch.js): straight there, into its page (arrows across the tabs opened each one)
         lensGrab: lensGrab, lensMove: lensMove, lensDrop: lensDrop, barMini: barMini,
         // (2.1) a phone's top: the switch Channels | Guide | Sports, and your picture (Settings)
+        hasTab: function (id) { return TABS.some(function (t) { return t.id === id; }); },      // (test build 18/12) js/live.js
         openTab: function (id) {
             if (TV.topNav() !== screen || TABS.map(function (t) { return t.id; }).indexOf(id) < 0) return false;
             TV.sound.tick(); TV.haptic("select");

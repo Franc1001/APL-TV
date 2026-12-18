@@ -1901,6 +1901,13 @@ window.TV_LANG_PL = {
         "Na telefonie zwiastun polecanego tytułu odtwarza się u góry strony głównej, bez dźwięku, dopóki go nie włączysz.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Płynniejsze wideo (tunelowanie)",
+    "All Playlists": "Wszystkie playlisty",
+    "History": "Historia",
+    "Cinematic": "Kinowy",
+    "Warm Smoke": "Ciepły dym",
+    "Sand Gold": "Piaskowe złoto",
+    "Channel Preview in the Corner": "Podgląd kanału w rogu",
+    "Back from full screen, the channel goes on in a small picture above the tabs while you look through Live TV. Off: it stops.": "Po wyjściu z pełnego ekranu kanał gra dalej w małym okienku nad kartami, gdy przeglądasz TV na żywo. Wyłączone: zatrzymuje się.",
     "{n} found": "Znaleziono: {n}",
     "Video Player": "Odtwarzacz wideo",
     "Pictures By": "Obrazy według",
