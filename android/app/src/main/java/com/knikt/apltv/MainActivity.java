@@ -100,6 +100,9 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         this.root = root;
         touch = isTouchDevice();
+        // (test build 18/12) TiviHome Phone (com.knikt.apltv.phone…): made for a phone held upright, sideways only while a video plays full screen
+        phoneApp = getPackageName().startsWith("com.knikt.apltv.phone");
+        if (phoneApp && touch) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
         // The page and the video are 16:9 (1920 x 1080): they go on a stage of that shape, as large as the
         // screen allows and centred. A screen of another shape (a phone, a tablet, MEmu's window) gets
         // black bars instead of a page cut on one side.
@@ -139,6 +142,7 @@ public class MainActivity extends Activity {
     private Tiles tiles;
     private FrameLayout root;
     private boolean touch;
+    private boolean phoneApp;
     private volatile boolean videoLand;          // a video has the screen, sideways (Bridge.landscape)
     /* The page: the WebView and its settings (made again when Android stopped the old one, pageGone) */
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -432,6 +436,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String platform() { return "android"; }
         /* (2.0) a phone or a tablet: a touch screen and not a TV (js/touch.js) */
         @JavascriptInterface public boolean touchScreen() { return isTouchDevice(); }
+        // (test build 18/12) the phone's own app (TiviHome Phone): its own screens (js/core.js TV.PHONE_APP)
+        @JavascriptInterface public boolean phoneApp() { return phoneApp; }
         /* "Sony BRAVIA XR A80L": for js/saver.js, which recognises OLED TV sets by their name */
         @JavascriptInterface public String model() { return android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL; }
         /* Whether 4K versions of a channel go first (js/player.js) */
@@ -561,6 +567,7 @@ public class MainActivity extends Activity {
             if (!touch) return;
             videoLand = on;
             runOnUiThread(() -> setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                                           : phoneApp ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
                                                            : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER));
         }
         /* (2.0, 08/12) A phone held sideways gets the phone's own layout, as an iPhone does (js/core.js fitPhone): the

@@ -1878,6 +1878,7 @@ window.TV_LANG_FR = {
         "Sur un téléphone, la bande-annonce du titre à la une se lance en haut de l'accueil, sans le son tant que tu ne l'actives pas.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vidéo plus fluide (tunneling)",
+    "{n} found": "{n} trouvées",
     "Video Player": "Lecteur vidéo",
     "Pictures By": "Images par",
     "Guessed (the channel has no markers)": "Devinées (la chaîne n'a pas de marqueurs)",

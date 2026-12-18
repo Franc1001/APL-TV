@@ -1957,6 +1957,7 @@ window.TV_LANG_PT = {
         "No celular, o trailer do título em destaque começa no topo do Início, sem som até você ativá-lo.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo mais suave (tunneling)",
+    "{n} found": "{n} encontradas",
     "Video Player": "Leitor de vídeo",
     "Pictures By": "Imagens por",
     "Guessed (the channel has no markers)": "Adivinhadas (o canal não tem marcadores)",

@@ -234,15 +234,18 @@
     }
     /* the List layout's Sort By: the playlist's order (with the moves you made), A to Z, or the most channels first */
     var realCats = 0;
-    function catSort() { var v = TV.pref("liveCatSort"); return v === "az" || v === "count" ? v : "playlist"; }
+    // (test build 18/12) TiviHome Phone: A to Z until you choose another order
+    function catSort() { var v = TV.pref("liveCatSort"); if (v == null && TV.PHONE_APP) v = "az"; return v === "az" || v === "count" ? v : "playlist"; }
+    function azKey(c) { return fold((c.tag ? c.tag + " " : "") + c.name).replace(/^[^a-z0-9]+/, ""); }
     function sortCats(list) {
         var how = catSort();
         if (how === "playlist") return list;
         var withAt = list.map(function (c, i) { return [c, i]; });
         withAt.sort(function (a, b) {
             if (how === "count") return (b[0].count - a[0].count) || a[1] - b[1];
-            var x = ((a[0].tag ? a[0].tag + " " : "") + a[0].name).toLowerCase(), y = ((b[0].tag ? b[0].tag + " " : "") + b[0].name).toLowerCase();
-            return x < y ? -1 : x > y ? 1 : a[1] - b[1];
+            // (test build 18/12) by the letters themselves: "|PPV| Events" under P, not before A; accents as their letter, 2 before 10
+            var x = azKey(a[0]), y = azKey(b[0]), r = x.localeCompare(y, undefined, { numeric: true });
+            return r || a[1] - b[1];
         });
         return withAt.map(function (r) { return r[0]; });
     }
@@ -287,12 +290,16 @@
     function pickCategory(currentId, onPick, top, kindKey, title) {
         var cat = D.catalog(), adult = TV.pref("showAdult"), S = TV.smart, k = kindKey || "live";
         var all = (cat ? cat[k].cats : []).filter(function (c) { return (adult || !c.adult) && !c.off && (k === "live" || !D.catNameHidden(c.name)); });
+        // (test build 18/12) TiviHome Phone: every category in a sheet of its own, with a search and A to Z
+        if (TV.PHONE_APP && TV.PORTRAIT) { catSheet(currentId, onPick, top || [], all, title); return; }
         function item(c) {
             return { label: (c.tag ? c.tag + " · " : "") + c.name + (c.count ? "  ·  " + c.count : ""), check: c.id === currentId, focus: c.id === currentId,
                      run: function () { onPick(c); } };
         }
         top = top || [];
-        if (all.length <= 40) { TV.menu(title || T("Category"), top.concat(all).map(item)); return; }
+        /* (test build 18/12) Tidy the Names off: your playlist's own categories, every one in the list (by the order of
+           Sort By), not grouped by the countries APL TV reads in their names */
+        if (all.length <= 40 || TV.pref("tidyNames") === false) { TV.menu(title || T("Category"), top.concat(TV.pref("tidyNames") === false ? sortCats(all) : all).map(item)); return; }
         var groups = [], by = {}, curGroup = null;
         all.forEach(function (c) {
             var g = c.grp || "";
@@ -306,6 +313,102 @@
             return { label: g.name + "  ·  " + g.cats.length, check: g.id === curGroup, focus: g.id === curGroup && top.every(function (t) { return t.id !== currentId; }),
                      run: function () { TV.menu(g.name, g.cats.map(item)); } };
         })));
+    }
+    /* (test build 18/12) TiviHome Phone: the categories on a sheet over the whole screen, as a phone app's: a search at the
+       top (as you type, the categories with those letters, lit), Sort By under it (A to Z first), then every category,
+       your playlist's names as they are when Tidy the Names is off. A tap picks one; Done or Back closes it. */
+    var sheet = null;
+    function catSheet(currentId, onPick, top, all, title) {
+        if (sheet) sheet.close();
+        var box = el("div", "csheet"), panel = el("div", "csheet__in");
+        box.appendChild(panel);
+        var head = el("div", "csheet__head"), countEl = el("span", "csheet__n"), done = el("div", "csheet__done", esc(T("Done")));
+        head.appendChild(el("div", "csheet__title", esc(title || T("Categories"))));
+        head.appendChild(countEl);
+        head.appendChild(done);
+        panel.appendChild(head);
+        var q = "";
+        var tf = TV.textField({ kind: "search", icon: "search", placeholder: T("Search Categories"), cls: "tf--csheet", keepOpen: true,
+            onInput: function (v) { q = String(v || "").trim(); fill(); list.scrollTop = 0; },
+            onDone: function () { tf.blur(); } });
+        panel.appendChild(tf.el);
+        var sorts = el("div", "csheet__sorts nat-x");
+        panel.appendChild(sorts);
+        var list = el("div", "csheet__list nat-y");
+        panel.appendChild(list);
+        var SORTS = [["az", T("A to Z")], ["playlist", T("Playlist Order")], ["count", T("Most Channels")]], sortEls = [];
+        SORTS.forEach(function (o) { var e = el("div", "csheet__sort", esc(o[1])); e._sort = o[0]; sorts.appendChild(e); sortEls.push(e); });
+        function label(c) { return (c.tag ? c.tag + " | " : "") + c.name; }
+        function lit(text) {
+            if (!q) return esc(text);
+            var f = fold(text), words = fold(q).split(/\s+/).filter(Boolean), marks = new Array(text.length + 1).join("0").split("");
+            words.forEach(function (w) { var at = 0, i; while ((i = f.indexOf(w, at)) >= 0) { for (var j = i; j < i + w.length; j++) marks[j] = "1"; at = i + w.length; } });
+            var out = "", on = false;
+            for (var i = 0; i < text.length; i++) {
+                var m = marks[i] === "1" && f.length === text.length;
+                if (m !== on) { out += m ? "<b>" : "</b>"; on = m; }
+                out += esc(text.charAt(i));
+            }
+            return out + (on ? "</b>" : "");
+        }
+        var nav = { tiles: [], index: -1, rows: [] };
+        function fill() {
+            var how = catSort();
+            sortEls.forEach(function (e) { e.classList.toggle("is-on", e._sort === how); });
+            var words = fold(q).split(/\s+/).filter(Boolean);
+            function hit(c) { var n = fold(label(c)); return words.every(function (w) { return n.indexOf(w) >= 0; }); }
+            var rest = sortCats(all.slice()), shown = (q ? [] : top).concat(q ? rest.filter(hit) : rest);
+            countEl.textContent = q ? T("{n} found", { n: shown.length }) : String(all.length);
+            list.innerHTML = "";
+            nav.rows = shown;
+            nav.tiles = [done].concat(sortEls);
+            shown.forEach(function (c) {
+                var r = el("div", "csheet__row" + (c.id === currentId ? " is-current" : ""),
+                    "<span class='csheet__name'>" + (c.id === "fav" ? TV.icon("star", 26) : "") + "<span class='csheet__txt'>" + lit(label(c)) + "</span></span>" +
+                    (c.count ? "<span class='csheet__c'>" + c.count + "</span>" : "") + (c.id === currentId ? "<span class='csheet__ok'>" + TV.icon("check", 28) + "</span>" : ""));
+                r._cat = c;
+                list.appendChild(r);
+                nav.tiles.push(r);
+            });
+            if (!shown.length) list.appendChild(el("div", "csheet__none", esc(T("No category with “{q}”", { q: q }))));
+            paint();
+        }
+        function paint() { nav.tiles.forEach(function (t, i) { t.classList.toggle("is-focused", i === nav.index); }); }
+        function pick(t) {
+            if (!t) return;
+            if (t === done) { close(); return; }
+            if (t._sort) { TV.setPref("liveCatSort", t._sort); TV.sound.tick(); fill(); list.scrollTop = 0; return; }
+            if (t._cat) { var c = t._cat; close(); onPick(c); }
+        }
+        nav.focus = function (i) { nav.index = i; paint(); var t = nav.tiles[i]; if (t && t.parentNode === list) { var top2 = t.offsetTop, h = t.offsetHeight; if (top2 < list.scrollTop) list.scrollTop = top2; else if (top2 + h > list.scrollTop + list.clientHeight) list.scrollTop = top2 + h - list.clientHeight; } };
+        nav.ok = function () { pick(nav.tiles[nav.index]); };
+        nav.endTyping = function () { tf.blur(); };
+        nav.key = function (code) {
+            var K = TV.KEY;
+            if (TV.isBack(code)) { close(); return true; }
+            if (code === K.DOWN || code === K.RIGHT) { nav.focus(Math.min(nav.tiles.length - 1, nav.index + 1)); return true; }
+            if (code === K.UP || code === K.LEFT) { nav.focus(Math.max(0, nav.index - 1)); return true; }
+            if (code === K.ENTER) { nav.ok(); return true; }
+            return true;
+        };
+        function close() {
+            if (!sheet) return;
+            sheet = null;
+            document.documentElement.classList.remove("has-csheet");
+            tf.blur();
+            TV.popNav(nav);
+            box.classList.remove("is-on");
+            setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 260);
+        }
+        sheet = { close: close };
+        document.documentElement.classList.add("has-csheet");
+        document.body.appendChild(box);
+        fill();
+        TV.pushNav(nav);
+        // the current category in view
+        var cur = list.querySelector(".csheet__row.is-current");
+        if (cur) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2);
+        requestAnimationFrame(function () { box.classList.add("is-on"); });
     }
     /* (2.0) The chips made again only when what they show changed (coming back to Live TV made them all again) */
     var chipsSig = "";
@@ -328,10 +431,24 @@
         chipEls = cats.map(function (c) {
             var icon = c.id === "fav" ? TV.icon("star", 22) + "&nbsp;&nbsp;" : c.id === "pick" ? TV.icon("list", 22) + "&nbsp;&nbsp;" : c.mine ? TV.icon("tv", 22) + "&nbsp;&nbsp;" :
                        isPinned(c) ? TV.icon("pin", 22) + "&nbsp;&nbsp;" : "";
-            var e = el("div", "chip", icon + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + (c.count ? "<span class='chip__n'>" + c.count + "</span>" : ""));
+            var e = el("div", "chip" + (TV.PHONE_APP && c.id === "pick" ? " chip--pick" : TV.PHONE_APP && c.id === "fav" ? " chip--fav" : ""),
+                icon + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + (c.count ? "<span class='chip__n'>" + c.count + "</span>" : ""));
             chipStrip.appendChild(e);
             return e;
         });
+        pickLabel = "";
+    }
+    /* (test build 18/12) TiviHome Phone: the bar under the channel says which category you are in; a tap on it opens them all */
+    var pickLabel = "";
+    function paintPick() {
+        if (!TV.PHONE_APP || listMode()) return;
+        var at = idOf(TV.pref("liveCat")), c = at >= 0 ? cats[at] : null, pe = chipEls[idOf("pick")];
+        if (!pe) return;
+        var txt = c && c.id !== "pick" ? (c.tag ? c.tag + " | " : "") + c.name : T("Categories"), n = c && c.count ? c.count : "";
+        var key = txt + "|" + n;
+        if (key === pickLabel) return;
+        pickLabel = key;
+        pe.innerHTML = "<span class='chip__cur'>" + esc(txt) + (n ? "<small>" + n + "</small>" : "") + "</span><span class='chip__down'>" + TV.icon("chevron", 30) + "</span>";
     }
     function paintChips() {
         var focusOn = zone === "chips" && TV.shell.focusOn() === "view";
@@ -351,6 +468,7 @@
             e.classList.toggle("is-focused", focusOn && !lens && i === catIndex);
             e.classList.toggle("is-current", i === catIndex);
         });
+        if (TV.PHONE_APP) { var fe = chipEls[idOf("fav")]; if (fe) fe.classList.toggle("is-current", TV.pref("liveCat") === "fav"); paintPick(); }
         var c = lens ? lensEl : chipEls[catIndex];
         if (c) TV.lift(c);
         if (c) {

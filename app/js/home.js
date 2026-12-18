@@ -232,7 +232,8 @@
         /* (iPhone 08/12) a phone: the page's name, the trailer's sound and your profile above the banner, as the Apple TV
            app has them (the corner with the clock and the profile is hidden on a phone: Home began with a row, like any
            IPTV app). Touching the profile: Who's Watching; the sound: on or off (js/touch.js). On phones only (css/tv2.css) */
-        headEl = el("div", "home__head", "<span class='home__title'>" + esc(T("Home")) + "</span><span class='home__right'><span class='home__sound'></span><span id='homeMe' class='home__me'></span></span>");
+        // (test build 18/12) TiviHome Phone: the app's name at the top of Home, as a phone app has it
+        headEl = el("div", "home__head", (TV.PHONE_APP ? "<span class='home__title home__logo'>tivi<b>home</b></span>" : "<span class='home__title'>" + esc(T("Home")) + "</span>") + "<span class='home__right'><span class='home__sound'></span><span id='homeMe' class='home__me'></span></span>");
         picsEl = el("div", "home__pics", "<i class='home__pic'></i><i class='home__pic'></i><div class='home__vidbox'></div>");
         page.appendChild(picsEl); page.appendChild(headEl); page.appendChild(heroEl); page.appendChild(rowsEl);
         root.appendChild(page);

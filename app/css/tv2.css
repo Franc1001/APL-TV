@@ -2171,6 +2171,136 @@ html.lite .bg__anim--snow i, html.lite .bg__anim--stars i, html.lite .bg__anim--
 /* (18/12) Live TV's List draws its own background around the preview (.lv__frame): away while nothing plays, the animation seen */
 html.has-anim body.in-live:not(.has-video) .lv__frame { visibility: hidden; }
 
+/* == phoneapp: tab bar == */
+/* (test build 18/12) TiviHome Phone (js/core.js TV.PHONE_APP): a plain bar of tabs across the bottom, as a phone app's
+   (no glass capsule, no lens following the finger: a tab touched opens, nothing moves). The page you are on in the
+   accent colour. It stays put while a page scrolls. */
+html.is-phoneapp.is-portrait:not(.is-wide) { --bar-h: 118px; --bar-gap: 0px; --bar-room: calc(118px + var(--safe-bottom, 0px)); }
+html.is-phoneapp.is-portrait:not(.is-wide) .top { height: auto; background: none; opacity: 1 !important; transform: none !important; }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid { left: 0; right: 0; bottom: 0; top: auto; width: 100%; max-width: none; margin: 0; transform: none;
+    height: calc(118px + var(--safe-bottom, 0px)); padding: 0 6px var(--safe-bottom, 0px); box-sizing: border-box; border-radius: 0; gap: 0;
+    display: flex; justify-content: space-around; align-items: stretch; pointer-events: auto;
+    background: #13121a; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 rgba(255,255,255,0.08); }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid::before { display: none; }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid .tab { flex: 1 1 0; width: auto; min-width: 0; height: 118px; margin: 0; padding: 12px 2px 0; gap: 6px;
+    flex-direction: column; justify-content: flex-start; align-items: center; border-radius: 0; background: none; box-shadow: none; transform: none;
+    color: rgba(255,255,255,0.56); transition: color 120ms ease; -webkit-tap-highlight-color: transparent; }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid .tab.tab--search { width: auto; height: 118px; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid .tab.is-current { color: var(--blue, #0a84ff); }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid .tab svg { width: 46px; height: 46px; transition: none; }
+html.is-phoneapp.is-touch.is-portrait:not(.is-wide) #tabs.is-solid .tab:active svg { transform: none; }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid .tab:active { color: #fff; }
+html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid .tab .tab__name, html.is-phoneapp.is-portrait:not(.is-wide) #tabs.is-solid .tab.is-current .tab__name {
+    display: block; font-size: 20px; font-weight: 600; letter-spacing: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* == end phoneapp: tab bar == */
+
+/* == phoneapp: categories sheet == */
+/* (test build 18/12) TiviHome Phone: the categories on a sheet over the whole screen (js/live.js catSheet) */
+.csheet { position: fixed; z-index: 46; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,0); transition: background 220ms ease; }
+.csheet.is-on { background: rgba(0,0,0,0.5); }
+.csheet__in { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--safe-top, 0px) + 24px); display: flex; flex-direction: column; box-sizing: border-box;
+              background: #17151f; border-radius: 40px 40px 0 0; padding-bottom: var(--safe-bottom, 0px); transform: translateY(100%); transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.csheet.is-on .csheet__in { transform: none; }
+.csheet__head { flex: none; display: flex; align-items: center; gap: 14px; height: 116px; padding: 8px 40px 0; box-sizing: border-box; }
+.csheet__title { font-size: 40px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+.csheet__n { font-size: 30px; font-weight: 500; color: rgba(255,255,255,0.42); }
+.csheet__done { margin-left: auto; height: 76px; padding: 0 10px; display: flex; align-items: center; font-size: 32px; font-weight: 700; color: var(--blue, #0a84ff); }
+.csheet__done:active, .csheet__done.is-focused { opacity: 0.6; }
+.csheet .tf--csheet { flex: none; margin: 0 30px; height: 92px; border-radius: 24px; background: rgba(255,255,255,0.1); font-size: 32px; }
+.csheet .tf--csheet .tf__icon { margin-right: 14px; color: rgba(255,255,255,0.5); display: flex; }
+.csheet__sorts { flex: none; display: flex; gap: 14px; padding: 22px 30px 14px; }
+.csheet__sort { flex: none; height: 70px; padding: 0 28px; border-radius: 35px; display: flex; align-items: center; font-size: 27px; font-weight: 600; color: #fff; background: rgba(255,255,255,0.1); white-space: nowrap; }
+.csheet__sort.is-on { background: #f5f5f7; color: #1c1c1e; }
+.csheet__sort.is-focused { box-shadow: 0 0 0 4px rgba(255,255,255,0.6); }
+.csheet__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 30px; }
+.csheet__row { display: flex; align-items: center; gap: 16px; min-height: 104px; padding: 12px 40px; box-sizing: border-box; border-bottom: 1px solid rgba(255,255,255,0.06);
+               font-size: 31px; color: #fff; -webkit-tap-highlight-color: transparent; }
+.csheet__row:active, .csheet__row.is-focused { background: rgba(255,255,255,0.08); }
+.csheet__row.is-current { background: rgba(10,132,255,0.16); }
+.csheet__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+.csheet__name svg { flex: none; color: #ffd60a; }
+.csheet__txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csheet__name b { color: var(--blue, #0a84ff); font-weight: inherit; }
+html.has-csheet .tback { display: none !important; }
+.csheet__c { flex: none; font-size: 27px; color: rgba(255,255,255,0.45); }
+.csheet__row.is-current .csheet__c { color: var(--blue, #0a84ff); }
+.csheet__ok { flex: none; display: flex; color: var(--blue, #0a84ff); }
+.csheet__none { padding: 60px 40px; font-size: 30px; color: rgba(255,255,255,0.55); text-align: center; }
+/* == end phoneapp: categories sheet == */
+
+/* == phoneapp: live tv == */
+/* (test build 18/12) TiviHome Phone, Live TV: the channel across the very top (no page title above it), under it a
+   bar with the category you are in (a tap: the sheet of every category), the search and the favourites, then the
+   channels down to the tabs. What is on shows in each channel's line, so the programme block goes. */
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__hero, html.is-phoneapp.is-portrait:not(.is-wide) .lv__next { display: none; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__scrim { background: linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) calc(96px + var(--lvh)), #0b0a10 calc(98px + var(--lvh))); }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__wait { top: calc(56px + var(--lvh) / 2); }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chips { top: calc(var(--lvh) + 118px); height: 92px; left: 0; right: 0; overflow: visible !important; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip { left: 26px; right: 26px; display: flex; gap: 14px; transform: none !important; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip { display: none; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip.chip--lens, html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip.chip--pick,
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip.chip--fav { display: flex; height: 92px; margin: 0; border-radius: 24px; background: rgba(255,255,255,0.1); color: #fff;
+    box-shadow: none; transform: none; align-items: center; justify-content: center; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip--pick { order: 0; flex: 1 1 auto; min-width: 0; justify-content: space-between; padding: 0 26px; font-size: 31px; font-weight: 700; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip--lens { order: 1; flex: none; width: 92px; padding: 0; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip--fav { order: 2; flex: none; width: 92px; padding: 0; font-size: 0; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip--fav .chip__n { display: none; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip--fav svg { width: 34px; height: 34px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip--fav.is-current { background: rgba(255,214,10,0.18); color: #ffd60a; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip--lens svg { width: 36px; height: 36px; }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .chip:active { background: rgba(255,255,255,0.18); }
+.chip__cur { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip__cur small { font-size: 26px; font-weight: 500; color: rgba(255,255,255,0.45); margin-left: 10px; }
+.chip__down { flex: none; display: flex; margin-left: 12px; color: rgba(255,255,255,0.6); }
+.chip__down svg { transform: rotate(90deg); }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__cards { top: calc(var(--lvh) + 232px); }
+html.is-phoneapp.is-portrait:not(.is-wide) .lv__cards.is-down .lcard { left: 10px; right: 10px; border-radius: 20px; }
+/* == end phoneapp: live tv == */
+
+/* == phoneapp: sports posters == */
+/* (test build 18/12) TiviHome Phone, Sports: a competition's matches two by two in posters (js/sports.js posters):
+   the clubs' colours split on a slant over the whole poster, their crests big in the middle (in play: the score
+   between them), the two names and where it plays at the bottom, on a shade. Twice as many matches on the screen. */
+html.is-phoneapp .row--grid .row__clip { height: auto !important; overflow: visible !important; touch-action: pan-y; }
+html.is-phoneapp .row--grid .row__strip { position: relative; left: 0 !important; top: 0; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px;
+    width: auto; padding: 4px 26px 14px !important; box-sizing: border-box; transform: none !important; }
+html.is-phoneapp .row--grid .card.mc { position: relative; width: auto !important; height: 456px; margin: 0; border-radius: 26px; overflow: hidden; transform: none; box-shadow: none; }
+html.is-phoneapp .row--grid .card.mc:active { transform: scale(0.97); }
+html.is-phoneapp .row--grid .card.mc.is-focused { transform: none; box-shadow: none; }
+html.is-phoneapp .row--grid .mc__art { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto !important; height: auto !important; border-radius: 26px; }
+html.is-phoneapp .row--grid .card.mc::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 58%; pointer-events: none;
+    background: linear-gradient(180deg, rgba(8,7,14,0) 0%, rgba(8,7,14,0.72) 45%, rgba(8,7,14,0.94) 100%); }
+html.is-phoneapp .row--grid .mc__crest { top: 37%; width: 100px; height: 100px; margin: -50px 0 0 -50px; }
+html.is-phoneapp .row--grid .mc__crest--a { left: 29%; }
+html.is-phoneapp .row--grid .mc__crest--b { left: 71%; }
+html.is-phoneapp .row--grid .mc__board { top: 37%; height: 100px; margin-top: -50px; }
+html.is-phoneapp .row--grid .mc__board .mc__crest { width: 62px; height: 62px; margin: 0 0 0 14px; }
+html.is-phoneapp .row--grid .mc__board .mc__crest:last-child { margin: 0 14px 0 0; }
+html.is-phoneapp .row--grid .mc__board b { font-size: 46px; }
+html.is-phoneapp .row--grid .mc__board span { width: 84px; height: 32px; border-radius: 16px; font-size: 17px; }
+html.is-phoneapp .row--grid .mc__board span.is-two, html.is-phoneapp .row--grid .mc__board span.is-long { min-width: 84px; max-width: 100px; min-height: 32px; padding: 4px 8px; }
+html.is-phoneapp .row--grid .mc__badge { top: 16px; left: 16px; height: 36px; padding: 0 14px; border-radius: 18px; font-size: 19px; }
+html.is-phoneapp .row--grid .mc__fav { top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 18px; }
+html.is-phoneapp .row--grid .mc__cap { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 66px; margin: 0; font-size: 28px; font-weight: 700; line-height: 1.22;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+html.is-phoneapp .row--grid .mc__sub { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 18px; height: 36px; margin: 0; font-size: 20px; gap: 8px; }
+html.is-phoneapp .row--grid .mc__tv { overflow: hidden; text-overflow: ellipsis; }
+html.is-phoneapp .row--grid .mc__tv.is-on { background: rgba(255,255,255,0.16); padding: 2px 10px; border-radius: 10px; }
+html.is-phoneapp .row--grid .row__title { padding-left: 26px; }
+/* == end phoneapp: sports posters == */
+
+/* == phoneapp: page top == */
+/* (test build 18/12) TiviHome Phone: a page's top (its name, your picture) on the page's own dark, fading at its foot:
+   what scrolls under it no longer shows through the name */
+html.is-phoneapp.is-portrait:not(.is-wide) .phead.is-on { background: linear-gradient(180deg, #0b0a10 0%, #0b0a10 74%, rgba(11,10,16,0) 100%); }
+/* == end phoneapp: page top == */
+
+/* == phoneapp: home == */
+/* (test build 18/12) TiviHome Phone: Home's top says the app's name, its "home" in the house's orange */
+.home__logo { font-size: 58px; letter-spacing: -1.2px; }
+.home__logo b { font-weight: inherit; color: #ff8a3d; }
+/* == end phoneapp: home == */
+
 /* ---- GENERATED by tools/make-build.py from the gaps above: do not edit ---- */
 .no-gap * { row-gap: 0 !important; column-gap: 0 !important; }
 .no-gap .tabs > * + * { margin-left: 4px; }
@@ -2417,7 +2547,17 @@ html.has-anim body.in-live:not(.has-video) .lv__frame { visibility: hidden; }
 .no-gap .who__gear > .dot { margin-left: calc(14px + 12px); }
 .no-gap .cine__chip > * + * { margin-left: 12px; }
 .no-gap .cine__chip > .dot { margin-left: calc(14px + 12px); }
-.no-gap .sfav__count, .no-gap .pv__end, .no-gap .osd__liveicons, .no-gap .phead__me { margin-left: auto !important; }
+.no-gap .csheet__head > * + * { margin-left: 14px; }
+.no-gap .csheet__head > .dot { margin-left: calc(14px + 14px); }
+.no-gap .csheet__sorts > * + * { margin-left: 14px; }
+.no-gap .csheet__sorts > .dot { margin-left: calc(14px + 14px); }
+.no-gap .csheet__row > * + * { margin-left: 16px; }
+.no-gap .csheet__row > .dot { margin-left: calc(14px + 16px); }
+.no-gap .csheet__name > * + * { margin-left: 8px; }
+.no-gap .csheet__name > .dot { margin-left: calc(14px + 8px); }
+.no-gap html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > * + * { margin-left: 14px; }
+.no-gap html.is-phoneapp.is-portrait:not(.is-wide) .lv__chipstrip > .dot { margin-left: calc(14px + 14px); }
+.no-gap .sfav__count, .no-gap .pv__end, .no-gap .osd__liveicons, .no-gap .phead__me, .no-gap .csheet__done { margin-left: auto !important; }
 html.has-tx .hero__meta { font-size: calc(25px * var(--tx, 1)); }
 html.has-tx .hero__desc { font-size: calc(27px * var(--tx, 1)); }
 html.has-tx .card__cap { font-size: calc(23px * var(--tx, 1)); }

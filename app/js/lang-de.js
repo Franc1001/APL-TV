@@ -1843,6 +1843,7 @@ window.TV_LANG_DE = {
         "Auf einem Handy läuft oben auf der Startseite der Trailer des empfohlenen Titels, ohne Ton, bis du ihn einschaltest.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Flüssigeres Video (Tunneling)",
+    "{n} found": "{n} gefunden",
     "Video Player": "Videoplayer",
     "Pictures By": "Bilder nach",
     "Guessed (the channel has no markers)": "Geschätzt (der Sender hat keine Marker)",

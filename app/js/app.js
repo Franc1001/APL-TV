@@ -33,8 +33,10 @@
     /* (Settings > Display > Movies Tab and Series Tab both off) an app for Live TV and Sports: Sports gets its own place
        in a phone's bar, instead of a switch at the top of Live TV */
     function sportsAlone() { return TV.pref("moviesTab") === false && TV.pref("seriesTab") === false && TV.pref("sportsTab") !== false; }
-    function inBar(t) { return !TV.PORTRAIT || !!BAR[t.id] || !BASE_IDS[t.id] || (t.id === "sports" && sportsAlone()); }
-    function barTab(id) { return TV.PORTRAIT && LIVE_GROUP[id] && !(id === "sports" && sportsAlone()) ? "live" : id; }
+    /* (test build 18/12) TiviHome Phone (TV.PHONE_APP): Sports has its own tab in the bar, as Home and Live TV */
+    function ownSports() { return sportsAlone() || TV.PHONE_APP; }
+    function inBar(t) { return !TV.PORTRAIT || !!BAR[t.id] || !BASE_IDS[t.id] || (t.id === "sports" && ownSports()); }
+    function barTab(id) { return TV.PORTRAIT && LIVE_GROUP[id] && !(id === "sports" && ownSports()) ? "live" : id; }
     var tabEls = [], tabIndex = 0, focusOn = "tabs", current = null, prevTab = null;
 
     /* The tabs, with one per media server (Plex, Jellyfin, Emby: js/library.js) after Series */
@@ -63,9 +65,11 @@
         var nav = TV.$("tabs");
         nav.innerHTML = "";
         // (2.1) a phone: the tabs in their capsule of glass, Search in its own circle beside it (iOS 26's bar)
-        var group = TV.PORTRAIT ? el("div", "tabs__glass") : null;
+        // (test build 18/12) TiviHome Phone: a plain bar across the bottom, every tab in it, no glass and no lens (css/tv2.css .is-phoneapp)
+        var group = TV.PORTRAIT && !TV.PHONE_APP ? el("div", "tabs__glass") : null;
         if (group) nav.appendChild(group);
         nav.classList.toggle("is-split", !!group);
+        nav.classList.toggle("is-solid", TV.PORTRAIT && TV.PHONE_APP);
         nav.classList.remove("is-mini");
         tabEls = TABS.map(function (t) {
             // (2.0) Settings > Display > Appearance > Top Bar (js/look.js): words, icons (the name shows on the tab you are on), or both
@@ -73,7 +77,7 @@
             // (2.0, iPhone 08/12) a phone held upright: the tabs at the bottom, as phone apps have them, each its icon over its name
             if (TV.PORTRAIT) {
                 var pt = el("div", "tab" + (inBar(t) ? "" : " tab--off") + (t.id === "search" ? " tab--search" : ""), "<i class='tab__ic'>" + TV.icon(t.icon || t.sym || "grid", 30) + "</i><span class='tab__name'>" + esc(t.short || t.label) + "</span>");
-                (t.id === "search" ? nav : group).appendChild(pt);
+                (t.id === "search" || !group ? nav : group).appendChild(pt);
                 return pt;
             }
             var e = el("div", "tab", t.icon ? TV.icon(t.icon, 30) : bar === "words" ? esc(t.label) : TV.icon(t.sym || "grid", 30) + "<span class='tab__name'>" + esc(t.label) + "</span>");
@@ -250,12 +254,13 @@
        (css/tv2.css .has-phead, TV.headRoom). */
     var head = null, HEAD_H = 112;
     function paintHead() {
-        var on = TV.PORTRAIT && !!current && current !== "home" && current !== "settings";
+        // (test build 18/12) TiviHome Phone: Live TV's video at the very top (no top, unless the Guide shares the page)
+        var on = TV.PORTRAIT && !!current && current !== "home" && current !== "settings" && !(TV.PHONE_APP && current === "live" && !phoneGroup());
         var was = document.documentElement.classList.contains("has-phead");
         document.documentElement.classList.toggle("has-phead", on);
         if (!on) { if (head) head.classList.remove("is-on"); if (was) headMoved(); return; }
         if (!head) { head = el("div", "phead"); head.id = "phead"; document.body.appendChild(head); }
-        var group = LIVE_GROUP[current] ? TABS.filter(function (t) { return LIVE_GROUP[t.id]; }) : null;
+        var group = LIVE_GROUP[current] && !(current === "sports" && ownSports()) ? TABS.filter(function (t) { return LIVE_GROUP[t.id] && !(t.id === "sports" && ownSports()); }) : null;
         var key = current + "|" + (group ? group.map(function (t) { return t.id; }).join(",") : "") + "|" + TV.lang;
         if (head._key !== key) {
             head._key = key;
@@ -270,6 +275,7 @@
         head.classList.add("is-on");
         if (!was) headMoved();
     }
+    function phoneGroup() { return TABS.filter(function (t) { return t.id === "guide"; }).length > 0; }
     // the pages under the top moved down or up: the ones laid out in figures follow (the video of Live TV, the Guide)
     function headMoved() { var v = current && viewOf(current); if (v && v.relayout) setTimeout(function () { v.relayout(); }, 0); }
     TV.headRoom = function () { return document.documentElement.classList.contains("has-phead") ? (TV.WIDE ? 84 : HEAD_H) : 0; };   // css/tv2.css --head-h

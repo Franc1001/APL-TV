@@ -1305,7 +1305,7 @@
             c._sig = sig;
             art.style.background = paintBg;
             art.innerHTML = html;
-            cap.textContent = names2(m);
+            if (posters()) cap.innerHTML = esc(shown(two[0], false)) + "<br>" + esc(shown(two[1], false)); else cap.textContent = names2(m);
             sub.innerHTML = subHtml;
         };
         c._update();
@@ -1642,6 +1642,14 @@
             return;
         }
         var live = list.filter(isLive);
+        /* (test build 18/12) TiviHome Phone: the day's matches in one wall of posters, two by two, the live ones first,
+           each poster with its competition: a competition of one match left half of the screen empty */
+        if (posters()) {
+            var wall = list.filter(activeKey).sort(function (a, b) { return byRank(a, b) || leagueRank(a) - leagueRank(b); });
+            if (wall.length) addRow("day", T("Matches"), wall, true, wall.length > 1 ? T("{n} matches", { n: wall.length }) : T("1 match"), live.length ? "live" : "");
+            restore(wasKey, wasId);
+            return;
+        }
         if (live.length) addRow("live", T("Live Now"), live, true, "", "live");
         var by = {};
         list.forEach(function (m) { if (activeKey(m)) (by[m.lkey] = by[m.lkey] || []).push(m); });
@@ -1666,6 +1674,7 @@
         }
         paint();
     }
+    function posters() { return TV.PHONE_APP && TV.PORTRAIT && !TV.WIDE; }
     /* A row; its title starts with the competition's logo, a star (My Teams) or a red dot (Live Now) */
     function addRow(key, title, items, withLeague, sub, mark, dated) {
         // Apple's metrics: 80 px from the edge, 40 px between the tiles (four 410 px tiles, the fifth peeking)
@@ -1673,6 +1682,9 @@
         var s = new TV.Strip({ title: title, sub: sub, items: items, kind: "match", height: cs[0], gap: cs[1], left: 80, make: function (m) { return makeCard(m, withLeague, dated); },
                                onFocus: function (i, m) { prepare(m); } });
         s.key = key;
+        /* (test build 18/12) TiviHome Phone: a competition's matches two by two, in posters (css/tv2.css .row--grid): all of
+           them made at once, the page scrolling down instead of each row sideways */
+        if (posters()) { s.grow(items.length); s.root.classList.add("row--grid"); }
         var t = s.root.querySelector(".row__title");
         if (t && mark) {
             var i = el("i", "row__mark" + (mark === "live" ? " is-live" : mark === "star" ? " is-star" : ""), mark === "star" ? TV.icon("star", 26) : "");

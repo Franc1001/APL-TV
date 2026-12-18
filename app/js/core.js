@@ -72,6 +72,11 @@
     // (2.0) a phone or a tablet: the same look with less for its graphics chip to draw (css/tv2.css .is-phone, js/ui.js TV.bg)
     TV.PHONE = !!(TV.ANDROID && TV.TOUCH);
     if (TV.PHONE) document.documentElement.classList.add("is-phone");
+    /* (test build 18/12) TiviHome Phone, the phone's own app (MainActivity.phoneApp, its package com.knikt.apltv.phone…):
+       held upright, its own screens (css/tv2.css .is-phoneapp): a plain bar of tabs, Live TV's channels under the video
+       with a sheet of the categories, Sports in posters. The TV's app on a phone stays as it was. */
+    TV.PHONE_APP = TV.PHONE && !TV.IOS && (function () { try { return typeof global.APLAndroid.phoneApp === "function" && !!global.APLAndroid.phoneApp(); } catch (e) { return false; } })();
+    if (TV.PHONE_APP) document.documentElement.classList.add("is-phoneapp");
     /* (2.1) a phone or a tablet scrolls with its own scrolling (its glide, its bounce, stopped where the finger leaves it),
        not the remote's moves played under the finger (js/ui.js natScroll, js/touch.js, css/tv2.css .is-native) */
     TV.NATIVE = TV.PHONE;
@@ -113,7 +118,7 @@
        what the tabs take at the bottom of a phone held upright (css/tv2.css --bar-room) */
     TV.safe = { top: 0, right: 0, bottom: 0, left: 0 };
     // (2.1) the bar across the bottom, its height over the home bar's room (css/tv2.css --bar-room)
-    TV.barRoom = function () { return !TV.PORTRAIT ? 0 : TV.WIDE ? 80 + Math.max(10, TV.safe.bottom - 18) + 10 : 108 + Math.max(14, TV.safe.bottom - 14) + 10; };
+    TV.barRoom = function () { return !TV.PORTRAIT ? 0 : TV.PHONE_APP && !TV.WIDE ? 118 + TV.safe.bottom : TV.WIDE ? 80 + Math.max(10, TV.safe.bottom - 18) + 10 : 108 + Math.max(14, TV.safe.bottom - 14) + 10; };
     var turnFns = [];
     TV.turned = function (fn) { turnFns.push(fn); };
     if (TV.PHONE) {
