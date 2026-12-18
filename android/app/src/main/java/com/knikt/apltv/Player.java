@@ -29,6 +29,10 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter;
 import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.extractor.Extractor;
+import androidx.media3.extractor.ExtractorsFactory;
+import androidx.media3.extractor.ts.TsExtractor;
+import androidx.media3.extractor.ts.TsPayloadReader;
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
 import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
@@ -169,9 +173,8 @@ final class Player {
         if (exo != null) return;
         selector = new DefaultTrackSelector(act);
         selector.setParameters(selector.buildUponParameters().setTunnelingEnabled(tunnel));
-        // IPTV MPEG-TS streams: keyframes not always marked, access units to be found
-        DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
-            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
+        // IPTV MPEG-TS streams: keyframes not always marked; pictures told apart by the stream's own markers (TsFactory)
+        androidx.media3.extractor.ExtractorsFactory ex = new TsFactory();
         http = new DefaultHttpDataSource.Factory()
             .setUserAgent(UA).setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(15000).setReadTimeoutMs(20000);
         /* The video kept ahead: ExoPlayer's own limit is about 140 MB, taken from what the app may use. On a device with
@@ -337,15 +340,114 @@ final class Player {
     void prepare() {
         ui.post(() -> {
             if (exo == null || url == null) return;
-            MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
-            String l = url.toLowerCase();
-            if (l.contains(".m3u8") || l.contains("/hls/") || l.contains("format=m3u8")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
-            else if (l.contains(".mpd")) b.setMimeType(MimeTypes.APPLICATION_MPD);
-            exo.setMediaItem(b.build());
+            tsGuess = guessed(url); picGen++;
+            exo.setMediaItem(item(url));
             exo.setPlayWhenReady(false);
             exo.prepare();
         });
     }
+    private static MediaItem item(String u) {
+        MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(u));
+        String l = u.toLowerCase();
+        if (l.contains(".m3u8") || l.contains("/hls/") || l.contains("format=m3u8")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
+        else if (l.contains(".mpd")) b.setMimeType(MimeTypes.APPLICATION_MPD);
+        return b.build();
+    }
+
+    /* (test build 18/12, 2) Where one picture ends and the next begins, in an MPEG-TS channel's H.264.
+       The stream marks each picture's start (an access unit delimiter: broadcast H.264 has one before every picture, and
+       HLS in media3 goes by it alone). APL TV had media3 guess the starts from the slices as well
+       (FLAG_DETECT_ACCESS_UNITS), which media3 says to use only for streams without the markers: with them, each
+       picture came out twice under one time (the marker alone, then the picture), and on 50/60 fps channels the TVs'
+       decoders dropped pictures by the thousand (Fuego 5642 for 335 shown, Felsen 59308 for 2237, the S9 202 for 837)
+       where HLS, on the same phone, showed 50 of 50. Now the markers, as HLS. A channel without any (no picture could
+       come: media3 would wait for one) is seen in its first 15 packets of video and starts again at once with the
+       guessing, and is remembered (tsGuess). H.265 and MPEG-2 have their own picture markers and never needed it. */
+    private volatile boolean tsGuess = false;
+    private volatile int picGen = 0;
+    private static final String GUESS_PREFS = "ts_guess";
+    private boolean guessed(String u) {
+        try { return u != null && act.getSharedPreferences(GUESS_PREFS, 0).getStringSet("urls", java.util.Collections.emptySet()).contains(u); }
+        catch (Exception e) { return false; }
+    }
+    private void remember(String u, boolean on) {
+        try {
+            android.content.SharedPreferences sp = act.getSharedPreferences(GUESS_PREFS, 0);
+            java.util.Set<String> set = new java.util.HashSet<>(sp.getStringSet("urls", java.util.Collections.emptySet()));
+            if (on ? !set.add(u) : !set.remove(u)) return;
+            if (set.size() > 400) { set.clear(); if (on) set.add(u); }
+            sp.edit().putStringSet("urls", set).apply();
+        } catch (Exception ignored) {}
+    }
+    /* told from the loading thread: markers seen, or none in the first packets */
+    private void markersSeen(int gen, boolean seen, boolean guessing) {
+        ui.post(() -> {
+            if (gen != picGen || url == null || exo == null) return;
+            if (seen) { if (guessing) remember(url, false); return; }      // the channel has them now: the markers next time
+            if (guessing || tsGuess) return;
+            tsGuess = true; picGen++; remember(url, true);
+            boolean pw = exo.getPlayWhenReady();
+            exo.stop();
+            exo.setMediaItem(item(url));
+            exo.prepare();
+            exo.setPlayWhenReady(pw);
+        });
+    }
+    private final class TsFactory implements ExtractorsFactory {
+        private final DefaultExtractorsFactory base = new DefaultExtractorsFactory();
+        private boolean transcode = true;
+        private androidx.media3.extractor.text.SubtitleParser.Factory parsers = new androidx.media3.extractor.text.DefaultSubtitleParserFactory();
+        @Override public synchronized ExtractorsFactory experimentalSetTextTrackTranscodingEnabled(boolean on) {
+            transcode = on; base.experimentalSetTextTrackTranscodingEnabled(on); return this;
+        }
+        @Override public synchronized ExtractorsFactory setSubtitleParserFactory(androidx.media3.extractor.text.SubtitleParser.Factory f) {
+            parsers = f; base.setSubtitleParserFactory(f); return this;
+        }
+        @Override public Extractor[] createExtractors() { return createExtractors(Uri.EMPTY, new java.util.HashMap<>()); }
+        @Override public synchronized Extractor[] createExtractors(Uri uri, java.util.Map<String, List<String>> headers) {
+            Extractor[] a = base.createExtractors(uri, headers);
+            final boolean guessing = tsGuess; final int gen = picGen;
+            int flags = DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | (guessing ? DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS : 0);
+            for (int i = 0; i < a.length; i++) {
+                if (!(a[i] instanceof TsExtractor)) continue;
+                final DefaultTsPayloadReaderFactory d = new DefaultTsPayloadReaderFactory(flags, java.util.Collections.<Format>emptyList());
+                TsPayloadReader.Factory f = new TsPayloadReader.Factory() {
+                    @Override public android.util.SparseArray<TsPayloadReader> createInitialPayloadReaders() { return d.createInitialPayloadReaders(); }
+                    @Override public TsPayloadReader createPayloadReader(int type, TsPayloadReader.EsInfo es) {
+                        TsPayloadReader r = d.createPayloadReader(type, es);
+                        return r != null && type == TsExtractor.TS_STREAM_TYPE_H264 ? new MarkerWatch(r, gen, guessing) : r;
+                    }
+                };
+                a[i] = new TsExtractor(TsExtractor.MODE_SINGLE_PMT, transcode ? 0 : TsExtractor.FLAG_EMIT_RAW_SUBTITLE_DATA, parsers,
+                        new androidx.media3.common.util.TimestampAdjuster(0), f, TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES);
+            }
+            return a;
+        }
+    }
+    /* Passes the video on untouched, looking for 00 00 01 09 (an H.264 access unit delimiter; a picture's own bytes can't
+       hold 00 00 01, and the packet's header starts with 00 00 01 E0-EF) until it finds one or 15 packets went by. */
+    private final class MarkerWatch implements TsPayloadReader {
+        private final TsPayloadReader in; private final int gen; private final boolean guessing;
+        private int starts = 0, zeros = 0; private boolean code = false, said = false;
+        MarkerWatch(TsPayloadReader in, int gen, boolean guessing) { this.in = in; this.gen = gen; this.guessing = guessing; }
+        @Override public void init(androidx.media3.common.util.TimestampAdjuster t, androidx.media3.extractor.ExtractorOutput o, TsPayloadReader.TrackIdGenerator g) { in.init(t, o, g); }
+        @Override public void seek() { zeros = 0; code = false; in.seek(); }
+        @Override public void consume(androidx.media3.common.util.ParsableByteArray data, int flags) throws androidx.media3.common.ParserException {
+            if (!said) {
+                if ((flags & FLAG_PAYLOAD_UNIT_START_INDICATOR) != 0) { starts++; zeros = 0; code = false; }
+                byte[] a = data.getData();
+                for (int i = data.getPosition(), l = data.limit(); i < l && !said; i++) {
+                    int b = a[i] & 0xFF;
+                    if (code) { code = false; if ((b & 0x9F) == 0x09) { said = true; markersSeen(gen, true, guessing); } }
+                    if (b == 0) zeros++;
+                    else { if (b == 1 && zeros >= 2) code = true; zeros = 0; }
+                }
+                if (!said && starts > 15) { said = true; markersSeen(gen, false, guessing); }
+            }
+            in.consume(data, flags);
+        }
+    }
+
     void play() { ui.post(() -> { wantPlay = true; if (exo != null) exo.setPlayWhenReady(true); }); }
     void pause() { ui.post(() -> { wantPlay = false; if (exo != null) exo.setPlayWhenReady(false); }); }
     void stop() { ui.post(() -> { wantPlay = false; if (exo != null) exo.stop(); }); }
@@ -625,8 +727,8 @@ final class Player {
     private int ptsN = 0, hitchN = 0, lateN = 0, frameN = 0;
     private long lastPts = -1, lastRel = -1, perUs = 0;
     private boolean hitchSaid = false;
-    static volatile boolean asyncDecode = true;
-    private boolean builtAsync = true;
+    static volatile boolean asyncDecode = false;
+    private boolean builtAsync = false;
     private static final java.util.Map<String, Float> rates = new java.util.concurrent.ConcurrentHashMap<>();
     private long winT = 0; private int winAll = 0, winShown = 0;
     private float streamFps = 0, shownFps = 0;
@@ -709,6 +811,8 @@ final class Player {
         o.put("buf", builtMode != null ? builtMode : bufMode);
         o.put("tunnel", tunnel);
         o.put("oprate", Math.round(opRate)); o.put("async", builtAsync);
+        Format vf = exo != null ? exo.getVideoFormat() : null;
+        if (vf != null) o.put("pics", MimeTypes.VIDEO_H264.equals(vf.sampleMimeType) && tsGuess ? "guessed" : "markers");
     }
     void decoding(boolean fast, boolean hint) { asyncDecode = fast; speedHint = hint; }
     void bufferMode(String m) { bufMode = "steady".equals(m) || "extra".equals(m) ? m : "fast"; }

@@ -878,8 +878,10 @@
         function dec(name, kind) { return name ? (kind === "app" ? T("APL TV, software") : kind === "software" ? T("Android, software") : T("Device chip")) + " · " + name : ""; }
         row(T("Video Decoder"), (s.tunnel ? T("Tunneled") + " · " : "") + dec(s.vdec, s.vkind));
         row(T("Sound Decoder"), dec(s.adec, s.akind));
+        // (test build 18/12, 2) how the pictures of an MPEG-TS channel are told apart (Player.java TsFactory)
+        if (s.pics) row(T("Pictures By"), s.pics === "guessed" ? T("Guessed (the channel has no markers)") : T("The stream's markers"));
         if (s.async !== undefined) {           // (test build 18/12) chosen here too: Fast, Standard, Original
-            var dv = decName(TV.pref("decoding") || "fast") + " · " + (+s.oprate > 0 ? T("speed set to {n} fps", { n: +s.oprate }) : T("speed not set"));
+            var dv = decName(TV.pref("decoding") || "standard") + " · " + (+s.oprate > 0 ? T("speed set to {n} fps", { n: +s.oprate }) : T("speed not set"));
             items.push({ label: T("Decoding"), value: dv + " ›", keep: true, run: function () { openPop("decoding"); } });
         }
         var acc = TV.live && TV.live.accountNow && TV.live.accountNow();
@@ -896,7 +898,7 @@
         var src = TV.data.sourceOf(ch);
         return src && src.type === "xtream" ? ch : null;
     }
-    function decName(d) { return { standard: T("Standard"), original: T("Original") }[d] || T("Fast"); }
+    function decName(d) { return { fast: T("Fast"), original: T("Original") }[d] || T("Standard"); }
     function formatItems() {
         var ch = fmtChannel(), mine = !!TV.pref("liveFormatMine"), base = TV.pref("liveFormat") === "m3u8" ? "m3u8" : "ts";
         var own = ch && !mine ? TV.data.chFormat(ch.id) : "", now = /\.m3u8(\?|$)/i.test((TV.player.current() || {}).url || "") ? "m3u8" : "ts";
@@ -922,9 +924,9 @@
         return out;
     }
     function decodingItems() {
-        var cur = TV.pref("decoding") || "fast";
-        return [["fast", T("The decoder's speed set and its buffers handled as they come: for TVs whose chip slows down at 50 and 60 fps")],
-                ["standard", T("Its speed set only")], ["original", T("As before: neither")]].map(function (o) {
+        var cur = TV.pref("decoding") || "standard";
+        return [["standard", T("Its speed set only")], ["fast", T("The decoder's speed set and its buffers handled as they come: for TVs whose chip slows down at 50 and 60 fps")],
+                ["original", T("As before: neither")]].map(function (o) {
             return { label: decName(o[0]), sub: o[1], check: o[0] === cur, run: function () { TV.setPref("decoding", o[0]); openPop("info"); } };   // js/settings.js: the channel again
         });
     }

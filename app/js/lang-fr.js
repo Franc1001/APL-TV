@@ -1878,6 +1878,10 @@ window.TV_LANG_FR = {
         "Sur un téléphone, la bande-annonce du titre à la une se lance en haut de l'accueil, sans le son tant que tu ne l'actives pas.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vidéo plus fluide (tunneling)",
+    "Pictures By": "Images par",
+    "Guessed (the channel has no markers)": "Devinées (la chaîne n'a pas de marqueurs)",
+    "The stream's markers": "Les marqueurs du flux",
+    "Standard: right for most TVs. Fast: try it if a 50 or 60 fps channel still stutters. Original: as before.": "Standard : convient à la plupart des TV. Rapide : à essayer si une chaîne à 50 ou 60 i/s saccade encore. Original : comme avant.",
     "Midnight Blue": "Bleu nuit",
     "Teal": "Sarcelle",
     "Rose": "Rose",

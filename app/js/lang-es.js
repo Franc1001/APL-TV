@@ -1974,6 +1974,10 @@ window.TV_LANG_ES = {
         "En un móvil, el tráiler del título destacado se reproduce arriba en Inicio, sin sonido hasta que lo actives.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo más fluido (tunneling)",
+    "Pictures By": "Imágenes por",
+    "Guessed (the channel has no markers)": "Adivinadas (el canal no tiene marcadores)",
+    "The stream's markers": "Los marcadores del flujo",
+    "Standard: right for most TVs. Fast: try it if a 50 or 60 fps channel still stutters. Original: as before.": "Estándar: adecuado para la mayoría de los televisores. Rápido: pruébalo si un canal de 50 o 60 fps sigue a tirones. Original: como antes.",
     "Midnight Blue": "Azul medianoche",
     "Teal": "Verde azulado",
     "Rose": "Rosa",

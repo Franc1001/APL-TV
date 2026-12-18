@@ -1957,6 +1957,10 @@ window.TV_LANG_PT = {
         "No celular, o trailer do título em destaque começa no topo do Início, sem som até você ativá-lo.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo mais suave (tunneling)",
+    "Pictures By": "Imagens por",
+    "Guessed (the channel has no markers)": "Adivinhadas (o canal não tem marcadores)",
+    "The stream's markers": "Os marcadores do fluxo",
+    "Standard: right for most TVs. Fast: try it if a 50 or 60 fps channel still stutters. Original: as before.": "Padrão: adequado para a maioria das TVs. Rápido: experimente se um canal de 50 ou 60 fps ainda engasga. Original: como antes.",
     "Midnight Blue": "Azul meia-noite",
     "Teal": "Verde-azulado",
     "Rose": "Rosa",

@@ -201,11 +201,11 @@
         // (test build 18/12) Decoding: Fast (the decoder's buffers handled as they come, and its speed set for MPEG-TS);
         // Standard (its speed only); Original (as before: neither). Player.java FastVideo, asyncDecode.
         if (TV.ANDROID && global.APLAndroid && global.APLAndroid.decoding) rows.push({ label: T("Decoding"), acc: "chevron",
-            value: { standard: T("Standard"), original: T("Original") }[TV.pref("decoding")] || T("Fast"),
-            desc: T("Fast: 50 and 60 fps channels smooth on TVs whose chip slows down on MPEG-TS. Standard if a channel won't start. Original: as before."),
+            value: { fast: T("Fast"), original: T("Original") }[TV.pref("decoding")] || T("Standard"),
+            desc: T("Standard: right for most TVs. Fast: try it if a 50 or 60 fps channel still stutters. Original: as before."),
             run: function () {
-                var cur = TV.pref("decoding") || "fast";
-                TV.menu(T("Decoding"), [["fast", T("Fast")], ["standard", T("Standard")], ["original", T("Original")]].map(function (o) {
+                var cur = TV.pref("decoding") || "standard";
+                TV.menu(T("Decoding"), [["standard", T("Standard")], ["fast", T("Fast")], ["original", T("Original")]].map(function (o) {
                     return { label: o[1], check: cur === o[0], focus: cur === o[0], run: function () { TV.setPref("decoding", o[0]); redraw(); } };
                 }));
             } });
@@ -1533,7 +1533,7 @@
         try { A.tunneling(!!TV.pref("tunnel")); } catch (e) {}
         TV.onPref(function (k, v) { if (k === "tunnel") { try { A.tunneling(!!v); } catch (e) {} } });
         if (A.decoding) {
-            var decSay = function () { var d = TV.pref("decoding") || "fast"; try { A.decoding(d === "fast", d !== "original"); } catch (e) {} };
+            var decSay = function () { var d = TV.pref("decoding") || "standard"; try { A.decoding(d === "fast", d !== "original"); } catch (e) {} };
             decSay(); TV.onPref(function (k) { if (k === "decoding") { decSay(); if (TV.live && TV.live.restartNow) TV.live.restartNow(); } });
         }
         if (A.matchRate) { try { A.matchRate(!!TV.pref("matchRate")); } catch (e) {} TV.onPref(function (k, v) { if (k === "matchRate") { try { A.matchRate(!!v); } catch (e) {} } }); }
