@@ -232,8 +232,7 @@
         /* (iPhone 08/12) a phone: the page's name, the trailer's sound and your profile above the banner, as the Apple TV
            app has them (the corner with the clock and the profile is hidden on a phone: Home began with a row, like any
            IPTV app). Touching the profile: Who's Watching; the sound: on or off (js/touch.js). On phones only (css/tv2.css) */
-        // (test build 18/12) TiviHome Phone: the app's name at the top of Home, as a phone app has it
-        headEl = el("div", "home__head", (TV.PHONE_APP ? "<span class='home__title home__logo'>tivi<b>home</b></span>" : "<span class='home__title'>" + esc(T("Home")) + "</span>") + "<span class='home__right'><span class='home__sound'></span><span id='homeMe' class='home__me'></span></span>");
+        headEl = el("div", "home__head", "<span class='home__title'>" + esc(T("Home")) + "</span><span class='home__right'><span class='home__sound'></span><span id='homeMe' class='home__me'></span></span>");
         picsEl = el("div", "home__pics", "<i class='home__pic'></i><i class='home__pic'></i><div class='home__vidbox'></div>");
         page.appendChild(picsEl); page.appendChild(headEl); page.appendChild(heroEl); page.appendChild(rowsEl);
         root.appendChild(page);
@@ -274,7 +273,6 @@
         out.forEach(function (x) { why[x.id] = tag; });
         return out;
     }
-    var heartId = null;                 // (TiviHome Phone) the title whose ♥ you touched stays in the banner
     function pickFeatured() {
         why = {};
         // little memory (core.js TV.SMALL): the new releases only (the trending titles need the whole catalog indexed)
@@ -286,7 +284,7 @@
         if (!out.length) out = interleave(D.itemsIn("movies", "recent").slice(0, 12), D.itemsIn("series", "recent").slice(0, 8), "pick");
         // titles already known to have an adult rating stay out of the banner (see TV.meta.bannerSafe)
         // and not what you already watched or put in My List (#57): the banner is for what you haven't seen
-        var fresh = out.filter(function (x) { return x.id === heartId || !D.inMyList(x.id) && !(x.kind === "movie" && D.watched(x)); });
+        var fresh = out.filter(function (x) { return !D.inMyList(x.id) && !(x.kind === "movie" && D.watched(x)); });
         if (fresh.length >= 3) out = fresh;
         return out.filter(function (x) { return !TV.meta.bannerKnown || TV.meta.bannerKnown(x) !== false; }).slice(0, 12);
     }
@@ -618,19 +616,14 @@
         var more = el("div", "btn", TV.icon("info", 28) + esc(T("More Info")));
         var trb = cine() && TV.pref("homeTrailers") !== false && TV.helper && TV.helper.PORT ? el("div", "btn", TV.icon("film", 28) + esc(T("Trailer"))) : null;
         btns.appendChild(play); if (trb) btns.appendChild(trb); btns.appendChild(more);
-        // (test build 18/12) TiviHome Phone: the round ♥ beside them, My List in one touch
-        var fav = TV.PHONE_APP ? el("div", "btn hero__fav" + (D.inMyList(item.id) ? " is-on" : ""), TV.icon(D.inMyList(item.id) ? "heartOn" : "heart", 34)) : null;
-        if (fav) btns.appendChild(fav);
         [kicker, title, meta, desc, btns].forEach(function (n) { heroEl.appendChild(n); });
         var dots = el("div", "hero__dots");
         featured.forEach(function (f, i) { dots.appendChild(el("i", i === heroIndex ? "is-on" : "")); });
         heroEl.appendChild(dots);
         // Left before Play and Right after More Info: the previous or next title, the rotation going on (#57)
-        heroNav = new TV.Nav({ onSelect: function (i) { if (trb && i === 1) { trNow(item); return; }
-                                                        if (fav && i === (trb ? 3 : 2)) { heartId = item.id; var on = D.toggleMyList(item.id); fav.classList.toggle("is-on", on); fav.innerHTML = TV.icon(on ? "heartOn" : "heart", 34); TV.toast(on ? T("Added to My List") : T("Removed from My List")); return; }
-                                                        if (i === 0 && item.kind === "movie") TV.detail.play(item); else TV.detail.open(item); },
+        heroNav = new TV.Nav({ onSelect: function (i) { if (trb && i === 1) { trNow(item); return; } if (i === 0 && item.kind === "movie") TV.detail.play(item); else TV.detail.open(item); },
                                onEdge: function (dir) { if ((dir !== "left" && dir !== "right") || featured.length < 2) return false; heroStep(dir === "left" ? -1 : 1); return true; } });
-        heroNav.setTiles((trb ? [play, trb, more] : [play, more]).concat(fav ? [fav] : []), 0);
+        heroNav.setTiles(trb ? [play, trb, more] : [play, more], 0);
         if (zone !== -1) heroNav.blur();
         if (cardsOn()) { cardPics(d); if (visible && zone === -1) TV.bg(""); }
         heroBg(item, item.backdrop);
@@ -866,7 +859,6 @@
             onFocus: function (i, it) { focusItem(it, kind); }
         });
         s.kindOf = kind; s.opts = opts;
-        if (kind === "match") s.root.classList.add("row--wide");          // (TiviHome Phone: Your Sports, wide as in Sports)
         strips.push(s);
         rowsEl.appendChild(s.root);
     }
@@ -912,11 +904,6 @@
         });
     }
     function buildPlan() {
-        // (test build 18/12) TiviHome Phone: the matches being played now, first under the banner (js/sports.js liveNow)
-        if (TV.PHONE_APP && TV.sports && TV.sports.liveNow && TV.pref("sportsTab") !== false) {
-            var ls = TV.sports.liveNow();
-            if (ls.length) addRow(T("Your Sports"), ls, "match", { rid: "sportsnow", make: function (m) { return TV.sports.card(m); } });
-        }
         var cw = D.continueWatching();
         addRow(T("Continue Watching"), cw, "wide", { rid: "continue",
             make: TV.card.resume
@@ -1030,12 +1017,10 @@
         var cat = D.catalog();
         if (!D.sources().length || !cat) { empty(); return; }
         page.innerHTML = ""; page.appendChild(picsEl); page.appendChild(headEl); page.appendChild(heroEl); page.appendChild(rowsEl);
-        var had = featured.length, was = featured[heroIndex] && featured[heroIndex].id;
+        var had = featured.length;
         featured = pickFeatured();
         if (featured.length && !had) zone = -1;
         heroIndex = Math.min(heroIndex, Math.max(0, featured.length - 1));
-        // (test build 18/12) drawn again (the ♥ touched, My List changed): the same title stays in the banner
-        for (var fi = 0; was && fi < featured.length; fi++) if (featured[fi].id === was) { heroIndex = fi; break; }
         if (featured.length) { heroEl.style.display = ""; rowsEl.style.paddingTop = "0"; drawHero(featured[heroIndex]); }
         else { heroEl.style.display = "none"; rowsEl.style.paddingTop = "170px"; heroNav = null; showPic(""); }
         buildRows();
@@ -1077,7 +1062,6 @@
     function activate(it, kind) {
         if (!it) return;
         if (kind === "channel") { TV.live.play(it, strips[zone].items); return; }
-        if (kind === "match") { if (TV.sports && TV.sports.open) TV.sports.open(it); return; }
         if (kind === "platform") { TV.person.openPlatform(it); return; }
         if (kind === "collection") { TV.person.openCollection(it); return; }
         if (kind === "recording") { TV.rec.play(it); return; }
@@ -1100,8 +1084,6 @@
             if (TV.media && TV.media.fresh) TV.media.fresh();
             // (2.1.1) and in your Stremio account's library (js/stremio.js libFresh)
             if (TV.stremio && TV.stremio.libFresh) TV.stremio.libFresh();
-            // (TiviHome Phone) the day's matches asked once: Your Sports comes when they arrive
-            if (TV.PHONE_APP && TV.sports && TV.sports.warm && TV.pref("sportsTab") !== false) TV.sports.warm(function (n) { if (n && visible) view.invalidate(); });
         },
         hide: function () { visible = false; document.documentElement.classList.remove("home-cine", "home-trailer"); document.body.classList.remove("has-glow"); clearInterval(heroTimer); clearTimeout(trTimer); trStop(); TV.meta.clearQueue(); document.body.classList.remove("in-rows"); },
         enter: function () { paint(true); },

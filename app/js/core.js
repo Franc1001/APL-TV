@@ -72,11 +72,6 @@
     // (2.0) a phone or a tablet: the same look with less for its graphics chip to draw (css/tv2.css .is-phone, js/ui.js TV.bg)
     TV.PHONE = !!(TV.ANDROID && TV.TOUCH);
     if (TV.PHONE) document.documentElement.classList.add("is-phone");
-    /* (test build 18/12) TiviHome Phone, the phone's own app (MainActivity.phoneApp, its package com.knikt.apltv.phone…):
-       held upright, its own screens (css/tv2.css .is-phoneapp): a plain bar of tabs, Live TV's channels under the video
-       with a sheet of the categories, Sports in posters. The TV's app on a phone stays as it was. */
-    TV.PHONE_APP = TV.PHONE && !TV.IOS && (function () { try { return typeof global.APLAndroid.phoneApp === "function" && !!global.APLAndroid.phoneApp(); } catch (e) { return false; } })();
-    if (TV.PHONE_APP) document.documentElement.classList.add("is-phoneapp");
     /* (2.1) a phone or a tablet scrolls with its own scrolling (its glide, its bounce, stopped where the finger leaves it),
        not the remote's moves played under the finger (js/ui.js natScroll, js/touch.js, css/tv2.css .is-native) */
     TV.NATIVE = TV.PHONE;
@@ -118,7 +113,7 @@
        what the tabs take at the bottom of a phone held upright (css/tv2.css --bar-room) */
     TV.safe = { top: 0, right: 0, bottom: 0, left: 0 };
     // (2.1) the bar across the bottom, its height over the home bar's room (css/tv2.css --bar-room)
-    TV.barRoom = function () { return !TV.PORTRAIT ? 0 : TV.PHONE_APP && !TV.WIDE ? 132 + Math.max(20, TV.safe.bottom - 6) + 18 : TV.WIDE ? 80 + Math.max(10, TV.safe.bottom - 18) + 10 : 108 + Math.max(14, TV.safe.bottom - 14) + 10; };
+    TV.barRoom = function () { return !TV.PORTRAIT ? 0 : TV.WIDE ? 80 + Math.max(10, TV.safe.bottom - 18) + 10 : 108 + Math.max(14, TV.safe.bottom - 14) + 10; };
     var turnFns = [];
     TV.turned = function (fn) { turnFns.push(fn); };
     if (TV.PHONE) {
@@ -291,8 +286,6 @@
 
     var DEFAULTS = { whoAtStart: true, guideKeep: false, tvGuide: true, sportsTab: true, guideTab: false, liveLayout: "list", sportsCountry: "AL", homeBanner: "full", homeTab: true, homeCards: "medium", matchCards: "medium", matchRate: false, liveBuffer: "auto", decoding: "standard", moviesTab: false, seriesTab: false, audioDelay: 0, pictureMode: "fit", language: "auto", sounds: true, searchSuggest: false, showAdult: false, mergeQuality: true, chanOrder: "list", autoPreview: false, accountWatch: true, motion: true, startTab: "home", lastChannel: null, timeFormat: "24",
                      audioLang: "auto", audioLang2: "orig", subLang: "auto", subLang2: "off", subSize: "m", subColor: "white", subBg: "outline", subPos: "low", autoNext: false, backToCorner: false, skipIntro: "button", resumePrompt: true, autoUpdate: true, screenSaver: "auto", oledMode: "auto", tidyCats: true, tidyNames: true, kbLayout: "auto", timeshift: true, crashReports: "ask", lightMode: "auto" };
-    // (test build 18/12) TiviHome Phone: the Cinematic look (warm charcoal, sand gold) until you choose another
-    if (TV.PHONE_APP) { DEFAULTS.theme = "cinematic"; DEFAULTS.accent = "sand"; DEFAULTS.cornerPreview = true; DEFAULTS.moviesTab = true; }
     var prefs = TV.load("prefs", {}) || {};
     var prefListeners = [];
     /* (2.0) A profile's own settings: its languages and subtitles (the first profile's until it chooses), and its
@@ -976,12 +969,6 @@
         star: '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" stroke="none"/>',
         starLine: '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
         plus: '<path d="M12 5v14M5 12h14"/>',
-        skipPrev: '<path d="M6 5v14" stroke-width="2.6"/><path d="M19 5.5v13L9 12z" fill="currentColor" stroke="none"/>',
-        skipNext: '<path d="M18 5v14" stroke-width="2.6"/><path d="M5 5.5v13L15 12z" fill="currentColor" stroke="none"/>',
-        rotate: '<rect x="7" y="3" width="10" height="18" rx="2.4"/><path d="M3 9.5a9 9 0 0 1 3-5M21 14.5a9 9 0 0 1-3 5"/><path d="M3 4.5v5h5M21 19.5v-5h-5"/>',
-        unlock: '<rect x="5" y="11" width="14" height="10" rx="2.4"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2"/>',
-        heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
-        heartOn: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor"/>',
         pin: '<path d="M9 3.5h6l-1 6 3.5 3.5h-11L10 9.5z" fill="currentColor" stroke="none"/><path d="M12 13v7.5"/>',
         rec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>',
         check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -993,8 +980,6 @@
         cc: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M17.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',
         eyeCheck: '<path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><path d="M9 12l2 2 4-4"/>',
         chevron: '<path d="M9 5l7 7-7 7"/>',
-        back: '<path d="M15 5l-7 7 7 7"/>',                                   // (test build 18/12) TiviHome Phone's pages
-        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
         tv: '<rect x="2.5" y="5" width="19" height="13" rx="2.5"/><path d="M8 21h8"/>',
         grid: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',

@@ -34,10 +34,7 @@
         ["rose", T("Rose"), ["#5c2a48", "#2e1524", "#170a12"]],
         ["sunset", T("Sunset"), ["#5e3016", "#2f180b", "#170c06"]],
         ["steel", T("Steel"), ["#33404d", "#1a2028", "#0d1014"]],
-        ["black", T("Pure Black"), ["#121212", "#070707", "#000000"]],
-        // (test build 18/12) TiviHome Phone's own: warm charcoal (its default), and a warm smoke
-        ["cinematic", T("Cinematic"), ["#3b342f", "#282321", "#181513"]],
-        ["warmsmoke", T("Warm Smoke"), ["#4d3d31", "#2b231e", "#15110e"]]
+        ["black", T("Pure Black"), ["#121212", "#070707", "#000000"]]
     ];
     // Apple's colours (dark mode); fg: the text on a selection in that colour
     var ACCENTS = [
@@ -54,8 +51,7 @@
         ["mango", T("Mango"), "#ff8a1f", "#1c1c1e"],
         ["teal", T("Teal"), "#2ec4b6", "#1c1c1e"],
         ["gold", T("Gold"), "#e8b33d", "#1c1c1e"],
-        ["cyan", T("Cyan"), "#22d3ee", "#1c1c1e"],
-        ["sand", T("Sand Gold"), "#c0a373", "#1c1c1e"]
+        ["cyan", T("Cyan"), "#22d3ee", "#1c1c1e"]
     ];
     var GLASS = [["clear", T("See-Through")], ["normal", T("Standard")], ["frosted", T("Frosted")], ["solid", T("Solid")], ["dark", T("Dark Glass")], ["light", T("Light Glass")], ["tinted", T("Tinted Edge")]];
     // the letters (css/tv.css html.font-*): Inter, APL TV's own, or one of five open-licence fonts in app/fonts
@@ -157,10 +153,6 @@
               desc: T("The row, button or tab you are on in your accent colour instead of white."),
               run: function () { TV.setPref("focusAccent", !TV.pref("focusAccent")); redraw(); } },
             row(T("Font"), "font", FONTS, T("The letters of APL TV. Each profile can have its own."), "inter"),
-            // (test build 18/12) TiviHome Phone: Live TV's channel in a small picture in the corner, back from full screen
-            TV.PHONE_APP ? { label: T("Channel Preview in the Corner"), value: TV.pref("cornerPreview") === false ? T("Off") : T("On"),
-              desc: T("Back from full screen, the channel goes on in a small picture above the tabs while you look through Live TV. Off: it stops."),
-              run: function () { TV.setPref("cornerPreview", TV.pref("cornerPreview") === false); redraw(); } } : null,
             row(T("Glass"), "glass", GLASS, T("How much of what is behind shows through the panels. Solid: no glass at all, the easiest to read."), "normal"),
             row(T("Home Banner"), "homeBanner", BANNER.map(function (b) { return [b[0], T(b[1])]; }), T("Home's featured titles: on cards side by side, going to the next one every 5 seconds, or over the whole screen."), "full"),
             row(T("Banner Speed"), "bannerSpeed", SPEED.map(function (b) { return [b[0], T(b[1])]; }), T("How often Home's banner goes to the next title by itself. Off: only when you go to it."), TV.pref("homeBanner") === "cards" ? "5" : "10"),
@@ -182,7 +174,7 @@
                 ? T("A slow movement behind the pages, never under a video. Off for now: Reduce Motion is on.")
                 : TV.SMALL ? T("A slow movement behind the pages, never under a video: a lighter one in Light Mode. Only on this screen.")
                 : T("A slow movement behind the pages, never under a video. Only on this screen."), "off")
-        ].filter(Boolean);
+        ];
         return { title: T("Appearance"), icon: "star", desc: T("The colours of APL TV, its glass, its cards and its top bar."), preview: preview, rebuild: function () { return page(push, choose, redraw); }, rows: rows };
     }
 

@@ -26,7 +26,6 @@
     var PV = [1236, 150, 624, 351];
     function listMode() { return !TV.PORTRAIT && TV.pref("liveLayout") === "list"; }
     function rectNow() {
-        if (phone()) return pCorner();
         if (!TV.PORTRAIT) return listMode() ? PV.slice() : FULL;
         // (2.1) under the page's top (Channels | Guide | Sports and your picture: js/app.js paintHead)
         var top = TV.safe.top + (TV.headRoom ? TV.headRoom() : 0);
@@ -77,7 +76,6 @@
         side.appendChild(sideClip);
         root.appendChild(side);
         sideList = new TV.HList({ clip: sideClip, inner: sideIn, step: 66, viewW: 800, vert: true, render: renderSide, onFocus: onSideFocus });
-        if (TV.PHONE_APP) pBuild();
         built = true;
     }
     function lit(name) {           // (test build) what you typed, lit in the category's name
@@ -236,11 +234,10 @@
     }
     /* the List layout's Sort By: the playlist's order (with the moves you made), A to Z, or the most channels first */
     var realCats = 0;
-    // (test build 18/12) TiviHome Phone: A to Z until you choose another order
-    function catSort() { var v = TV.pref("liveCatSort"); if (v == null && TV.PHONE_APP) v = "az"; return v === "az" || v === "count" ? v : "playlist"; }
+    function catSort() { var v = TV.pref("liveCatSort"); return v === "az" || v === "count" ? v : "playlist"; }
     function azKey(c) { return fold((c.tag ? c.tag + " " : "") + c.name).replace(/^[^a-z0-9]+/, ""); }
-    function sortCats(list) {
-        var how = catSort();
+    function sortCats(list, how) {
+        how = how || catSort();
         if (how === "playlist") return list;
         var withAt = list.map(function (c, i) { return [c, i]; });
         withAt.sort(function (a, b) {
@@ -292,16 +289,14 @@
     function pickCategory(currentId, onPick, top, kindKey, title) {
         var cat = D.catalog(), adult = TV.pref("showAdult"), S = TV.smart, k = kindKey || "live";
         var all = (cat ? cat[k].cats : []).filter(function (c) { return (adult || !c.adult) && !c.off && (k === "live" || !D.catNameHidden(c.name)); });
-        // (test build 18/12) TiviHome Phone: every category in a sheet of its own, with a search and A to Z
-        if (TV.PHONE_APP && TV.PORTRAIT) { catSheet(currentId, onPick, top || [], all, title); return; }
         function item(c) {
             return { label: (c.tag ? c.tag + " · " : "") + c.name + (c.count ? "  ·  " + c.count : ""), check: c.id === currentId, focus: c.id === currentId,
                      run: function () { onPick(c); } };
         }
         top = top || [];
-        /* (test build 18/12) Tidy the Names off: your playlist's own categories, every one in the list (by the order of
-           Sort By), not grouped by the countries APL TV reads in their names */
-        if (all.length <= 40 || TV.pref("tidyNames") === false) { TV.menu(title || T("Category"), top.concat(TV.pref("tidyNames") === false ? sortCats(all) : all).map(item)); return; }
+        /* (test build 18/12) Tidy the Names off: your playlist's own categories, every one in the list, A to Z (or the
+           order you chose in Sort By), not grouped by the countries APL TV reads in their names */
+        if (all.length <= 40 || TV.pref("tidyNames") === false) { TV.menu(title || T("Category"), top.concat(TV.pref("tidyNames") === false ? sortCats(all, TV.pref("liveCatSort") == null ? "az" : null) : all).map(item)); return; }
         var groups = [], by = {}, curGroup = null;
         all.forEach(function (c) {
             var g = c.grp || "";
@@ -315,102 +310,6 @@
             return { label: g.name + "  ·  " + g.cats.length, check: g.id === curGroup, focus: g.id === curGroup && top.every(function (t) { return t.id !== currentId; }),
                      run: function () { TV.menu(g.name, g.cats.map(item)); } };
         })));
-    }
-    /* (test build 18/12) TiviHome Phone: the categories on a sheet over the whole screen, as a phone app's: a search at the
-       top (as you type, the categories with those letters, lit), Sort By under it (A to Z first), then every category,
-       your playlist's names as they are when Tidy the Names is off. A tap picks one; Done or Back closes it. */
-    var sheet = null;
-    function catSheet(currentId, onPick, top, all, title) {
-        if (sheet) sheet.close();
-        var box = el("div", "csheet"), panel = el("div", "csheet__in");
-        box.appendChild(panel);
-        var head = el("div", "csheet__head"), countEl = el("span", "csheet__n"), done = el("div", "csheet__done", esc(T("Done")));
-        head.appendChild(el("div", "csheet__title", esc(title || T("Categories"))));
-        head.appendChild(countEl);
-        head.appendChild(done);
-        panel.appendChild(head);
-        var q = "";
-        var tf = TV.textField({ kind: "search", icon: "search", placeholder: T("Search Categories"), cls: "tf--csheet", keepOpen: true,
-            onInput: function (v) { q = String(v || "").trim(); fill(); list.scrollTop = 0; },
-            onDone: function () { tf.blur(); } });
-        panel.appendChild(tf.el);
-        var sorts = el("div", "csheet__sorts nat-x");
-        panel.appendChild(sorts);
-        var list = el("div", "csheet__list nat-y");
-        panel.appendChild(list);
-        var SORTS = [["az", T("A to Z")], ["playlist", T("Playlist Order")], ["count", T("Most Channels")]], sortEls = [];
-        SORTS.forEach(function (o) { var e = el("div", "csheet__sort", esc(o[1])); e._sort = o[0]; sorts.appendChild(e); sortEls.push(e); });
-        function label(c) { return (c.tag ? c.tag + " | " : "") + c.name; }
-        function lit(text) {
-            if (!q) return esc(text);
-            var f = fold(text), words = fold(q).split(/\s+/).filter(Boolean), marks = new Array(text.length + 1).join("0").split("");
-            words.forEach(function (w) { var at = 0, i; while ((i = f.indexOf(w, at)) >= 0) { for (var j = i; j < i + w.length; j++) marks[j] = "1"; at = i + w.length; } });
-            var out = "", on = false;
-            for (var i = 0; i < text.length; i++) {
-                var m = marks[i] === "1" && f.length === text.length;
-                if (m !== on) { out += m ? "<b>" : "</b>"; on = m; }
-                out += esc(text.charAt(i));
-            }
-            return out + (on ? "</b>" : "");
-        }
-        var nav = { tiles: [], index: -1, rows: [] };
-        function fill() {
-            var how = catSort();
-            sortEls.forEach(function (e) { e.classList.toggle("is-on", e._sort === how); });
-            var words = fold(q).split(/\s+/).filter(Boolean);
-            function hit(c) { var n = fold(label(c)); return words.every(function (w) { return n.indexOf(w) >= 0; }); }
-            var rest = sortCats(all.slice()), shown = (q ? [] : top).concat(q ? rest.filter(hit) : rest);
-            countEl.textContent = q ? T("{n} found", { n: shown.length }) : String(all.length);
-            list.innerHTML = "";
-            nav.rows = shown;
-            nav.tiles = [done].concat(sortEls);
-            shown.forEach(function (c) {
-                var r = el("div", "csheet__row" + (c.id === currentId ? " is-current" : ""),
-                    "<span class='csheet__name'>" + (c.id === "fav" ? TV.icon("star", 26) : "") + "<span class='csheet__txt'>" + lit(label(c)) + "</span></span>" +
-                    (c.count ? "<span class='csheet__c'>" + c.count + "</span>" : "") + (c.id === currentId ? "<span class='csheet__ok'>" + TV.icon("check", 28) + "</span>" : ""));
-                r._cat = c;
-                list.appendChild(r);
-                nav.tiles.push(r);
-            });
-            if (!shown.length) list.appendChild(el("div", "csheet__none", esc(T("No category with “{q}”", { q: q }))));
-            paint();
-        }
-        function paint() { nav.tiles.forEach(function (t, i) { t.classList.toggle("is-focused", i === nav.index); }); }
-        function pick(t) {
-            if (!t) return;
-            if (t === done) { close(); return; }
-            if (t._sort) { TV.setPref("liveCatSort", t._sort); TV.sound.tick(); fill(); list.scrollTop = 0; return; }
-            if (t._cat) { var c = t._cat; close(); onPick(c); }
-        }
-        nav.focus = function (i) { nav.index = i; paint(); var t = nav.tiles[i]; if (t && t.parentNode === list) { var top2 = t.offsetTop, h = t.offsetHeight; if (top2 < list.scrollTop) list.scrollTop = top2; else if (top2 + h > list.scrollTop + list.clientHeight) list.scrollTop = top2 + h - list.clientHeight; } };
-        nav.ok = function () { pick(nav.tiles[nav.index]); };
-        nav.endTyping = function () { tf.blur(); };
-        nav.key = function (code) {
-            var K = TV.KEY;
-            if (TV.isBack(code)) { close(); return true; }
-            if (code === K.DOWN || code === K.RIGHT) { nav.focus(Math.min(nav.tiles.length - 1, nav.index + 1)); return true; }
-            if (code === K.UP || code === K.LEFT) { nav.focus(Math.max(0, nav.index - 1)); return true; }
-            if (code === K.ENTER) { nav.ok(); return true; }
-            return true;
-        };
-        function close() {
-            if (!sheet) return;
-            sheet = null;
-            document.documentElement.classList.remove("has-csheet");
-            tf.blur();
-            TV.popNav(nav);
-            box.classList.remove("is-on");
-            setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 260);
-        }
-        sheet = { close: close };
-        document.documentElement.classList.add("has-csheet");
-        document.body.appendChild(box);
-        fill();
-        TV.pushNav(nav);
-        // the current category in view
-        var cur = list.querySelector(".csheet__row.is-current");
-        if (cur) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2);
-        requestAnimationFrame(function () { box.classList.add("is-on"); });
     }
     /* (2.0) The chips made again only when what they show changed (coming back to Live TV made them all again) */
     var chipsSig = "";
@@ -433,24 +332,10 @@
         chipEls = cats.map(function (c) {
             var icon = c.id === "fav" ? TV.icon("star", 22) + "&nbsp;&nbsp;" : c.id === "pick" ? TV.icon("list", 22) + "&nbsp;&nbsp;" : c.mine ? TV.icon("tv", 22) + "&nbsp;&nbsp;" :
                        isPinned(c) ? TV.icon("pin", 22) + "&nbsp;&nbsp;" : "";
-            var e = el("div", "chip" + (TV.PHONE_APP && c.id === "pick" ? " chip--pick" : TV.PHONE_APP && c.id === "fav" ? " chip--fav" : ""),
-                icon + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + (c.count ? "<span class='chip__n'>" + c.count + "</span>" : ""));
+            var e = el("div", "chip", icon + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + (c.count ? "<span class='chip__n'>" + c.count + "</span>" : ""));
             chipStrip.appendChild(e);
             return e;
         });
-        pickLabel = "";
-    }
-    /* (test build 18/12) TiviHome Phone: the bar under the channel says which category you are in; a tap on it opens them all */
-    var pickLabel = "";
-    function paintPick() {
-        if (!TV.PHONE_APP || listMode()) return;
-        var at = idOf(TV.pref("liveCat")), c = at >= 0 ? cats[at] : null, pe = chipEls[idOf("pick")];
-        if (!pe) return;
-        var txt = c && c.id !== "pick" ? (c.tag ? c.tag + " | " : "") + c.name : T("Categories"), n = c && c.count ? c.count : "";
-        var key = txt + "|" + n;
-        if (key === pickLabel) return;
-        pickLabel = key;
-        pe.innerHTML = "<span class='chip__cur'>" + esc(txt) + (n ? "<small>" + n + "</small>" : "") + "</span><span class='chip__down'>" + TV.icon("chevron", 30) + "</span>";
     }
     function paintChips() {
         var focusOn = zone === "chips" && TV.shell.focusOn() === "view";
@@ -470,7 +355,6 @@
             e.classList.toggle("is-focused", focusOn && !lens && i === catIndex);
             e.classList.toggle("is-current", i === catIndex);
         });
-        if (TV.PHONE_APP) { var fe = chipEls[idOf("fav")]; if (fe) fe.classList.toggle("is-current", TV.pref("liveCat") === "fav"); paintPick(); }
         var c = lens ? lensEl : chipEls[catIndex];
         if (c) TV.lift(c);
         if (c) {
@@ -486,7 +370,6 @@
         shownCat = c.id;
         TV.setPref("liveCat", c.id);
         var items = D.channelsIn(c.id), idx = 0;
-        if (phone()) items = pSort(items);
         var want = keepId || (playing && playing.id);
         if (want) for (var i = 0; i < items.length; i++) if (items[i].id === want || (items[i].variants && items[i].variants.some(function (v) { return v.id === want; }))) { idx = i; break; }
         // (2.0) the same channels as on screen (back to Live TV): the cards stay, only the focus moves
@@ -523,18 +406,12 @@
         var p = el("div", "lcard__p", cur ? esc(cur[2]) : "&nbsp;");
         c.appendChild(p);
         c._pt = cur ? cur[2] : "";
-        // (test build 18/12) TiviHome Phone: the programme's times at the right of the line, its progress under them
-        var tm = null;
-        if (TV.PHONE_APP) { tm = el("div", "lcard__tm"); c.appendChild(tm); }
-        function times(x) { if (tm) tm.innerHTML = x ? "<span>" + TV.hhmm(x[0]) + " – " + TV.hhmm(x[1]) + "</span><i><b style='width:" + Math.round(TV.epg.progress(x) * 100) + "%'></b></i>" : ""; }
-        times(cur);
         // New guide data or a minute later: only the programme line and its bar change, the card stays
         c._update = function () {
             var n2 = TV.epg.now(ch), cur2 = n2 && n2.cur, t = cur2 ? cur2[2] : "";
             if (t !== c._pt) { c._pt = t; p.innerHTML = t ? esc(t) : "&nbsp;"; }
             b.style.display = cur2 ? "" : "none";
             if (cur2) b.firstChild.style.width = Math.round(TV.epg.progress(cur2) * 100) + "%";
-            times(cur2);
         };
         return c;
     }
@@ -599,7 +476,6 @@
     }
     function markPlaying() {
         if (root) root.classList.toggle("has-play", !!playing);
-        if (P) setTimeout(pMini, 0);
         if (!cards) return;
         for (var k in cards.cards) { var it = cards.items[k]; cards.cards[k].classList.toggle("is-playing", !!(playing && it && it.id === playing.id)); }
     }
@@ -786,8 +662,7 @@
             var toGuide = !visible && last && document.body.classList.contains("in-guide") && (TV.pref("guideKeep") || TV.pref("autoPreview"));
             if (toGuide) { TV.player.setRect(FULL); if (TV.views.guide && TV.views.guide.playing) TV.views.guide.playing(last.id); }
             else if (!visible) { TV.player.stop(); playing = null; markPlaying(); }
-            else if (phone() && TV.pref("cornerPreview") === false) { TV.player.stop(); playing = null; markPlaying(); }     // (TiviHome Phone: no picture in the corner)
-            else if (TV.PORTRAIT || listMode()) { TV.player.setRect(rectNow()); if (P) pMini(); }     // (the List layout: back in its picture; TiviHome Phone: in the corner)
+            else if (TV.PORTRAIT || listMode()) TV.player.setRect(rectNow());     // (the List layout: back in its picture)
         }, function onZap(c) { playing = c; });
     }
     function select(id) {
@@ -995,157 +870,6 @@
         return false;
     }
 
-    /* ---------- (test build 18/12) TiviHome Phone: Live TV as a phone app has it ----------
-       First every category one under the other (your playlist at the top, the channels you watched last, All channels,
-       Favorites, History), a tap opens one on a page of its own: its channels one under the other with what is on, its
-       times and progress. A channel touched plays full screen; back from it, it goes on in a small picture in the corner
-       (Settings > Appearance > Channel Preview in the Corner), above the tabs, over whichever page of Live TV you are on;
-       touched: full screen again, ✕: it stops. */
-    var P = null;
-    function phone() { return !!P && TV.PHONE_APP && TV.PORTRAIT && !TV.WIDE; }
-    function pBuild() {
-        P = { step: "home", pend: null };
-        P.root = el("div", "plv");
-        P.home = el("div", "plv__home nat-y");
-        P.head = el("div", "plv__head");
-        P.root.appendChild(P.home); P.root.appendChild(P.head);
-        root.appendChild(P.root);
-        P.mini = el("div", "plv__mini");
-        P.mini.innerHTML = "<div class='plv__minibox'></div><div class='plv__minibar'><span class='plv__minilive'>" + esc(T("LIVE")) + "</span><span class='plv__mininame'></span>" +
-            "<span class='plv__minix plv__act' data-act='stop'>" + TV.icon("close", 24) + "</span></div>";
-        root.appendChild(P.mini);
-    }
-    function pSrc() { var v = TV.pref("phoneLiveSrc"); return v && D.sources().some(function (x) { return x.id === v && !x.off; }) ? v : ""; }
-    function pSources() { return D.sources().filter(function (x) { return !x.off && x.type !== "free" && x.type !== "stremio" && !(D.isMedia && D.isMedia(x)); }); }
-    function pCats() {
-        var cat = D.catalog(), adult = TV.pref("showAdult"), sid = pSrc();
-        return sortCats((cat ? cat.live.cats : []).filter(function (c) { return (adult || !c.adult) && !c.off && (!sid || srcOfCat(c) === sid); }));
-    }
-    function pName(c) { return (c.tag ? c.tag + " | " : "") + c.name; }
-    function pRow(act, icon, name, n) {
-        return "<div class='plv__row plv__act' data-act='" + esc(act) + "'>" + (icon ? "<span class='plv__ric'>" + icon + "</span>" : "") +
-            "<span class='plv__rn'>" + esc(name) + "</span>" + (n ? "<span class='plv__rc'>" + n + "</span>" : "") + "<span class='plv__chev'>" + TV.icon("chevron", 26) + "</span></div>";
-    }
-    function pHome() {
-        var h = P.home, srcs = pSources(), sid = pSrc(), cur = sid ? D.sourceOf({ src: sid }) : null;
-        var title = cur ? cur.name : srcs.length === 1 ? srcs[0].name : T("All Playlists");
-        var html = "<div class='plv__top'><span class='plv__circ plv__act' data-act='search'>" + TV.icon("search", 30) + "</span></div>" +
-            "<div class='plv__pl" + (srcs.length > 1 ? " plv__act" : "") + "' data-act='src'><span>" + esc(title) + "</span>" + (srcs.length > 1 ? "<span class='plv__plv'>" + TV.icon("chevron", 26) + "</span>" : "") + "</div>";
-        var rec = D.recentChannels().slice(0, 12);
-        if (rec.length) html += "<div class='plv__h'>" + esc(T("Recently Watched")) + "</div><div class='plv__recent nat-x'><div class='plv__recin'></div></div>";
-        var all = 0, cats = pCats();
-        cats.forEach(function (c) { all += c.count || 0; });
-        html += "<div class='plv__list'>" + pRow(sid ? "cat:accall:" + sid : "cat:all", TV.icon("tv", 28), T("All Channels"), all) +
-            pRow("cat:fav", TV.icon("star", 28), T("Favorites"), D.favIds().length) + pRow("cat:recent", TV.icon("clock", 28), T("History"), "") +
-            D.chanGroups().map(function (g) { return pRow("cat:grp:" + g.id, TV.icon("tv", 28), g.name, g.ids.length); }).join("") +
-            cats.map(function (c) { return pRow("cat:" + c.id, "", pName(c), c.count); }).join("") + "</div>";
-        var keep = h.scrollTop;
-        h.innerHTML = html;
-        var rin = h.querySelector(".plv__recin");
-        if (rin) rec.forEach(function (ch) {
-            var card = el("div", "plv__rec plv__act"), lg = el("div", "plv__reclogo"), n = TV.epg.now(ch), cu = n && n.cur;
-            card.setAttribute("data-act", "play:" + ch.id);
-            TV.logoBox(lg, ch);
-            var pic = el("div", "plv__recpic"); pic.appendChild(lg);
-            if (cu) pic.appendChild(el("i", "plv__recbar", "<b style='width:" + Math.round(TV.epg.progress(cu) * 100) + "%'></b>"));
-            card.appendChild(pic);
-            card.appendChild(el("div", "plv__recn", esc(ch.name)));
-            card.appendChild(el("div", "plv__recp", esc(cu ? cu[2] : T("Live"))));
-            rin.appendChild(card);
-        });
-        h.scrollTop = keep;
-    }
-    function pHead(c) {
-        var guide = TV.shell && TV.shell.hasTab && TV.shell.hasTab("guide");
-        P.head.innerHTML = "<div class='plv__ctop'><span class='plv__circ plv__act' data-act='back'>" + TV.icon("back", 30) + "</span><span class='plv__ctitle'>" + esc(c ? pName(c) : "") + "</span>" +
-            "<span class='plv__circ plv__act' data-act='search'>" + TV.icon("search", 30) + "</span></div>" +
-            "<div class='plv__tools'>" + (guide ? "<div class='plv__seg'><span class='is-on'>" + esc(T("Channels")) + "</span><span class='plv__act' data-act='guide'>" + esc(T("Guide")) + "</span></div>" : "<div class='plv__count'>" + esc(T("{n} channels", { n: cards.items.length })) + "</div>") +
-            "<span class='plv__pill plv__act' data-act='sort'>" + TV.icon("sort", 28) + "<span>" + esc(pSortName()) + "</span></span></div>";
-    }
-    var P_SORT = [["list", "Provider Order"], ["az", "Name"], ["num", "Number"]];
-    function pSortId() { var v = TV.pref("phoneChSort"); return v === "az" || v === "num" ? v : "list"; }
-    function pSortName() { var id = pSortId(); return T(P_SORT.filter(function (x) { return x[0] === id; })[0][1]); }
-    function pSort(items) {
-        var how = pSortId();
-        if (how === "list") return items;
-        return items.slice().sort(function (a, b) { return how === "num" ? (+a.num || 1e9) - (+b.num || 1e9) : fold(a.name).localeCompare(fold(b.name), undefined, { numeric: true }); });
-    }
-    function pOpen(id) {
-        var at = idOf(id);
-        if (at < 0) {
-            var c = null;
-            if (id.indexOf("accall:") === 0) c = { id: id, name: T("All Channels"), count: 0 };
-            else { var cat = D.catalog(); (cat ? cat.live.cats : []).forEach(function (x) { if (x.id === id) c = x; }); }
-            if (!c) return;
-            cats.push(c); at = cats.length - 1;
-        }
-        catIndex = at; zone = "cards";
-        loadCategory();
-        cards.setActive(false);
-        pHead(cats[catIndex]);
-        pStep("cat");
-    }
-    function pStep(s) {
-        P.step = s;
-        root.classList.toggle("plv-cat", s === "cat");
-        root.classList.toggle("plv-home", s !== "cat");
-        if (s !== "cat") pHome();
-        pMini();
-    }
-    function pShow() {
-        if (!phone()) { root.classList.remove("plv-cat", "plv-home", "is-plv"); return; }
-        root.classList.add("is-plv");
-        pStep(P.step === "cat" && cats[catIndex] ? "cat" : "home");
-        if (P.step === "cat") pHead(cats[catIndex]);
-    }
-    function pCorner() {
-        var w = Math.round(TV.PW * 0.47), h = Math.round(w * 9 / 16), H = global.innerHeight || 1500;
-        return [TV.PW - 26 - w, H - TV.barRoom() - 18 - 66 - h, w, h];
-    }
-    function pMini() {
-        if (!P) return;
-        var on = phone() && visible && !!current() && !TV.osd.isOpen() && !(TV.multiview && TV.multiview.isOpen()) && TV.pref("cornerPreview") !== false;
-        P.mini.classList.toggle("is-on", on);
-        var r = on ? pCorner() : null;
-        if (on) {
-            var b = root.getBoundingClientRect();
-            P.mini.style.left = (r[0] - b.left) + "px"; P.mini.style.top = (r[1] - b.top) + "px"; P.mini.style.width = r[2] + "px";
-            P.mini.querySelector(".plv__minibox").style.height = r[3] + "px";
-            P.mini.querySelector(".plv__mininame").textContent = playing ? playing.name : "";
-        }
-        // the page has a hole there, where the channel shows (it plays under the page)
-        [root.querySelector(".lv__scrim"), P.root, cardsBox].forEach(function (e) {
-            if (!e) return;
-            if (!r) { e.style.webkitClipPath = e.style.clipPath = ""; return; }
-            var bb = e.getBoundingClientRect(), x1 = r[0] - bb.left, y1 = r[1] - bb.top, x2 = x1 + r[2], y2 = y1 + r[3], px = function (x, y) { return x + "px " + y + "px"; };
-            var poly = "polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, " + [px(x1, y1), px(x1, y2), px(x2, y2), px(x2, y1), px(x1, y1)].join(", ") + ", 0 0)";
-            e.style.webkitClipPath = e.style.clipPath = poly;
-        });
-    }
-    function pAct(a) {
-        var act = a.getAttribute("data-act") || "";
-        if (act === "search") { TV.openSearch(); return; }
-        if (act === "back") { pStep("home"); return; }
-        if (act === "stop") { TV.player.stop(); playing = null; markPlaying(); pMini(); return; }
-        if (act === "guide") { if (TV.shell && TV.shell.openTab) TV.shell.openTab("guide"); return; }
-        if (act === "sort") {
-            var cur = pSortId();
-            TV.menu(T("Sort By"), P_SORT.map(function (o) {
-                return { label: T(o[1]), check: o[0] === cur, focus: o[0] === cur, run: function () { TV.setPref("phoneChSort", o[0]); loadCategory(); cards.setActive(false); pHead(cats[catIndex]); } };
-            }));
-            return;
-        }
-        if (act === "src") {
-            var sid = pSrc();
-            TV.menu(T("Playlists"), [{ id: "", name: T("All Playlists") }].concat(pSources()).map(function (x) {
-                return { label: x.name, check: x.id === sid, focus: x.id === sid, run: function () { TV.setPref("phoneLiveSrc", x.id); P.home.scrollTop = 0; pHome(); } };
-            }));
-            return;
-        }
-        if (act.indexOf("cat:") === 0) { pOpen(act.slice(4)); return; }
-        if (act.indexOf("play:") === 0) { var ch = D.channel(act.slice(5)); if (ch) fullScreen(ch, D.recentChannels()); return; }
-    }
-
     /* ---------- the screen ---------- */
     var view = {
         show: function () {
@@ -1166,7 +890,6 @@
             loadCategory(TV.pref("lastChannel"));
             // the List layout: a channel still playing (back from the Guide, a video in the corner) goes into its picture
             if (listMode() && current() && !TV.osd.isOpen() && !TV.multiview.isOpen()) TV.player.setRect(rectNow());
-            if (P) pShow();
             this.blur();
         },
         hide: function (next) {
@@ -1184,7 +907,6 @@
            category did nothing, and it took several taps (an iPhone); each channel on the way was also asked for */
         pointAt: function (el) {
             if (!built) return false;
-            if (P && phone()) { var act = el.closest && el.closest(".plv__act"); if (act && root.contains(act)) { P.pend = act; return true; } P.pend = null; }
             if (listMode()) {
                 if (sideLens.contains(el)) { if (zone !== "chips" || !lens) { clearTimeout(chipTimer); zone = "chips"; lens = true; sortF = false; cards.setActive(false); paintChips(); } return true; }
                 if (sideSort.contains(el)) { if (zone !== "chips" || !sortF) { zone = "chips"; lens = false; sortF = true; cards.setActive(false); paintChips(); } return true; }
@@ -1240,8 +962,6 @@
             return false;
         },
         ok: function () {
-            if (P && P.pend) { var pa = P.pend; P.pend = null; pAct(pa); return; }
-            if (phone() && zone === "cards" && cards.current()) { fullScreen(cards.current()); return; }      // (TiviHome Phone: a tap, full screen)
             if (listMode() && zone === "chips" && sortF) { sortMenu(); return; }
             if (zone === "chips" && lens) { if (listMode()) catSearch(); else TV.openSearch(); return; }
             if (zone === "chips" && cats[catIndex] && cats[catIndex].id === "pick") {
@@ -1296,8 +1016,6 @@
         },
         /* Back (#47, as in TiviMate): deep in a list, to its first channel; there, to All Channels; then out as before */
         backHandled: function () {
-            if (P && phone() && P.step === "cat") { pStep("home"); TV.sound.back(); return true; }     // (TiviHome Phone: back to the categories)
-            if (P && phone()) return false;
             if (catQ && zone === "chips") { setCatQ(""); lensLabel(false); TV.sound.tick(); return true; }      // (test build) Back: the search away first
             if (zone === "chips") { zone = "cards"; cards.setActive(true); paintChips(); return true; }
             if (cards.items.length && cards.index > 0) { cards.focus(0); TV.sound.tick(); return true; }
@@ -1442,7 +1160,6 @@
        nothing: only OK on its line did) */
     function stageTap(x, y) {
         if (!visible || !(TV.PORTRAIT || listMode())) return false;
-        if (phone() && !(current() && P && P.mini.classList.contains("is-on"))) return false;
         var r = rectNow();
         if (x < r[0] || x > r[0] + r[2] || y < r[1] || y > r[1] + r[3]) return false;
         var ch = playing || (cards && cards.current());

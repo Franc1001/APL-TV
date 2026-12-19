@@ -100,7 +100,6 @@
     var ptrAt = 0, keyIn = 0;
     function busy() { return root.classList.contains("has-list") || !!scrub || !!pop || (zone !== (mode === "live" ? "live" : "track") && keyIn >= ptrAt) || (vod && TV.player.state() === "PAUSED") || !!(tsh && tsh.paused) || tsTarget !== null; }
     function show(ms) {
-        if (root && root.classList.contains("is-locked")) return;   // (TiviHome Phone) the screen locked: nothing shows
         stillEnd("bar");
         root.classList.add("is-shown");
         clearTimeout(hideTimer);
@@ -175,8 +174,7 @@
         zone = m === "live" ? "live" : "track"; iconIndex = 0; tabIndex = 0;
         streamQ = null; qFor = null; qAsked = false;
         closePop(true);
-        root.className = "osd is-on" + (m === "vod" ? " osd--vod" : "") + (m === "live" && TV.PHONE_APP && TOUCHY ? " osd--pl" : "");
-        plUpright = false; plPausedAt = 0;
+        root.className = "osd is-on" + (m === "vod" ? " osd--vod" : "");
         // (2.0) a touch screen or a mouse: the movie player answers them itself (below), Live TV through js/touch.js
         if (TOUCHY && m === "vod") root.setAttribute("data-own-touch", "1"); else root.removeAttribute("data-own-touch");
         applySubStyle();
@@ -1158,60 +1156,8 @@
         var html = realBadges();
         if (html !== realShown) { box.innerHTML = html; realShown = html; }
     }
-    /* (test build 18/12) TiviHome Phone: the channel's player as a phone app's. At the top ✕, the clock, the sound and
-       the subtitles; the channel's logo, its name, LIVE and what is on; in the middle the channel before, pause and the
-       channel after; the programme's start and end with its progress in the accent's gold; at the bottom Lock,
-       Multiview, the channel list, Turn the screen and More. A tap where there is nothing hides it all. */
-    var plEl = null, plUpright = false, plPausedAt = 0, plLockTimer = null;
-    function plOn() { return open && mode === "live" && TV.PHONE_APP && TOUCHY; }
-    function plBtn(act, icon, cls) { return "<span class='opl__b" + (cls ? " " + cls : "") + "' data-pl='" + act + "'>" + TV.icon(icon, 34) + "</span>"; }
-    function drawPl() {
-        if (!plEl) { plEl = el("div", "opl"); root.appendChild(plEl); }
-        var n = TV.epg.now(ch), cur = n && n.cur, paused = (tsh && tsh.paused) || TV.player.state() === "PAUSED";
-        var subs = TV.player.tracks().filter(function (t) { return t.type === "TEXT"; }).length;
-        var html = "<div class='opl__top'>" + plBtn("close", "close") + "<span class='opl__clock'>" + esc(TV.hhmm(new Date())) + "</span><span class='opl__sp'></span>" +
-            (subs ? plBtn("subs", "cc") : "") + plBtn("audio", "speaker") + (hasQuality() ? plBtn("quality", "quality") : "") + "</div>" +
-            "<div class='opl__info'><div class='opl__logo'></div><div class='opl__txt'><div class='opl__name'>" + esc(ch.name) + "</div>" +
-            "<div class='opl__now'><span class='opl__live" + (tsh ? " is-behind" : "") + "'>" + esc(tsh ? T("Paused") : T("LIVE")) + "</span><span class='opl__prog'>" + esc(cur ? cur[2] : T("No programme information")) + "</span></div></div></div>" +
-            "<div class='opl__mid'>" + plBtn("prev", "skipPrev") + plBtn("pp", paused ? "play" : "pause", "opl__pp") + plBtn("next", "skipNext") + "</div>" +
-            "<div class='opl__bot'>" + (cur ? "<div class='opl__time'><span>" + TV.hhmm(cur[0]) + "</span><i><b style='width:" + Math.round(TV.epg.progress(cur) * 100) + "%'></b></i><span>" + TV.hhmm(cur[1]) + "</span></div>" : "") +
-            "<div class='opl__tools'>" + plBtn("lock", "lock") + plBtn("multi", "grid") + plBtn("list", "list") + plBtn("rotate", "rotate") + plBtn("more", "more") + "</div></div>" +
-            "<span class='opl__unlock' data-pl='unlock'>" + TV.icon("unlock", 34) + "<em>" + esc(T("Tap to Unlock")) + "</em></span>";
-        plEl.innerHTML = html;
-        TV.logoBox(plEl.querySelector(".opl__logo"), ch);
-    }
-    function plAct(act) {
-        show();
-        if (act === "close") { finish(); return; }
-        if (act === "prev") { zap(-1); return; }
-        if (act === "next") { zap(1); return; }
-        if (act === "pp") {
-            if (tsh && tsh.paused) { tsResume(); drawLive(); return; }
-            if (tsOn() && tsPause()) { drawLive(); show(0); return; }
-            // no timeshift: the picture stops; after a long pause the channel starts again where it is live now
-            if (TV.player.state() === "PAUSED") {
-                if (plPausedAt && Date.now() - plPausedAt > 20000) TV.live.playChannel(ch, TV.player.FULL); else TV.player.resume();
-                plPausedAt = 0;
-            } else { TV.player.pause(); plPausedAt = Date.now(); show(0); }
-            setTimeout(drawLive, 250);
-            return;
-        }
-        if (act === "lock") { root.classList.add("is-locked"); hideBar(); plUnlockHint(); return; }
-        if (act === "unlock") { root.classList.remove("is-locked", "is-unlock"); clearTimeout(plLockTimer); drawLive(); show(); return; }
-        if (act === "multi") { if (TV.multiview) TV.multiview.open([ch]); return; }
-        if (act === "list") { openList(); return; }
-        if (act === "rotate") { plUpright = !plUpright; if (TV.videoTurn) TV.videoTurn(!plUpright); setTimeout(function () { if (plOn()) { drawLive(); show(); } }, 400); return; }
-        if (act === "more") { liveMenu(); return; }
-        if (act === "subs" || act === "audio" || act === "quality") { openPop(act); return; }
-    }
-    function plUnlockHint() {
-        root.classList.add("is-unlock");
-        clearTimeout(plLockTimer);
-        plLockTimer = setTimeout(function () { root.classList.remove("is-unlock"); }, 3000);
-    }
     function drawLive() {
         if (!ch) return;
-        if (plOn()) drawPl();
         var n = TV.epg.now(ch), cur = n && n.cur, next = n && n.next, logo = el("div", "osd__logo");
         TV.logoBox(logo, ch);
         bar.innerHTML = "";
@@ -2408,16 +2354,6 @@
             else if (!t.closest(".osd__pop")) popKey(K.RETURN);
             return true;
         }
-        if (plOn() && root.classList.contains("is-locked")) {
-            if (t.closest("[data-pl='unlock']") && root.classList.contains("is-unlock")) plAct("unlock"); else plUnlockHint();
-            return true;
-        }
-        if (plOn() && !root.classList.contains("has-list")) {
-            var pb = root.classList.contains("is-shown") && t.closest(".opl [data-pl]");
-            if (pb) { plAct(pb.getAttribute("data-pl")); return true; }
-            if (root.classList.contains("is-shown")) hideBar(); else { drawLive(); show(); }
-            return true;
-        }
         if (root.classList.contains("has-list")) {
             if (t.closest(".osd__list > :first-child")) { openGuide(); return true; }   // the list's title line ("▶ TV Guide"): the guide over the picture
             var row = t.closest(".crow");
@@ -2440,14 +2376,12 @@
     var screen = {
         key: function (code) {
             autoRun = 0; keyIn = Date.now();
-            if (root.classList.contains("is-locked") && !TV.isBack(code)) { if (plOn()) plUnlockHint(); return; }      // locked: only Back
             if (pauseOn) { hidePause(); if (TV.isBack(code) || code === K.DOWN || code === K.UP) { show(); return; } }
             if (pop) { popKey(code); return; }
             if (mode === "live") liveKey(code); else vodKey(code);
         },
         ok: function () {
             autoRun = 0;
-            if (root.classList.contains("is-locked")) return;
             if (pauseOn) { hidePause(); show(); return; }
             if (pop) { popOk(); return; }
             if (mode === "live") {

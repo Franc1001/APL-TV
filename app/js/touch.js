@@ -192,8 +192,7 @@
     var ITEMS = ".card, .schip, .lcard, .mwl__row, .mpick__cat, .mpick__row, .mpick__field, .ep, .pcard, .btn, .srow, .menu__item, .alert__btn, .gcell, .crow, .lrow, .osd__popitem, .dk__k, " +
                 ".sfav__tile, .sfav__key, .setup__row, .scal__day, .tab, .chip, .pv__btn, .pv__tab, .osd__skip, .osd__nextcard, .mvt, " +
                 ".kb__key, .search__field, .who__p, .who__manage, .rate__b, .pin__k, " +
-                ".lvs__row, .lvs__lens, .lvs__head" +       // (Live TV's List layout: its column; never focused by keys on a tablet, so never learned)
-                ", .csheet__row, .csheet__sort, .csheet__done, .plv__act, .sp__act";   // (test build 18/12) TiviHome Phone: the sheet of categories (js/live.js catSheet)
+                ".lvs__row, .lvs__lens, .lvs__head";       // (Live TV's List layout: its column; never focused by keys on a tablet, so never learned)
     var LEARNED = {}, itemSel = null;
     function items() { if (!itemSel) { var k = Object.keys(LEARNED); itemSel = ITEMS + (k.length ? ", ." + k.join(", .") : ""); } return itemSel; }
     function itemAt(x, y, el) {
@@ -763,8 +762,6 @@
     function backUseful() {
         var s = TV.topNav && TV.topNav();
         if (!s) return false;
-        // (TiviHome Phone) its player has its own ✕ at the top left (js/osd.js drawPl): no second button there
-        if (document.querySelector(".osd.osd--pl.is-on:not(.has-list)")) return false;
         if (onTabsScreen()) return !!(TV.shell.canBack && TV.shell.canBack());
         if (s.noBack && s.noBack()) return false;
         if (document.querySelector(".osd.is-on[data-own-touch]")) return false;
