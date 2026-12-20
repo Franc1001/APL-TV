@@ -987,6 +987,7 @@
     function openPop(kind) {
         clearInterval(lineTimer);
         pop = { kind: kind, index: 0 };
+        if (root && tmOn()) root.classList.add("tm-pop");          // (Apple TV look) the panel over the bar, the bar hidden under it
         if (kind === "line") {
             if (!ext || !ext.cues.length) { pop.kind = "subs"; kind = "subs"; }
             else { pop.line = lineFrom(nowMs() + 4000); lineTimer = setInterval(function () { if (pop && pop.kind === "line") refreshPop(); else clearInterval(lineTimer); }, 500); }
@@ -1002,6 +1003,7 @@
     function closePop(silent) {
         clearInterval(lineTimer);
         pop = null;
+        if (root) root.classList.remove("tm-pop");
         if (popEl) { popEl.classList.remove("is-on"); popEl.innerHTML = ""; }
         if (!silent && open) { drawBar(); show(); }
     }
@@ -1194,9 +1196,9 @@
        channel playing all along. Five looks (Settings > Display > Appearance > Player Style): Netflix, Apple TV,
        TiviMate, Cinematic Gold, Prime Ocean, in their own colours or the theme's, Small, Medium or Large. APL TV: the
        bar as before. ---------- */
-    var TM_STYLES = ["netflix", "apple", "tivimate", "gold", "prime"];
+    var TM_STYLES = ["apple"];
     var ctxName = "", lName = "", tmEl = null, tmTiles = [], tmTile = 0, tmCtrlI = 0, tmCtrls = [], cats = null, catsEl = null, lctx = [];
-    function tmStyle() { var s = TV.pref("playerStyle"); return s === "apl" ? "apl" : TM_STYLES.indexOf(s) >= 0 ? s : "tivimate"; }
+    function tmStyle() { return TV.pref("playerStyle") === "apl" ? "apl" : "apple"; }
     function tmOn() { return open && mode === "live" && tmStyle() !== "apl"; }
     function tmApply() {
         if (!root) return;
@@ -1205,6 +1207,9 @@
             var sz = TV.pref("playerSize");
             cls.push("osd--tm", "tm-" + tmStyle(), "tm-size-" + (sz === "s" || sz === "l" ? sz : "m"));
             if (TV.pref("playerColors") === "theme") cls.push("tm-theme");
+            var bgp = TV.pref("playerBg");
+            if (bgp === "dim" || bgp === "dark" || bgp === "solid") cls.push("tm-bg-" + bgp);
+            if (pop) cls.push("tm-pop");
             if (zone === "tmTiles" || zone === "tmCtrl") cls.push(zone === "tmTiles" ? "tmz-tiles" : "tmz-ctrl");
             if (TOUCHY) cls.push("tm-touch");
         }
@@ -1221,7 +1226,7 @@
         return [
             ["search", "search", T("Search"), ""],
             ["list", "list", T("Channel List"), ""],
-            ["info", "info", T("Info"), ""],
+            ["info", "info", T("Stream Info"), ""],
             ["multi", "grid", T("Multiview"), ""],
             ["subs", "cc", T("Subtitles"), sv],
             ["audio", "speaker", T("Audio"), av || (au.length > 1 ? T("{n} tracks", { n: au.length }) : "")],
@@ -1239,7 +1244,7 @@
         realShown = "";
         var html = "<div class='tm__shade'></div><div class='tm__top'><b>" + esc(src && src.name || "APL TV") + "</b>" + (cat && cat.name ? "<span class='tm__dot'>•</span>" + esc(cat.name) : "") +
             "<span class='tm__sp'></span>" + esc(day) + "<span class='tm__dot'>·</span><b class='tm__clock'>" + esc(TV.hhmm(d)) + "</b></div>" +
-            "<div class='tm__dock'><div class='tm__glass'></div><div class='tm__info'><div class='tm__logo'></div><div class='tm__txt'>" +
+            "<div class='tm__dock'><div class='tm__glass glass'></div><div class='tm__info'><div class='tm__logo'></div><div class='tm__txt'>" +
             "<div class='tm__ch'><em>" + ch.num + "</em>" + esc(ch.name) + (D.isFav(ch.id) ? "<span class='tm__fav'>" + TV.icon("star", 26) + "</span>" : "") + "</div>" +
             "<div class='tm__pg'>" + esc(cur ? cur[2] : T("No programme information")) + "</div>" +
             "<div class='tm__meta'>" + (cur ? "<span>" + TV.hhmm(cur[0]) + "</span><div class='tm__bar'><i style='width:" + Math.round(TV.epg.progress(cur) * 100) + "%'></i></div><span>" + TV.hhmm(cur[1]) + "</span><span class='tm__left'>" +
@@ -1310,7 +1315,7 @@
         if (!k) return;
         if (k === "search") { finish(); TV.openSearch(); return; }
         if (k === "list") { zone = "live"; tmApply(); openList(); return; }
-        if (k === "info") { tmInfo(); return; }
+        if (k === "info") { openPop("info"); return; }
         if (k === "multi") { var mc = ch; finish(); TV.multiview.open([mc]); return; }
         if (k === "subs" || k === "audio") { openPop(k); return; }
         if (k === "quality") { if (hasQuality()) openPop("quality"); else openPop("info"); return; }
@@ -1318,14 +1323,6 @@
         if (k === "fav") { var on = D.toggleFav(ch.id); TV.toast(on ? T("“{name}” added to Favorites", { name: ch.name }) : T("“{name}” removed from Favorites", { name: ch.name })); drawTm(); return; }
         if (k === "settings") { tmSettings(); return; }
         if (k === "more") { liveMenu(); return; }
-    }
-    function tmInfo() {
-        var n = TV.epg.now(ch), cur = n && n.cur, c = ch;
-        if (!cur) { TV.alert({ title: ch.name, message: T("No programme information") }); return; }
-        TV.epg.plotOf(c, cur).then(function (plot) {
-            if (!open || ch !== c) return;
-            TV.alert({ title: cur[2], message: TV.hhmm(cur[0]) + " – " + TV.hhmm(cur[1]) + "  ·  " + c.name + (plot ? "\n\n" + plot : "") });
-        });
     }
     function tmVersions() {
         var vs = variantsOf(ch);
@@ -1353,6 +1350,10 @@
         items.push({ label: T("Player Size") + "  ·  " + tmSizeName(TV.pref("playerSize")), icon: "aspect", run: function () {
             TV.menu(T("Player Size"), ["s", "m", "l"].map(function (x) { var cur = TV.pref("playerSize") || "m"; return { label: tmSizeName(x), check: x === cur, focus: x === cur, run: function () { TV.setPref("playerSize", x); tmRedo(); } }; }));
         } });
+        items.push({ label: T("Player Background") + "  ·  " + tmBgName(TV.pref("playerBg")), icon: "aspect", run: function () {
+            var cur = TV.pref("playerBg") || "glass";
+            TV.menu(T("Player Background"), TM_BG.map(function (x) { return { label: T(x[1]), check: x[0] === cur, focus: x[0] === cur, run: function () { TV.setPref("playerBg", x[0]); tmRedo(); } }; }));
+        } });
         items.push({ label: T("Player Colours") + "  ·  " + (TV.pref("playerColors") === "theme" ? T("The Theme's") : T("The Style's Own")), icon: "star", run: function () {
             TV.setPref("playerColors", TV.pref("playerColors") === "theme" ? "own" : "theme"); tmRedo();
         } });
@@ -1361,11 +1362,13 @@
         TV.menu(T("Settings"), items);
     }
     var TM_ALL = ["apl"].concat(TM_STYLES);
-    function tmStyleName(x) { return { apl: "APL TV", netflix: "Netflix", apple: "Apple TV", tivimate: "TiviMate", gold: T("Cinematic Gold"), prime: T("Prime Ocean") }[x] || x; }
+    function tmStyleName(x) { return x === "apl" ? "APL TV" : "Apple TV"; }
+    var TM_BG = [["glass", "Glass"], ["dim", "Dimmed"], ["dark", "Dark"], ["solid", "Solid"]];
+    function tmBgName(x) { for (var i = 0; i < TM_BG.length; i++) if (TM_BG[i][0] === x) return T(TM_BG[i][1]); return T("Glass"); }
     function tmSizeName(x) { return x === "s" ? T("Small") : x === "l" ? T("Large") : T("Medium"); }
     function tmRedo() { if (!open || mode !== "live") return; if (!tmOn()) zone = "live"; tmApply(); drawLive(); show(); }
-    TV.osdStyles = { list: TM_ALL, name: tmStyleName, size: tmSizeName };
-    TV.onPref(function (k) { if (k === "playerStyle" || k === "playerSize" || k === "playerColors") tmRedo(); });
+    TV.osdStyles = { list: TM_ALL, name: tmStyleName, size: tmSizeName, bg: TM_BG };
+    TV.onPref(function (k) { if (k === "playerStyle" || k === "playerSize" || k === "playerColors" || k === "playerBg") tmRedo(); });
     /* ◀ in the channel list: the categories beside it (Favorites, Recent, All Channels, then each one), the channel playing on */
     function catItems() {
         var cat = D.catalog(), adult = TV.pref("showAdult");

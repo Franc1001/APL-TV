@@ -2173,11 +2173,11 @@ html.has-anim body.in-live:not(.has-video) .lv__frame { visibility: hidden; }
 
 /* == player: tivimate look == */
 /* (test build 20/12) The player as TiviMate (js/osd.js drawTm): OK, the bar with TV Guide, History and the channels
-   watched last; ▼ the controls; ◀ the channel list, ◀ again the categories. Five looks (.tm-netflix, .tm-apple,
-   .tm-tivimate, .tm-gold, .tm-prime), in their own colours or the theme's (.tm-theme), Small, Medium or Large. */
+   watched last; ▼ the controls; ◀ the channel list, ◀ again the categories. The Apple TV look (.tm-apple) in its own
+   colours or the theme's (.tm-theme), Small, Medium or Large, the font of Settings > Appearance > Font. */
 .tm { display: none; }
-.osd--tm { --tm-acc: #e91e63; --tm-acc-fg: #fff; --tm-base: #0a0a0e; --tm-tile: rgba(255,255,255,0.1); --tm-font: inherit; }
-.osd--tm .tm { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; transition: opacity 220ms ease; z-index: 2; font-family: var(--tm-font); color: #fff; }
+.osd--tm { --tm-acc: #e91e63; --tm-acc-fg: #fff; --tm-base: #0a0a0e; --tm-tile: rgba(255,255,255,0.1); }
+.osd--tm .tm { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; transition: opacity 220ms ease; z-index: 2; color: #fff; }
 .osd--tm.is-shown .tm { opacity: 1; }
 .osd--tm.has-list .tm { opacity: 0; }
 .osd--tm .osd__bar, .osd--tm .osd__clock, .osd--tm .osd__shade { display: none !important; }
@@ -2249,32 +2249,12 @@ html.has-anim body.in-live:not(.has-video) .lv__frame { visibility: hidden; }
 .tmcat.is-focused small { color: rgba(0,0,0,0.55); }
 .osd__listhead .osd__lcats { margin-left: 8px; }
 
-/* ---- 1 · Netflix: black and red, wide tiles, a red line under the one you are on ---- */
-.osd--tm.tm-netflix { --tm-acc: #e50914; --tm-base: #000; --tm-tile: #1d1d1d; --tm-font: "APL DM Sans", inherit; }
-.tm-netflix .tm__pg { font-size: 58px; }
-.tm-netflix .tm__info .tm__logo { background-color: #fff; color: #111; }
-.tm-netflix .tm__tile { width: 300px; }
-.tm-netflix .tm__th { height: 170px; border-radius: 6px; border-width: 4px; }
-.tm-netflix .tm__tile--big .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); }
-.tm-netflix .tm__tp { height: 6px; background: transparent; }
-.tm-netflix .tm__tile.is-focused .tm__th { background: var(--tm-tile); color: #fff; border-color: #fff; transform: scale(1.05); }
-.tm-netflix .tm__tile--big.is-focused .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); }
-.tm-netflix .tm__ci { border-radius: 0; }
-.tm-netflix .tm__cb { opacity: 0.75; }
-.tm-netflix .tm__cb.is-focused { opacity: 1; }
-.tm-netflix .tm__cb.is-focused .tm__ci { background: none; color: #fff; transform: scale(1.18); }
-.tm-netflix .tm__cb.is-focused::after { content: ""; width: 44px; height: 4px; border-radius: 2px; background: var(--tm-acc); }
-.tm-netflix .osd__list, .tm-netflix .osd__cats { background: rgba(0,0,0,0.9); border-radius: 0 12px 12px 0; }
-.tm-netflix .crow.is-focused, .tm-netflix .tmcat.is-focused { background: #fff; color: #000; border-radius: 6px; }
-.tm-netflix .tmcat.is-current { color: #fff; box-shadow: inset 6px 0 0 var(--tm-acc); }
-
 /* ---- 2 · Apple TV: frosted glass, the tile you are on white and lifted ---- */
-.osd--tm.tm-apple { --tm-acc: #fff; --tm-acc-fg: #000; --tm-base: #000; --tm-tile: rgba(255,255,255,0.14); --tm-font: "Inter Display", inherit; }
+.osd--tm.tm-apple { --tm-acc: #fff; --tm-acc-fg: #000; --tm-base: #000; --tm-tile: rgba(255,255,255,0.14); }
 .tm-apple .tm__shade { opacity: 0.55; }
 .tm-apple .tm__dock { left: 60px; right: 60px; padding: 34px 48px 40px; bottom: 44px; }
-.tm-apple .tm__glass { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 40px; background: rgba(28,28,32,0.6);
-    -webkit-backdrop-filter: blur(50px) saturate(1.2); backdrop-filter: blur(50px) saturate(1.2); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
-html.lite .tm-apple .tm__glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28,28,32,0.9); }
+/* the panel: APL TV's own glass (Settings > Appearance > Glass), as its bar */
+.tm-apple .tm__glass { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 40px; }
 .tm-apple .tm__info .tm__logo { background-color: rgba(255,255,255,0.95); color: #111; border-radius: 22px; }
 .tm-apple .tm__tiles { margin-right: -48px; }
 .tm-apple .tm__th { border-radius: 24px; height: 140px; }
@@ -2285,66 +2265,20 @@ html.lite .tm-apple .tm__glass { -webkit-backdrop-filter: none; backdrop-filter:
 .tm-apple .tm__cb.is-focused .tm__ci { background: #fff; color: #000; transform: scale(1.12); box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
 .tm-apple .tm__tp { display: none; }
 
-/* ---- 3 · TiviMate: dark, a pink line across the screen, square tiles ---- */
-.osd--tm.tm-tivimate { --tm-acc: #e91e63; --tm-base: #0a0a0e; --tm-tile: rgba(255,255,255,0.1); --tm-font: "APL Roboto", inherit; }
-.tm-tivimate .tm__pg { font-size: 46px; font-weight: 500; }
-.tm-tivimate .tm__info .tm__logo { background-color: #fff; color: #111; border-radius: 4px; }
-.tm-tivimate .tm__line { display: block; height: 4px; margin: 22px 0 0; background: rgba(255,255,255,0.2); }
-.tm-tivimate .tm__line i { border-radius: 0; }
-.tm-tivimate .tm__tiles { margin-top: 20px; }
-.tm-tivimate .tm__strip { gap: 14px; }
-.tm-tivimate .tm__tile { width: 200px; }
-.tm-tivimate .tm__th { height: 120px; border-radius: 4px; }
-.tm-tivimate .tm__tlogo { background-color: #fff; color: #111; width: 160px; height: 84px; border-radius: 2px; }
-.tm-tivimate .tm__tp { display: none; }
-.tm-tivimate .crow.is-focused, .tm-tivimate .tmcat.is-focused { border-radius: 4px; }
-.tm-tivimate .osd__list, .tm-tivimate .osd__cats { border-radius: 0 6px 6px 0; background: rgba(14,14,18,0.92); }
-
-/* ---- 4 · Cinematic Gold: warm charcoal, round tiles with a gold ring ---- */
-.osd--tm.tm-gold { --tm-acc: #c9a86a; --tm-acc-fg: #1a1512; --tm-base: #18140f; --tm-tile: rgba(255,246,232,0.93); --tm-font: "APL Montserrat", inherit; }
-.tm-gold .tm__ch { color: var(--tm-acc); letter-spacing: 2px; text-transform: uppercase; font-size: 24px; }
-.tm-gold .tm__info .tm__logo { background-color: #fff; color: #111; }
-.tm-gold .tm__badges .badge { border-color: var(--tm-acc); color: var(--tm-acc); }
-.tm-gold .tm__tile { width: 156px; }
-.tm-gold .tm__th { width: 150px; height: 150px; border-radius: 50%; border-color: rgba(201,168,106,0.35); color: #1a1512; }
-.tm-gold.tm-theme .tm__th { border-color: rgba(255,255,255,0.25); }
-.tm-gold .tm__tile--big .tm__th { background: rgba(255,240,220,0.1); color: var(--tm-acc); }
-.tm-gold .tm__tlogo { width: 110px; height: 70px; }
-.tm-gold .tm__tp { display: none; }
-.tm-gold .tm__tl { text-align: center; }
-.tm-gold .tm__tile.is-focused .tm__th { background: var(--tm-tile); border-color: var(--tm-acc); box-shadow: 0 10px 40px var(--tm-acc); transform: scale(1.08); }
-.tm-gold .tm__tile--big.is-focused .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); }
-.tm-gold .tm__tile.is-focused .tm__tl { color: var(--tm-acc); }
-.tm-gold .tm__ci { border-radius: 24px; border: 2px solid rgba(201,168,106,0.3); width: 86px; height: 86px; }
-.tm-gold .tm__cb.is-focused .tm__ci { background: var(--tm-acc); color: var(--tm-acc-fg); border-color: transparent; }
-.tm-gold .tm__cb.is-focused .tm__cn { color: var(--tm-acc); }
-.tm-gold .osd__list, .tm-gold .osd__cats { background: rgba(26,21,18,0.95); }
-.tm-gold .crow.is-focused, .tm-gold .tmcat.is-focused { background: var(--tm-acc); color: var(--tm-acc-fg); }
-
-/* ---- 5 · Prime Ocean: deep blue, pill tiles with what is on, a glow on the one you are on ---- */
-.osd--tm.tm-prime { --tm-acc: #1fb5ff; --tm-acc-fg: #fff; --tm-base: #061222; --tm-tile: rgba(255,255,255,0.1); --tm-font: "APL Source Sans", inherit; }
-.tm-prime .tm__info .tm__logo { background-color: #fff; color: #111; }
-.tm-prime .tm__badges .badge { border-color: var(--tm-acc); }
-.tm-prime .tm__tile { width: 300px; }
-.tm-prime .tm__tile--big { width: 220px; }
-.tm-prime .tm__th { height: 116px; border-radius: 58px; justify-content: flex-start; gap: 16px; padding: 0 24px; border: none; }
-.tm-prime .tm__tile--big .tm__th { justify-content: center; }
-.tm-prime .tm__thn { display: block; font-size: 23px; font-weight: 700; }
-.tm-prime .tm__tlogo { width: 70px; height: 70px; border-radius: 50%; background-color: #fff; color: #111; padding: 8px; font-size: 14px; }
-.tm-prime .tm__tt { display: block; min-width: 0; font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; }
-.tm-prime .tm__tt b, .tm-prime .tm__tt small { display: block; overflow: hidden; text-overflow: ellipsis; }
-.tm-prime .tm__tt small { font-size: 19px; opacity: 0.65; }
-.tm-prime .tm__tl, .tm-prime .tm__tp { display: none; }
-.tm-prime .tm__tile.is-focused .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); box-shadow: 0 0 34px var(--tm-acc); transform: scale(1.04); }
-.tm-prime .tm__ci { width: 112px; height: 72px; border-radius: 36px; background: rgba(255,255,255,0.1); }
-.tm-prime .tm__cb.is-focused .tm__ci { background: var(--tm-acc); color: var(--tm-acc-fg); box-shadow: 0 0 30px var(--tm-acc); }
-.tm-prime .osd__list, .tm-prime .osd__cats { background: rgba(6,18,34,0.95); }
-.tm-prime .crow.is-focused { background: rgba(31,181,255,0.25); box-shadow: inset 0 0 0 3px var(--tm-acc); color: #fff; }
-.tm-prime .tmcat.is-focused { background: var(--tm-acc); color: var(--tm-acc-fg); }
-
 /* the theme's colours: its accent for the lines and the selection, its darkest shade behind the bar */
 .osd--tm.tm-theme { --tm-acc: var(--blue); --tm-acc-fg: var(--accent-fg); --tm-base: var(--theme-c); }
-.tm-theme.tm-gold .tm__ch { color: var(--blue); }
+
+/* Player Background: darker behind the bar, the controls, the channel list, the categories and the panels over them */
+.osd.tm-bg-dim .tm__glass, .osd.tm-bg-dim .osd__list, .osd.tm-bg-dim .osd__cats, .osd.tm-bg-dim .osd__pop { background: var(--glass), rgba(24, 26, 32, 0.82); }
+.osd.tm-bg-dark .tm__glass, .osd.tm-bg-dark .osd__list, .osd.tm-bg-dark .osd__cats, .osd.tm-bg-dark .osd__pop { background: rgba(16, 17, 22, 0.93); }
+.osd.tm-bg-solid .tm__glass, .osd.tm-bg-solid .osd__list, .osd.tm-bg-solid .osd__cats, .osd.tm-bg-solid .osd__pop { background: rgb(26, 28, 34); }
+/* a panel open (Stream Info, Subtitles, Audio…): over the bar, which steps aside */
+.osd--tm.tm-pop .tm { opacity: 0; }
+.osd--tm .osd__pop { z-index: 6; }
+/* Stream Info: big, in two columns, all of it on the screen */
+.osd--tm .osd__pop.is-info { left: 120px; right: 120px; width: auto; top: 60px; bottom: auto; }
+.osd--tm .osd__pop.is-info .osd__poplist { max-height: 900px; }
+.osd--tm .osd__pop.is-info .osd__popitem em { max-width: 560px; }
 /* == end player: tivimate look == */
 
 /* ---- GENERATED by tools/make-build.py from the gaps above: do not edit ---- */

@@ -81,7 +81,16 @@
        pref sportsFav: { sports: [ids], types: { men, women, friendly }, leagues: ["soccer/fra.1"…], teams: [{ s, l, id, n, logo, nat }] }
        or { skipped: 1 }: every league but the women's ones and the clubs' friendlies, as before. */
     var testFav = null, testCC = "";                                          // development tests only, never saved
-    function fav() { if (testFav) return testFav; var f = TV.pref("sportsFav"); return f && typeof f === "object" ? f : null; }
+    function fav() { if (testFav) return testFav; var f = TV.pref("sportsFav"); return f && typeof f === "object" ? f : defaultFav(); }
+    /* (test build 20/12) Before you choose: football, the men's competitions, every league and cup of it (the national
+       teams' too), no friendlies, no women's; no clubs or national teams followed (you add them yourself) */
+    var defFav = null;
+    function defaultFav() {
+        if (defFav) return defFav;
+        var lg = [];
+        SPORTS.forEach(function (sp) { if (sp.id === "soccer") sp.leagues.forEach(function (l) { if (!kind(l, "w") && !kind(l, "f") && !kind(l, "x")) lg.push("soccer/" + l[0]); }); });
+        return (defFav = { sports: ["soccer"], types: { men: 1, women: 0, friendly: 0 }, leagues: lg, teams: [] });
+    }
     function chosen() { var f = fav(); return f && !f.skipped && f.leagues ? f : null; }
     function follows(sp, lg) {
         var f = chosen();
@@ -840,6 +849,7 @@
                          AL: [["SuperSport / Tring Sport", "SUPERSPORT*|TRING SPORT*", "albania"]] };
     var NATIONAL_LEAGUES = " uefa.nations fifa.worldq.uefa uefa.euroq fifa.friendly fifa.world uefa.euro ";
     function tvRights(m) {
+        if (TV.pref("sportsCountry") === "off") return null;          // (test build 20/12) Country for Sports: Off, nothing guessed
         var cc = rights().cc, slug = m.lkey.indexOf("soccer/") === 0 ? m.lkey.slice(7) : m.lkey, list = TV_RIGHTS[cc === "MC" ? "FR" : cc] || [], i, r;
         if (NATIONAL_LEAGUES.indexOf(" " + slug + " ") >= 0 && TV_NATIONAL[cc]) {
             for (i = 0; i < TV_NATIONAL[cc].length; i++) {
@@ -2066,7 +2076,7 @@
     function viewerCountry() {
         if (testCC) return testCC;
         var sc = TV.pref("sportsCountry");                  // Settings: Country for Sports (the TV rights where you live)
-        if (sc && sc !== "auto") return sc;
+        if (sc && sc !== "auto" && sc !== "off") return sc;
         var p = TV.pref("ageRegion");
         if (p && p !== "auto") return p;
         var nl = String(global.navigator && (global.navigator.language || global.navigator.userLanguage) || ""), m = nl.match(/[-_]([A-Za-z]{2})$/);
@@ -2637,10 +2647,42 @@
     }
     /* the list beside the match: + Add a Channel first; the channels you added; then those found (or the quick guess);
        empty: { text, busy } while they are looked for, or when none was found */
+    /* (test build 20/12) Settings > Sports > Channels for Competitions: the groups of your playlist you gave a competition */
+    function groupsOf(m) {
+        var p = TV.pref("leagueGroups"), gs = p && m && m.lkey && p[m.lkey];
+        return Array.isArray(gs) ? gs : [];
+    }
+    function groupChans(m) {
+        var cat = D.catalog(), out = [], seen = {};
+        if (!cat) return out;
+        groupsOf(m).forEach(function (g) {
+            var c = cat.live.cats.filter(function (x) { return x.id === g.id; })[0] || cat.live.cats.filter(function (x) { return ((x.tag ? x.tag + " | " : "") + x.name) === g.n; })[0];
+            if (!c) return;
+            D.channelsIn(c.id).forEach(function (ch) { if (!seen[ch.id]) { seen[ch.id] = 1; out.push({ ch: ch, grp: (c.tag ? c.tag + " | " : "") + c.name }); } });
+        });
+        return out;
+    }
+    function compLeagues() {
+        var f = chosen() || defaultFav(), map = TV.pref("leagueGroups") || {}, out = [], seen = {};
+        SPORTS.forEach(function (sp) {
+            sp.leagues.forEach(function (lg) {
+                var k = sp.id + "/" + lg[0];
+                if (seen[k] || !(f.leagues.indexOf(k) >= 0 || map[k])) return;
+                seen[k] = 1;
+                out.push({ key: k, name: T(lg[1]) });
+            });
+        });
+        return out;
+    }
     function drawSide(w, keep, empty) {
         var now = Date.now(), mine = picksOf(sheet.m), skip = {};
         mine.forEach(function (c) { skip[c.id] = 1; });
         var rows = w && w.n ? whereRows(w, skip) : [];
+        // the channels of your groups for this competition: after the ones found, each channel once
+        var inRows = {};
+        rows.forEach(function (r) { if (r.vars) r.vars.forEach(function (c) { inRows[c.id] = 1; }); });
+        var gr = groupChans(sheet.m).filter(function (x) { return !skip[x.ch.id] && !inRows[x.ch.id]; });
+        if (gr.length && empty && !empty.busy) empty = null;
         if (w && w.guess && rows.length) {
             rows = rows.filter(function (r) { return !r.head; });
             rows.unshift({ head: w.net || T("Where to Watch"), n: rows.length, note: T("{net} has this competition where you live: the match should be on one of its channels. The exact one comes with the TV guide, the day before.", { net: w.net }) });
@@ -2649,6 +2691,10 @@
             var mr = [{ head: "★ " + T("Added by You"), n: mine.length, mine: true }];
             mine.forEach(function (c) { mr.push({ ch: c, vars: [c], prog: null, lang: "", mine: true }); });
             rows = mr.concat(rows);
+        }
+        if (gr.length) {
+            rows.push({ head: gr[0].grp, n: gr.length, grp: true });
+            gr.forEach(function (x) { rows.push({ ch: x.ch, vars: [x.ch], prog: null, lang: "", grp: true }); });
         }
         rows.unshift({ add: true });
         var root = el("div", "mwl"), pv = el("div", "mwl__pv"), box = el("div", "mwl__list"), inner = el("div", "mwl__in" + (TV.NATIVE ? " nat-y" : ""));
@@ -3091,7 +3137,12 @@
     }
     /* (2.0, n°9) Multiview from Live Now: a live match first (with its sound), then the others being played now, in the
        row's order, each on the first channel of its first language; never the same channel twice; four at most */
-    function chansOf(m) { var w = where[m.id]; return w && w.n && w.order.length ? (w.langs[w.order[0]] || []).map(function (x) { return x.ch; }) : []; }
+    function chansOf(m) {
+        var w = where[m.id], l = w && w.n && w.order.length ? (w.langs[w.order[0]] || []).map(function (x) { return x.ch; }) : [];
+        var mine = picksOf(m);
+        if (mine.length) l = mine.concat(l.filter(function (c) { return !mine.some(function (x) { return x.id === c.id; }); }));
+        return l.length ? l : groupChans(m).map(function (x) { return x.ch; });
+    }
     function liveWithTv() {
         var row = null;
         strips.forEach(function (s) { if (s.key === "live") row = s; });
@@ -3853,7 +3904,7 @@
 
     TV.views = TV.views || {};
     TV.views.sports = view;
-    TV.sports = { open: openMatch, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey,
+    TV.sports = { open: openMatch, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey, compLeagues: compLeagues,
                   // Settings: the countries whose broadcasters APL TV knows, and the one in use
                   rightsCountries: function () { return Object.keys(TV_RIGHTS); }, country: function () { return viewerCountry(); },
                   regionChanged: function () { rightsMemo = null; if (visible || sheet.open) findSoon(50); } };

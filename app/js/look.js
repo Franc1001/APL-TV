@@ -170,9 +170,11 @@
               run: function () { TV.setPref("bannerGlow", TV.pref("bannerGlow") === false); redraw(); } },
             row(T("Movie and Series Cards"), "cardShape", CARDS, T("In the rows of Home, Movies and Series: the poster, or a wide picture of the movie with its title. Light Mode keeps the posters."), "poster"),
             // (test build 20/12) the channel's player full screen (js/osd.js drawTm)
-            row(T("Player Style"), "playerStyle", ["apl", "netflix", "apple", "tivimate", "gold", "prime"].map(function (x) { return [x, TV.osdStyles ? TV.osdStyles.name(x) : x]; }),
-                T("A channel full screen: OK shows its bar with TV Guide, History and your last channels, ▼ the controls, ◀ the channel list and, again, the categories. APL TV: the bar as before."), "tivimate"),
+            row(T("Player Style"), "playerStyle", [["apl", "APL TV"], ["apple", "Apple TV"]],
+                T("A channel full screen: OK shows its bar with TV Guide, History and your last channels, ▼ the controls, ◀ the channel list and, again, the categories. APL TV: the bar as before."), "apple"),
             row(T("Player Colours"), "playerColors", [["own", T("The Style's Own")], ["theme", T("The Theme's")]], T("The player's colours: the style's own, or your theme and accent colour."), "own"),
+            row(T("Player Background"), "playerBg", [["glass", T("Glass")], ["dim", T("Dimmed")], ["dark", T("Dark")], ["solid", T("Solid")]],
+                T("Behind the player's bar, controls, channel list and categories: glass as APL TV's own bar, or darker to read them over a bright picture."), "glass"),
             row(T("Player Size"), "playerSize", [["s", T("Small")], ["m", T("Medium")], ["l", T("Large")]], T("How big the player's bar, tiles and controls are."), "m"),
             row(T("Top Bar"), "topBar", BAR, T("The tabs at the top in words, in icons (the name shows on the tab you are on), or both."), "words"),
             row(T("Animated Background"), "animBg", ANIM, TV.pref("reduceMotion")

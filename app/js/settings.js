@@ -247,14 +247,21 @@
             } });
         // the country whose TV rights Sports follows ("On SuperSport where you live"): the screen's region, or yours
         if (TV.sports && TV.sports.rightsCountries) rows.push({ label: T("Country for Sports"), acc: "chevron",
-            value: TV.pref("sportsCountry") && TV.pref("sportsCountry") !== "auto" ? countryName(TV.pref("sportsCountry")) : T("Automatic") + " (" + countryName(TV.sports.country()) + ")",
-            desc: T("Who shows which competition where you live: Sports finds those channels in your lists, even before the TV guide has the match."),
-            run: function () { choose(T("Country for Sports"), "sportsCountry", [["auto", T("Automatic")]].concat(TV.sports.rightsCountries().map(function (c) { return [c, countryName(c)]; })), function () { TV.sports.regionChanged(); }); } });
+            value: TV.pref("sportsCountry") === "off" ? T("Off") : TV.pref("sportsCountry") && TV.pref("sportsCountry") !== "auto" ? countryName(TV.pref("sportsCountry")) : T("Automatic") + " (" + countryName(TV.sports.country()) + ")",
+            desc: T("Who shows which competition where you live: Sports finds those channels in your lists, even before the TV guide has the match.") + " " + T("Off: only the TV guide and your own channels."),
+            run: function () { choose(T("Country for Sports"), "sportsCountry", [["off", T("Off")], ["auto", T("Automatic")]].concat(TV.sports.rightsCountries().map(function (c) { return [c, countryName(c)]; })), function () { TV.sports.regionChanged(); }); } });
         rows.push(toggleRow(T("Hide Scores"), "spoilerFree", T("Scores, results and scorers stay hidden in Sports, for the matches you will watch later. On a match's page, Show the Score."), function () { document.body.classList.toggle("no-spoil", !!TV.pref("spoilerFree")); }));
         rows.push({ label: T("Home"), acc: "chevron", icon: "grid", desc: T("Show, hide, move and rename the rows of Home, and make your own collections."), run: function () { push(homePage()); } });
         var spc = sportsChans();
         rows.push({ label: T("Sports Channels"), value: spc.length ? String(spc.length) : T("None"), acc: "chevron", icon: "tv",
             desc: T("Your channels first on every match, in your order: the first one that shows the match is the one OK plays."), run: function () { push(sportsChannelsPage()); } });
+        // (test build 20/12) the groups of your playlist that show each competition: their channels on its matches, guide or not
+        if (TV.sports && TV.sports.compLeagues) {
+            var lgm = leagueGroups();
+            rows.push({ label: T("Channels for Competitions"), value: Object.keys(lgm).length ? String(Object.keys(lgm).length) : T("None"), acc: "chevron", icon: "tv",
+                desc: T("For each competition, the groups of your playlist that show it (Serie A: a Tring Sport group). Its matches then list those channels, even with no TV guide."),
+                run: function () { push(compPage()); } });
+        }
         rows.push({ label: T("Streaming Services"), value: TV.pref("platformRow") === false ? T("Off") : T("On"), acc: "chevron", icon: "film",
             desc: T("Netflix, Prime Video, Disney+ and the others on Home: each one opens its series and movies that your playlists have."), run: function () { push(platformsPage()); } });
         /* An app for Live TV and Sports: Home, Movies and Series can go too. Movies and Series both off: their lists are not
@@ -630,6 +637,46 @@
             desc: T("Netflix, Prime Video, Disney+ and the others on Home: each one opens its series and movies that your playlists have.") };
     }
     /* ---------- (2.0, #69) Sports Channels: yours first on every match, in your order ---------- */
+    /* ---------- (test build 20/12) Channels for Competitions: pref leagueGroups { "soccer/ita.1": [{ id, n }] } ---------- */
+    function leagueGroups() { var p = TV.pref("leagueGroups"); return p && typeof p === "object" && !Array.isArray(p) ? p : {}; }
+    function compPage() {
+        var map = leagueGroups(), list = TV.sports.compLeagues(), rows = [];
+        list.forEach(function (lg) {
+            var gs = map[lg.key] || [];
+            rows.push({ label: lg.name, value: gs.length ? gs.map(function (g) { return g.n; }).join(", ") : T("Choose…"), acc: "chevron", run: function () { push(compGroupsPage(lg)); } });
+        });
+        if (!list.length) rows.push({ label: T("No competitions"), desc: T("Choose your competitions in Sports first.") });
+        return { title: T("Channels for Competitions"), icon: "tv", rows: rows, rebuild: compPage,
+            desc: T("For each competition, the groups of your playlist that show it (Serie A: a Tring Sport group). Its matches then list those channels, even with no TV guide.") };
+    }
+    function compGroupsPage(lg) {
+        var gs = (leagueGroups()[lg.key] || []).slice(), rows = [];
+        function save(list) { var m = JSON.parse(JSON.stringify(leagueGroups())); if (list.length) m[lg.key] = list; else delete m[lg.key]; TV.setPref("leagueGroups", m); redraw(); }
+        function add(c) { var l = (leagueGroups()[lg.key] || []).filter(function (g) { return g.id !== c.id; }); l.push({ id: c.id, n: (c.tag ? c.tag + " | " : "") + c.name }); save(l); }
+        function cats() {
+            var cat = D.catalog();
+            return (cat ? cat.live.cats : []).filter(function (c) { return c.name && !c.off && c.count && (TV.pref("showAdult") || !c.adult); })
+                .sort(function (a, b) { return ((a.tag || "") + a.name).localeCompare((b.tag || "") + b.name, undefined, { numeric: true }); });
+        }
+        function catItem(c) { var on = gs.some(function (g) { return g.id === c.id; }); return { label: (c.tag ? c.tag + " | " : "") + c.name + "  ·  " + c.count, check: on, run: function () { if (!on) add(c); } }; }
+        gs.forEach(function (g, i) {
+            rows.push({ label: g.n, icon: "check", acc: "chevron", run: function () {
+                TV.menu(g.n, [{ label: T("Remove"), icon: "trash", danger: true, run: function () { var l = gs.slice(); l.splice(i, 1); save(l); } }]);
+            } });
+        });
+        rows.push({ label: T("Add a Group"), icon: "plus", acc: "chevron", desc: T("Type a few letters of its name (Tring, Supersport, Arena…), then choose it."), run: function () {
+            TV.prompt({ title: T("Add a Group"), placeholder: T("Tring, Supersport, Arena…"), onDone: function (v) {
+                var q = TV.smart.fold(String(v || "")).replace(/\s+/g, " ").trim();
+                if (!q) return;
+                var found = cats().filter(function (c) { return TV.smart.fold((c.tag ? c.tag + " " : "") + c.name).indexOf(q) >= 0; }).slice(0, 60);
+                if (!found.length) { TV.toast(T("No group with this name.")); return; }
+                TV.menu(T("Choose the Group"), found.map(catItem));
+            } });
+        } });
+        rows.push({ label: T("All Groups"), icon: "list", acc: "chevron", desc: T("Every group of your playlist, A to Z."), run: function () { TV.menu(T("All Groups"), cats().map(catItem)); } });
+        return { title: lg.name, icon: "tv", rows: rows, rebuild: function () { return compGroupsPage(lg); },
+            desc: T("Its matches list the channels of these groups after the ones the TV guide finds.") };
+    }
     function sportsChans() { var p = TV.pref("sportsChannels"); return Array.isArray(p) ? p.filter(function (c) { return c && c.k; }) : []; }
     function sportsChannelsPage() {
         var list = sportsChans(), rows = [];
@@ -2521,7 +2568,13 @@
             if (code === K.UP && nav.neighbour("up") === -1) return false;
             // (2.0) left and right only between buttons side by side (Trakt's page: Open Trakt's Page | Cancel; How to
             // Add an Addon: Add an Addon | Your Addons): the second one was out of reach of the arrows, a mouse's click too
-            if (code === K.LEFT || code === K.RIGHT) { if (!sideBySide(code === K.LEFT ? "left" : "right")) { TV.sound.edge(); return true; } }
+            if (code === K.LEFT || code === K.RIGHT) {
+                if (!sideBySide(code === K.LEFT ? "left" : "right")) {
+                    // (test build 20/12) ▶ on the last row of a long page: straight back to the top
+                    if (code === K.RIGHT && nav.neighbour("down") === -1 && nav.index > 0) { nav.focus(0); TV.sound.tick(); return true; }
+                    TV.sound.edge(); return true;
+                }
+            }
             nav.key(code);
             return true;
         },
