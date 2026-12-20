@@ -2249,7 +2249,8 @@
             if (code === K.DOWN) { cats.vl.move(1); return; }
             if (code === K.RIGHT) { pickCat(); return; }
             if (TV.isBack(code)) { closeList(); return; }
-            if (code === K.LEFT) { TV.sound.edge(); return; }
+            // ◀ again in the categories: straight to the top of them (Favorites, Recent, All Channels)
+            if (code === K.LEFT) { if (cats.vl.index > 0) { cats.vl.focus(0); TV.sound.tick(); } else TV.sound.edge(); return; }
             return;
         }
         if (root.classList.contains("has-list")) {
