@@ -101,6 +101,8 @@
     function busy() { return root.classList.contains("has-list") || !!scrub || !!pop || (zone !== (mode === "live" ? "live" : "track") && zone.indexOf("tm") !== 0 && keyIn >= ptrAt) || (vod && TV.player.state() === "PAUSED") || !!(tsh && tsh.paused) || tsTarget !== null; }
     function show(ms) {
         stillEnd("bar");
+        // (Apple TV look) the bar drawn just now: its first place known before it rises into view (css/tv2.css)
+        if (tmEl && !root.classList.contains("is-shown")) void tmEl.offsetWidth;
         root.classList.add("is-shown");
         clearTimeout(hideTimer);
         if (ms !== 0) hideTimer = setTimeout(function () { if (!busy()) { root.classList.remove("is-shown"); tmRest(); } }, ms || 5000);
@@ -960,8 +962,8 @@
             return { label: m[1], sub: m[2], check: m[0] === cur, run: function () { TV.setPref("pictureMode", m[0]); TV.player.setPicture(m[0]); closePop(); } };
         });
     }
-    function itemsFor(kind) { return kind === "subs" ? subsItems() : kind === "picture" ? pictureItems() : kind === "quality" ? qualityItems() : kind === "info" ? infoItems() : kind === "buffer" ? bufferItems() : kind === "format" ? formatItems() : kind === "decoding" ? decodingItems() : audioItems(); }
-    var POP_TITLE = { subs: "Subtitles", picture: "Picture Size", quality: "Quality", info: "Stream Info", audio: "Audio", buffer: "Live Buffer", format: "Stream", decoding: "Decoding" };
+    function itemsFor(kind) { return kind === "versions" ? versionItems() : kind === "subs" ? subsItems() : kind === "picture" ? pictureItems() : kind === "quality" ? qualityItems() : kind === "info" ? infoItems() : kind === "buffer" ? bufferItems() : kind === "format" ? formatItems() : kind === "decoding" ? decodingItems() : audioItems(); }
+    var POP_TITLE = { versions: "Other Versions", subs: "Subtitles", picture: "Picture Size", quality: "Quality", info: "Stream Info", audio: "Audio", buffer: "Live Buffer", format: "Stream", decoding: "Decoding" };
     var BTN_ICON = { subs: "cc", audio: "speaker", quality: "quality", picture: "aspect", pip: "pip", info: "info", more: "more" };
     /* Sync to a line: the next words of the subtitles are shown, OK the moment you hear them said, and the delay is
        set from that (a quarter of a second taken off for the time the thumb takes). ◀ ▶ another line. */
@@ -1000,11 +1002,17 @@
         refreshPop();
         show(0);
     }
+    var popOutTimer = null;
     function closePop(silent) {
         clearInterval(lineTimer);
         pop = null;
         if (root) root.classList.remove("tm-pop");
-        if (popEl) { popEl.classList.remove("is-on"); popEl.innerHTML = ""; }
+        clearTimeout(popOutTimer);
+        // (Apple TV look) the panel slides out before it goes; one opened meanwhile stays
+        if (popEl && !silent && open && tmOn() && popEl.classList.contains("is-on")) {
+            popEl.classList.add("is-out");
+            popOutTimer = setTimeout(function () { if (!pop) { popEl.classList.remove("is-on", "is-out"); popEl.innerHTML = ""; } }, 200);
+        } else if (popEl) { popEl.classList.remove("is-on", "is-out"); popEl.innerHTML = ""; }
         if (!silent && open) { drawBar(); show(); }
     }
     function refreshPop() {
@@ -1222,7 +1230,7 @@
         var curS = subsOn ? TV.player.currentTrack("TEXT") : -1, curA = TV.player.currentTrack("AUDIO"), sv = T("Off"), av = "";
         subs.forEach(function (t) { if (t.index === curS) sv = (t.lang || T("On")).toUpperCase(); });
         au.forEach(function (t) { if (t.index === curA) av = (t.lang || "").toUpperCase(); });
-        var st = (TV.player.stats && TV.player.stats()) || {}, vs = variantsOf(ch), fav = D.isFav(ch.id);
+        var st = (TV.player.stats && TV.player.stats()) || {}, vs = allVersions(ch), fav = D.isFav(ch.id);
         return [
             ["search", "search", T("Search"), ""],
             ["list", "list", T("Channel List"), ""],
@@ -1300,10 +1308,20 @@
         Array.prototype.forEach.call(tmEl.querySelectorAll(".tm__cb"), function (b) { b.classList.toggle("is-focused", zone === "tmCtrl" && b._i === tmCtrlI); });
         tmScroll();
     }
-    function tmZone(z) { zone = z; tmApply(); tmFocus(); show(z === "live" ? undefined : 12000); }
+    var tmAnimT = null;
+    function tmZone(z) {
+        zone = z; tmApply(); tmFocus();
+        // the row that comes rises into place once (css/tv2.css tmRowIn), not each time the bar is drawn again
+        root.classList.remove("tmanim"); void root.offsetWidth; root.classList.add("tmanim");
+        clearTimeout(tmAnimT); tmAnimT = setTimeout(function () { root.classList.remove("tmanim"); }, 320);
+        show(z === "live" ? undefined : 12000);
+    }
+    // a button or tile pressed: a short press of it, then what it opens slides in (css/tv2.css tmPress, tmPanelIn)
+    function tmPress(b) { if (!b) return; b.classList.remove("is-press"); void b.offsetWidth; b.classList.add("is-press"); setTimeout(function () { b.classList.remove("is-press"); }, 260); }
     function tmTileOk(i) {
         var t = tmTiles[i];
         if (!t) return;
+        tmPress(tmEl && tmEl.querySelectorAll(".tm__tile")[i]);
         if (t.k === "guide") { openGuide(); return; }
         if (t.k === "history") { zone = "live"; tmApply(); openList(D.recentChannels(), T("History")); return; }
         zone = "live"; tmApply();
@@ -1313,6 +1331,7 @@
     function tmCtrlOk(i) {
         var c = tmCtrls[i], k = c && c[0];
         if (!k) return;
+        tmPress(tmEl && tmEl.querySelectorAll(".tm__cb")[i]);
         if (k === "search") { finish(); TV.openSearch(); return; }
         if (k === "list") { zone = "live"; tmApply(); openList(); return; }
         if (k === "info") { openPop("info"); return; }
@@ -1324,13 +1343,47 @@
         if (k === "settings") { tmSettings(); return; }
         if (k === "more") { liveMenu(); return; }
     }
+    /* (test build 20/12) Other Versions: the same channel in every account you added (4K, FHD, HD…), by account, the
+       one playing ticked. A channel's name is read without its country ("AL|", "ALB ★") and its quality ("FHD") */
+    var VER_CC = " al alb sq uk gb us usa de ger fr fra it ita es esp pt por nl ned tr tur gr gre ro rom ba bih hr cro rs srb mk mkd ks kos xk pl pol ar ara be bel ch sui at aut se swe no nor dk den fi fin hu hun cz sk bg bul si slo me mne ru rus ua ukr ca can au aus br bra mx mex in ind exyu ";
+    var verIdx = null;
+    function verKey(c) {
+        var w = TV.smart.fold(c.cname || c.name || "").replace(/[^a-z0-9+ ]+/g, " ").trim().split(/\s+/);
+        while (w.length > 1 && VER_CC.indexOf(" " + w[0] + " ") >= 0) w.shift();
+        var n = w.join(" ");
+        return TV.sports && TV.sports.channelKey ? TV.sports.channelKey(n) : n.replace(/ /g, "");
+    }
+    function allVersions(c) {
+        var cat = D.catalog();
+        if (!c || !cat) return [];
+        if (!verIdx || verIdx.cat !== cat) {
+            var by = {};
+            cat.live.chans.forEach(function (x) { var k = verKey(x); if (k) (by[k] = by[k] || []).push(x); });
+            verIdx = { cat: cat, by: by };
+        }
+        var seen = {}, out = [], hid = D.isChanHidden;
+        variantsOf(c).concat(verIdx.by[verKey(c)] || []).forEach(function (x) {
+            if (seen[x.id]) return;
+            var ct = D.catOf(x);
+            if (x.id !== c.id && (ct.off || (ct.adult && !TV.pref("showAdult")) || (hid && hid(x)))) return;
+            seen[x.id] = 1; out.push(x);
+        });
+        if (!seen[c.id]) out.unshift(c);
+        var srcs = D.sources().map(function (s) { return s.id; }), rank = TV.smart && TV.smart.qualityRank ? TV.smart.qualityRank : function () { return 0; };
+        return out.sort(function (a, b) { return srcs.indexOf(a.src) - srcs.indexOf(b.src) || rank(b.q) - rank(a.q); });
+    }
+    function versionItems() {
+        var vs = allVersions(ch), items = [], last = null;
+        vs.forEach(function (v) {
+            if (v.src !== last) { last = v.src; var s = D.sourceOf(v); items.push({ head: (s && s.name) || T("Playlist") }); }
+            items.push({ label: (v.q || T("Standard")) + "   " + (v.name || ""), sub: (D.catOf(v) || {}).name || "", check: !!ch && v.id === ch.id,
+                run: function () { closePop(true); if (ch && v.id !== ch.id) zapTo(v); else show(); } });
+        });
+        return items;
+    }
     function tmVersions() {
-        var vs = variantsOf(ch);
-        if (vs.length < 2) { TV.toast(T("No other versions of this channel")); return; }
-        TV.menu(T("Other Versions"), vs.map(function (v) {
-            var s = D.sourceOf(v);
-            return { label: (v.q ? v.q + "  ·  " : "") + (v.raw || v.name), sub: s && s.name || "", check: v.id === ch.id, run: function () { if (v.id !== ch.id) { zapTo(v); } } };
-        }));
+        if (allVersions(ch).length < 2) { TV.toast(T("No other versions of this channel")); return; }
+        openPop("versions");
     }
     function tmSettings() {
         var items = [];
