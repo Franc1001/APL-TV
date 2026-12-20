@@ -895,7 +895,8 @@
             // (test build 18/12) once: Home's cinema banner (Full Screen) and Home on, whatever an earlier test build saved
             // (test build 18/12, 2) once: Decoding back to Standard (Fast was the default of the builds before)
             if (!TV.load("dec1812", 0)) { TV.save("dec1812", 1); if (TV.pref("decoding") === "fast") TV.setPref("decoding", "standard"); }
-            if (!TV.load("cine1812", 0)) { TV.save("cine1812", 1); TV.setPref("homeBanner", "full"); TV.setPref("homeTab", true); }
+            // (test build 20/12) Home's banner: the default (Cards, Settings > Appearance), no longer set to Full Screen here
+            if (!TV.load("cine1812", 0)) { TV.save("cine1812", 1); TV.setPref("homeTab", true); }
             var tab = TV.pref("startTab") || "home";
             if (TV.pref("homeTab") !== false) tab = "home";            // (test build 18/12) Home on: the app opens on it
             if (tab === "settings" || tab === "search" || !TV.views[tab] || !TABS.some(function (t) { return t.id === tab; })) tab = TABS.some(function (t) { return t.id === "home"; }) ? "home" : TABS[0].id;

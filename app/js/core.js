@@ -284,8 +284,12 @@
     TV.fullKey = sk;
     TV.forget = function (fullKey) { delete memo[fullKey]; if (/^prefs(@|$)/.test(fullKey)) prefsReload(); };
 
-    var DEFAULTS = { whoAtStart: true, guideKeep: false, tvGuide: true, sportsTab: true, guideTab: false, liveLayout: "list", sportsCountry: "off", homeBanner: "full", homeTab: true, homeCards: "medium", matchCards: "medium", matchRate: false, liveBuffer: "auto", decoding: "standard", moviesTab: false, seriesTab: false, audioDelay: 0, pictureMode: "fit", language: "auto", sounds: true, searchSuggest: false, showAdult: false, mergeQuality: true, chanOrder: "list", autoPreview: false, accountWatch: true, motion: true, startTab: "home", lastChannel: null, timeFormat: "24",
-                     audioLang: "auto", audioLang2: "orig", subLang: "auto", subLang2: "off", subSize: "m", subColor: "white", subBg: "outline", subPos: "low", autoNext: false, backToCorner: false, skipIntro: "button", resumePrompt: true, autoUpdate: true, screenSaver: "auto", oledMode: "auto", tidyCats: true, tidyNames: true, kbLayout: "auto", timeshift: true, crashReports: "ask", lightMode: "auto" };
+    var DEFAULTS = { whoAtStart: true, guideKeep: false, tvGuide: true, sportsTab: true, guideTab: false, liveLayout: "list", sportsCountry: "off", homeBanner: "cards", homeTab: true, homeCards: "small", matchCards: "small", matchRate: false, liveBuffer: "auto", decoding: "standard", moviesTab: false, seriesTab: false, audioDelay: 0, pictureMode: "fit", language: "auto", sounds: true, searchSuggest: false, showAdult: false, mergeQuality: true, chanOrder: "list", autoPreview: false, accountWatch: true, motion: true, startTab: "home", lastChannel: null, timeFormat: "24",
+                     audioLang: "auto", audioLang2: "orig", subLang: "auto", subLang2: "off", subSize: "m", subColor: "white", subBg: "outline", subPos: "low", autoNext: false, backToCorner: false, skipIntro: "button", resumePrompt: true, autoUpdate: true, screenSaver: "auto", oledMode: "auto", tidyCats: false, tidyNames: false, kbLayout: "auto", timeshift: true, crashReports: "ask", lightMode: "auto",
+                     // (test build 20/12) Settings > Appearance as you set it on the S9: the defaults of a new install
+                     theme: "wine", accent: "red", focusAccent: false, font: "montserrat", glass: "clear", bannerSpeed: "5", bannerDesc: "3", bannerSides: true,
+                     intro: true, bannerGlow: true, cardShape: "poster", topBar: "both", animBg: "off",
+                     playerStyle: "apple", playerColors: "own", playerBg: "glass", playerSize: "s" };
     var prefs = TV.load("prefs", {}) || {};
     var prefListeners = [];
     /* (2.0) A profile's own settings: its languages and subtitles (the first profile's until it chooses), and its
