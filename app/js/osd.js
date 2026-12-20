@@ -98,14 +98,16 @@
        (Reddit: "the channel UI stays open after pressing its Info button"): the focus there keeps the bar only when it
        was walked to with the keys */
     var ptrAt = 0, keyIn = 0;
-    function busy() { return root.classList.contains("has-list") || !!scrub || !!pop || (zone !== (mode === "live" ? "live" : "track") && keyIn >= ptrAt) || (vod && TV.player.state() === "PAUSED") || !!(tsh && tsh.paused) || tsTarget !== null; }
+    function busy() { return root.classList.contains("has-list") || !!scrub || !!pop || (zone !== (mode === "live" ? "live" : "track") && zone.indexOf("tm") !== 0 && keyIn >= ptrAt) || (vod && TV.player.state() === "PAUSED") || !!(tsh && tsh.paused) || tsTarget !== null; }
     function show(ms) {
         stillEnd("bar");
         root.classList.add("is-shown");
         clearTimeout(hideTimer);
-        if (ms !== 0) hideTimer = setTimeout(function () { if (!busy()) root.classList.remove("is-shown"); }, ms || 5000);
+        if (ms !== 0) hideTimer = setTimeout(function () { if (!busy()) { root.classList.remove("is-shown"); tmRest(); } }, ms || 5000);
     }
-    function hideBar() { clearTimeout(hideTimer); root.classList.remove("is-shown"); }
+    function hideBar() { clearTimeout(hideTimer); root.classList.remove("is-shown"); tmRest(); }
+    // (TiviMate look) the bar gone: its tiles and controls with it, OK brings them again
+    function tmRest() { if (zone === "tmTiles" || zone === "tmCtrl") { zone = "live"; tmApply(); } }
 
     /* ---------- (2.0.1) a still page over the video ----------
        Light Mode on an Android TV: a video full screen with nothing over it for 3 s (no bar, no subtitles, no spinner, no
@@ -165,7 +167,7 @@
         if (why !== "key") { try { A.still(false); } catch (e) {} }
     }
     global.__aplStill = function (on) { if (!on) stillEnd("key"); };
-    function tickClock() { clock.textContent = TV.hhmm(new Date()); }
+    function tickClock() { clock.textContent = TV.hhmm(new Date()); var tc = tmEl && tmEl.querySelector(".tm__clock"); if (tc) tc.textContent = TV.hhmm(new Date()); }
 
     function openOsd(m) {
         if (!root) build();
@@ -175,6 +177,7 @@
         streamQ = null; qFor = null; qAsked = false;
         closePop(true);
         root.className = "osd is-on" + (m === "vod" ? " osd--vod" : "");
+        tmApply();
         // (2.0) a touch screen or a mouse: the movie player answers them itself (below), Live TV through js/touch.js
         if (TOUCHY && m === "vod") root.setAttribute("data-own-touch", "1"); else root.removeAttribute("data-own-touch");
         applySubStyle();
@@ -1151,13 +1154,14 @@
         return out.join("");
     }
     function paintReal() {
-        var box = bar && bar.querySelector(".osd__real");
-        if (!box) return;
+        var boxes = root ? root.querySelectorAll(tmOn() ? ".tm .osd__real" : ".osd__bar .osd__real") : [];
+        if (!boxes.length) return;
         var html = realBadges();
-        if (html !== realShown) { box.innerHTML = html; realShown = html; }
+        if (html !== realShown) { Array.prototype.forEach.call(boxes, function (b) { b.innerHTML = html; }); realShown = html; }
     }
     function drawLive() {
         if (!ch) return;
+        if (tmOn()) drawTm();
         var n = TV.epg.now(ch), cur = n && n.cur, next = n && n.next, logo = el("div", "osd__logo");
         TV.logoBox(logo, ch);
         bar.innerHTML = "";
@@ -1183,9 +1187,227 @@
             bar.appendChild(box);
         }
     }
+
+    /* ---------- (test build 20/12) The player as TiviMate: OK shows the channel's bar with TV Guide, History and the
+       channels you watched last under it; ▼ from there the controls (Search, Channel List, Info, Multiview, Subtitles,
+       Audio, Quality, Other Versions, Favorites, Settings, More); ◀ the channel list, ◀ again the categories, the
+       channel playing all along. Five looks (Settings > Display > Appearance > Player Style): Netflix, Apple TV,
+       TiviMate, Cinematic Gold, Prime Ocean, in their own colours or the theme's, Small, Medium or Large. APL TV: the
+       bar as before. ---------- */
+    var TM_STYLES = ["netflix", "apple", "tivimate", "gold", "prime"];
+    var ctxName = "", lName = "", tmEl = null, tmTiles = [], tmTile = 0, tmCtrlI = 0, tmCtrls = [], cats = null, catsEl = null, lctx = [];
+    function tmStyle() { var s = TV.pref("playerStyle"); return s === "apl" ? "apl" : TM_STYLES.indexOf(s) >= 0 ? s : "tivimate"; }
+    function tmOn() { return open && mode === "live" && tmStyle() !== "apl"; }
+    function tmApply() {
+        if (!root) return;
+        var cls = root.className.split(" ").filter(function (c) { return !/^(osd--tm|tm-|tmz-)/.test(c); });
+        if (tmOn()) {
+            var sz = TV.pref("playerSize");
+            cls.push("osd--tm", "tm-" + tmStyle(), "tm-size-" + (sz === "s" || sz === "l" ? sz : "m"));
+            if (TV.pref("playerColors") === "theme") cls.push("tm-theme");
+            if (zone === "tmTiles" || zone === "tmCtrl") cls.push(zone === "tmTiles" ? "tmz-tiles" : "tmz-ctrl");
+            if (TOUCHY) cls.push("tm-touch");
+        }
+        root.className = cls.join(" ");
+    }
+    function tmIcon(n) { return TV.icon(n, 40); }
+    function tmLogo(c, cls) { var b = el("div", cls || "tm__logo"); TV.logoBox(b, c); return b; }
+    function tmCtrlList() {
+        var tr = TV.player.tracks(), subs = tr.filter(function (t) { return t.type === "TEXT"; }), au = tr.filter(function (t) { return t.type === "AUDIO"; });
+        var curS = subsOn ? TV.player.currentTrack("TEXT") : -1, curA = TV.player.currentTrack("AUDIO"), sv = T("Off"), av = "";
+        subs.forEach(function (t) { if (t.index === curS) sv = (t.lang || T("On")).toUpperCase(); });
+        au.forEach(function (t) { if (t.index === curA) av = (t.lang || "").toUpperCase(); });
+        var st = (TV.player.stats && TV.player.stats()) || {}, vs = variantsOf(ch), fav = D.isFav(ch.id);
+        return [
+            ["search", "search", T("Search"), ""],
+            ["list", "list", T("Channel List"), ""],
+            ["info", "info", T("Info"), ""],
+            ["multi", "grid", T("Multiview"), ""],
+            ["subs", "cc", T("Subtitles"), sv],
+            ["audio", "speaker", T("Audio"), av || (au.length > 1 ? T("{n} tracks", { n: au.length }) : "")],
+            ["quality", "quality", T("Quality"), st.w && st.h ? st.w + " × " + st.h : (ch.q || "")],
+            ["versions", "copy", T("Other Versions"), vs.length > 1 ? String(vs.length) : ""],
+            ["fav", fav ? "star" : "starLine", fav ? T("Remove from Favorites") : T("Add to Favorites"), ""],
+            ["settings", "gear", T("Settings"), ""],
+            ["more", "more", T("More"), ""]
+        ];
+    }
+    function drawTm() {
+        if (!tmEl) { tmEl = el("div", "tm"); root.insertBefore(tmEl, list); }
+        var n = TV.epg.now(ch), cur = n && n.cur, next = n && n.next, src = D.sourceOf(ch), cat = D.catOf(ch), d = new Date();
+        var day = ""; try { day = d.toLocaleDateString(TV.lang, { weekday: "short", month: "short", day: "numeric" }); } catch (e) { day = d.toDateString().slice(0, 10); }
+        realShown = "";
+        var html = "<div class='tm__shade'></div><div class='tm__top'><b>" + esc(src && src.name || "APL TV") + "</b>" + (cat && cat.name ? "<span class='tm__dot'>•</span>" + esc(cat.name) : "") +
+            "<span class='tm__sp'></span>" + esc(day) + "<span class='tm__dot'>·</span><b class='tm__clock'>" + esc(TV.hhmm(d)) + "</b></div>" +
+            "<div class='tm__dock'><div class='tm__glass'></div><div class='tm__info'><div class='tm__logo'></div><div class='tm__txt'>" +
+            "<div class='tm__ch'><em>" + ch.num + "</em>" + esc(ch.name) + (D.isFav(ch.id) ? "<span class='tm__fav'>" + TV.icon("star", 26) + "</span>" : "") + "</div>" +
+            "<div class='tm__pg'>" + esc(cur ? cur[2] : T("No programme information")) + "</div>" +
+            "<div class='tm__meta'>" + (cur ? "<span>" + TV.hhmm(cur[0]) + "</span><div class='tm__bar'><i style='width:" + Math.round(TV.epg.progress(cur) * 100) + "%'></i></div><span>" + TV.hhmm(cur[1]) + "</span><span class='tm__left'>" +
+                esc(T("{n} min left", { n: Math.max(1, Math.round((cur[1] - Date.now()) / 60000)) })) + "</span>" : "") + "<span class='osd__real tm__badges'>" + realBadges() + "</span></div>" +
+            (next ? "<div class='tm__next'>" + esc(T("Next")) + "  " + TV.hhmm(next[0]) + " · " + esc(next[2]) + "</div>" : "") + tsLine() + "</div></div>" +
+            (cur ? "<div class='tm__line'><i style='width:" + Math.round(TV.epg.progress(cur) * 100) + "%'></i></div>" : "") +
+            "<div class='tm__tiles'><div class='tm__strip'></div></div><div class='tm__ctrl'></div></div>";
+        tmEl.innerHTML = html;
+        tmEl.querySelector(".tm__info .tm__logo").replaceWith(tmLogo(ch));
+        // the tiles: TV Guide, History, then the channels you watched last (the one playing left out)
+        var strip = tmEl.querySelector(".tm__strip");
+        var rec = D.recentChannels().filter(function (c) { return c && c.id !== ch.id; }).slice(0, 14);
+        tmTiles = [{ k: "guide", icon: "guide", name: T("TV Guide") }, { k: "history", icon: "history", name: T("History") }].concat(rec.map(function (c) { return { k: "ch", c: c, name: c.name }; }));
+        if (tmTile >= tmTiles.length) tmTile = tmTiles.length - 1;
+        TV.epg.ensure(rec.slice(0, 8));
+        tmTiles.forEach(function (t, i) {
+            var tile = el("div", "tm__tile" + (t.k !== "ch" ? " tm__tile--big" : "") + (zone === "tmTiles" && i === tmTile ? " is-focused" : ""));
+            var th = el("div", "tm__th");
+            if (t.k !== "ch") th.innerHTML = tmIcon(t.icon) + "<span class='tm__thn'>" + esc(t.name) + "</span>";
+            else {
+                th.appendChild(tmLogo(t.c, "tm__tlogo"));
+                var pn = TV.epg.now(t.c), pc = pn && pn.cur;
+                th.appendChild(el("div", "tm__tt", "<b>" + esc(t.c.name) + "</b><small>" + esc(pc ? pc[2] : "") + "</small>"));
+                if (pc) th.appendChild(el("div", "tm__tp", "<i style='width:" + Math.round(TV.epg.progress(pc) * 100) + "%'></i>"));
+            }
+            tile.appendChild(th);
+            tile.appendChild(el("div", "tm__tl", esc(t.name)));
+            tile._i = i;
+            strip.appendChild(tile);
+        });
+        // the controls
+        tmCtrls = tmCtrlList();
+        if (tmCtrlI >= tmCtrls.length) tmCtrlI = tmCtrls.length - 1;
+        var box = tmEl.querySelector(".tm__ctrl");
+        tmCtrls.forEach(function (c, i) {
+            var b = el("div", "tm__cb" + (zone === "tmCtrl" && i === tmCtrlI ? " is-focused" : ""), "<div class='tm__ci'>" + tmIcon(c[1]) + "</div><div class='tm__cn'>" + esc(c[2]) + "</div>" + (c[3] ? "<div class='tm__cv'>" + esc(c[3]) + "</div>" : ""));
+            b._i = i;
+            box.appendChild(b);
+        });
+        tmScroll();
+    }
+    // the focused tile in sight: the strip slides
+    function tmScroll() {
+        var strip = tmEl && tmEl.querySelector(".tm__strip"), t = strip && strip.children[tmTile];
+        if (!t) return;
+        var wrap = strip.parentNode.clientWidth, x = 0;
+        if (t.offsetLeft + t.offsetWidth > wrap - 40) x = t.offsetLeft + t.offsetWidth - (wrap - 40);
+        strip.style.transform = x > 0 ? "translateX(" + (-x) + "px)" : "";
+    }
+    function tmFocus() {
+        if (!tmEl) return;
+        Array.prototype.forEach.call(tmEl.querySelectorAll(".tm__tile"), function (t) { t.classList.toggle("is-focused", zone === "tmTiles" && t._i === tmTile); });
+        Array.prototype.forEach.call(tmEl.querySelectorAll(".tm__cb"), function (b) { b.classList.toggle("is-focused", zone === "tmCtrl" && b._i === tmCtrlI); });
+        tmScroll();
+    }
+    function tmZone(z) { zone = z; tmApply(); tmFocus(); show(z === "live" ? undefined : 12000); }
+    function tmTileOk(i) {
+        var t = tmTiles[i];
+        if (!t) return;
+        if (t.k === "guide") { openGuide(); return; }
+        if (t.k === "history") { zone = "live"; tmApply(); openList(D.recentChannels(), T("History")); return; }
+        zone = "live"; tmApply();
+        if (indexIn(ctx, t.c) < 0) { ctx = D.recentChannels(); ctxName = T("Recent"); }
+        zapTo(t.c);
+    }
+    function tmCtrlOk(i) {
+        var c = tmCtrls[i], k = c && c[0];
+        if (!k) return;
+        if (k === "search") { finish(); TV.openSearch(); return; }
+        if (k === "list") { zone = "live"; tmApply(); openList(); return; }
+        if (k === "info") { tmInfo(); return; }
+        if (k === "multi") { var mc = ch; finish(); TV.multiview.open([mc]); return; }
+        if (k === "subs" || k === "audio") { openPop(k); return; }
+        if (k === "quality") { if (hasQuality()) openPop("quality"); else openPop("info"); return; }
+        if (k === "versions") { tmVersions(); return; }
+        if (k === "fav") { var on = D.toggleFav(ch.id); TV.toast(on ? T("“{name}” added to Favorites", { name: ch.name }) : T("“{name}” removed from Favorites", { name: ch.name })); drawTm(); return; }
+        if (k === "settings") { tmSettings(); return; }
+        if (k === "more") { liveMenu(); return; }
+    }
+    function tmInfo() {
+        var n = TV.epg.now(ch), cur = n && n.cur, c = ch;
+        if (!cur) { TV.alert({ title: ch.name, message: T("No programme information") }); return; }
+        TV.epg.plotOf(c, cur).then(function (plot) {
+            if (!open || ch !== c) return;
+            TV.alert({ title: cur[2], message: TV.hhmm(cur[0]) + " – " + TV.hhmm(cur[1]) + "  ·  " + c.name + (plot ? "\n\n" + plot : "") });
+        });
+    }
+    function tmVersions() {
+        var vs = variantsOf(ch);
+        if (vs.length < 2) { TV.toast(T("No other versions of this channel")); return; }
+        TV.menu(T("Other Versions"), vs.map(function (v) {
+            var s = D.sourceOf(v);
+            return { label: (v.q ? v.q + "  ·  " : "") + (v.raw || v.name), sub: s && s.name || "", check: v.id === ch.id, run: function () { if (v.id !== ch.id) { zapTo(v); } } };
+        }));
+    }
+    function tmSettings() {
+        var items = [];
+        if (TV.ANDROID && global.APLAndroid && global.APLAndroid.audioDelay) {
+            var dl = +TV.pref("audioDelay") || 0;
+            items.push({ label: T("Sound Delay (AV Sync)") + "  ·  " + (dl ? (dl > 0 ? "+" : "\u2212") + Math.abs(dl) + " ms" : T("None")), icon: "speaker", run: function () {
+                var steps = []; for (var x = -1000; x <= 1000; x += 50) steps.push(x);
+                TV.menu(T("Sound Delay (AV Sync)"), steps.map(function (s) { return { label: !s ? T("None") : (s > 0 ? "+" : "\u2212") + Math.abs(s) + " ms", check: s === dl, focus: s === dl, run: function () { TV.setPref("audioDelay", s); } }; }));
+            } });
+        }
+        items.push({ label: T("Picture Size"), icon: "aspect", run: function () { openPop("picture"); } });
+        sleepItem(items);
+        items.push({ label: T("Stream Info"), icon: "info", run: function () { openPop("info"); } });
+        items.push({ label: T("Player Style") + "  ·  " + tmStyleName(tmStyle()), icon: "star", run: function () {
+            TV.menu(T("Player Style"), TM_ALL.map(function (x) { return { label: tmStyleName(x), check: x === tmStyle(), focus: x === tmStyle(), run: function () { TV.setPref("playerStyle", x); tmRedo(); } }; }));
+        } });
+        items.push({ label: T("Player Size") + "  ·  " + tmSizeName(TV.pref("playerSize")), icon: "aspect", run: function () {
+            TV.menu(T("Player Size"), ["s", "m", "l"].map(function (x) { var cur = TV.pref("playerSize") || "m"; return { label: tmSizeName(x), check: x === cur, focus: x === cur, run: function () { TV.setPref("playerSize", x); tmRedo(); } }; }));
+        } });
+        items.push({ label: T("Player Colours") + "  ·  " + (TV.pref("playerColors") === "theme" ? T("The Theme's") : T("The Style's Own")), icon: "star", run: function () {
+            TV.setPref("playerColors", TV.pref("playerColors") === "theme" ? "own" : "theme"); tmRedo();
+        } });
+        items.push({ label: T("Channel Options"), icon: "more", run: function () { liveMenu(); } });
+        items.push({ label: T("Main Menu"), icon: "home", run: function () { finish(); } });
+        TV.menu(T("Settings"), items);
+    }
+    var TM_ALL = ["apl"].concat(TM_STYLES);
+    function tmStyleName(x) { return { apl: "APL TV", netflix: "Netflix", apple: "Apple TV", tivimate: "TiviMate", gold: T("Cinematic Gold"), prime: T("Prime Ocean") }[x] || x; }
+    function tmSizeName(x) { return x === "s" ? T("Small") : x === "l" ? T("Large") : T("Medium"); }
+    function tmRedo() { if (!open || mode !== "live") return; if (!tmOn()) zone = "live"; tmApply(); drawLive(); show(); }
+    TV.osdStyles = { list: TM_ALL, name: tmStyleName, size: tmSizeName };
+    TV.onPref(function (k) { if (k === "playerStyle" || k === "playerSize" || k === "playerColors") tmRedo(); });
+    /* ◀ in the channel list: the categories beside it (Favorites, Recent, All Channels, then each one), the channel playing on */
+    function catItems() {
+        var cat = D.catalog(), adult = TV.pref("showAdult");
+        var out = [{ id: "fav", name: T("Favorites"), n: D.favChannels().length }, { id: "recent", name: T("Recent"), n: D.recentChannels().length }, { id: "all", name: T("All Channels"), n: 0 }];
+        (cat ? cat.live.cats : []).forEach(function (c) { if ((adult || !c.adult) && !c.off && c.count) out.push({ id: c.id, name: (c.tag ? c.tag + " | " : "") + c.name, n: c.count }); });
+        return out;
+    }
+    function renderCat(c) {
+        var r = el("div", "tmcat" + (cats && cats.cur === c.id ? " is-current" : ""), "<span>" + esc(c.name) + "</span>" + (c.n ? "<small>" + c.n + "</small>" : ""));
+        return r;
+    }
+    function openCats() {
+        if (!catsEl) {
+            catsEl = el("div", "osd__cats glass");
+            var clip = el("div", "osd__catsclip");
+            catsEl.appendChild(el("div", "osd__listhead", "<span>" + esc(T("Categories")) + "</span>"));
+            catsEl.appendChild(clip);
+            root.insertBefore(catsEl, list);
+            cats = { vl: new TV.VList({ clip: clip, rowH: 72, viewH: 880, render: renderCat, onFocus: function () {} }), cur: null };
+        }
+        var items = catItems(), at = 0, curId = cats.cur || (D.catOf(lctx[0] || ch) || {}).id;
+        items.forEach(function (c, i) { if (c.id === curId) at = i; });
+        cats.items = items;
+        cats.vl.set(items, at);
+        cats.vl.setActive(true);
+        vlist.setActive(false);
+        root.classList.add("has-cats");
+        show(0);
+    }
+    function closeCats() { root.classList.remove("has-cats"); if (cats) cats.vl.setActive(false); vlist.setActive(true); }
+    function pickCat() {
+        var c = cats.vl.current();
+        if (!c) return;
+        var chans = D.channelsIn(c.id);
+        if (!chans.length) { TV.toast(T("No channels")); return; }
+        cats.cur = c.id;
+        closeCats();
+        openList(chans, c.name);
+    }
     function live(c, context, closeCb, zapCb) {
         if (pip) { onClose = null; finish(); }            // (2.0) the corner's channel (or another) full screen: the corner goes
-        ch = c; ctx = context && context.length ? context : [c]; onClose = closeCb; onZap = zapCb;
+        ch = c; ctx = context && context.length ? context : [c]; onClose = closeCb; onZap = zapCb; ctxName = "";
         vod = null;
         openOsd("live");
         // the spinner as the channel is now (it may have started while the preview was loading), not the last time
@@ -1215,14 +1437,18 @@
         zapTo(ctx[(i + d + n) % n]);
     }
     function indexIn(arr, c) { for (var i = 0; i < arr.length; i++) if (arr[i].id === c.id || (arr[i].variants && arr[i].variants.some(function (v) { return v.id === c.id; }))) return i; return -1; }
-    function openList() {
-        var cat = D.catOf(ctx[0] || ch);
-        list.firstChild.innerHTML = "<span>" + esc(ctx === D.favChannels() ? T("Favorites") : (cat.name || T("Channels"))) + "</span>" + (guideOn() ? "<em>▶ " + esc(T("TV Guide")) + "</em>" : "") + "<small>" + ctx.length + "</small>";
+    function openList(chans, title) {
+        lctx = chans && chans.length ? chans : ctx;
+        if (!(chans && chans.length) && ctxName) title = title || ctxName;
+        lName = title || "";
+        var cat = D.catOf(lctx[0] || ch);
+        list.firstChild.innerHTML = "<span>" + esc(title || (lctx === D.favChannels() ? T("Favorites") : (cat.name || T("Channels")))) + "</span>" + (guideOn() ? "<em>▶ " + esc(T("TV Guide")) + "</em>" : "") +
+            (tmOn() ? "<em class='osd__lcats'>◀ " + esc(T("Categories")) + "</em>" : "") + "<small>" + lctx.length + "</small>";
         root.classList.add("has-list");
-        vlist.set(ctx, Math.max(0, indexIn(ctx, ch)));
+        vlist.set(lctx, Math.max(0, indexIn(lctx, ch)));
         vlist.setActive(true);
         show(0);
-        TV.epg.ensure(ctx.slice(Math.max(0, vlist.index - 5), vlist.index + 10));
+        TV.epg.ensure(lctx.slice(Math.max(0, vlist.index - 5), vlist.index + 10));
     }
     /* The TV guide over the same picture: the channel goes on playing behind it, Back comes back here */
     function guideOn() { return !(TV.SMALL && TV.pref("tvGuide") === false); }
@@ -1232,7 +1458,9 @@
         onClose = null;
         finish();
     }
-    function closeList() { root.classList.remove("has-list"); show(); }
+    function closeList() { root.classList.remove("has-list", "has-cats"); if (cats) cats.vl.setActive(false); lctx = ctx; show(); }
+    // a channel picked in the list: Up and Down then go through the list it was in
+    function listPick(c) { if (lctx !== ctx && indexIn(lctx, c) >= 0) { ctx = lctx; ctxName = lName; } zapTo(c); }
 
     function liveMenu() {
         var fav = D.isFav(ch.id);
@@ -2013,12 +2241,34 @@
         var d = TV.digit(code), shown = root.classList.contains("is-shown");
         if (d >= 0) { number(d, function (n) { var c = TV.live.findNumber(n, ch && ch.src); if (c) zapTo(c); else TV.toast(T("No channel {n}", { n: n })); }); return; }
         if (code === K.GUIDE) { openGuide(); return; }
+        if (root.classList.contains("has-cats")) {
+            if (code === K.UP) { cats.vl.move(-1); return; }
+            if (code === K.DOWN) { cats.vl.move(1); return; }
+            if (code === K.RIGHT) { pickCat(); return; }
+            if (TV.isBack(code)) { closeList(); return; }
+            if (code === K.LEFT) { TV.sound.edge(); return; }
+            return;
+        }
         if (root.classList.contains("has-list")) {
             if (code === K.RIGHT) { openGuide(); return; }
-            if (code === K.UP) { vlist.move(-1); TV.epg.ensure(ctx.slice(Math.max(0, vlist.index - 5), vlist.index + 10)); return; }
-            if (code === K.DOWN) { vlist.move(1); TV.epg.ensure(ctx.slice(Math.max(0, vlist.index - 5), vlist.index + 10)); return; }
+            if (code === K.UP) { vlist.move(-1); TV.epg.ensure(lctx.slice(Math.max(0, vlist.index - 5), vlist.index + 10)); return; }
+            if (code === K.DOWN) { vlist.move(1); TV.epg.ensure(lctx.slice(Math.max(0, vlist.index - 5), vlist.index + 10)); return; }
+            if (code === K.LEFT && tmOn()) { openCats(); TV.sound.tick(); return; }
             if (code === K.LEFT || TV.isBack(code)) { closeList(); return; }
             return;
+        }
+        // (TiviMate look) the tiles under the bar and the controls under them
+        if (tmOn() && (zone === "tmTiles" || zone === "tmCtrl") && root.classList.contains("is-shown")) {
+            var tiles = zone === "tmTiles", n = tiles ? tmTiles.length : tmCtrls.length, i = tiles ? tmTile : tmCtrlI;
+            if (code === K.LEFT || code === K.RIGHT) {
+                var j = i + (code === K.RIGHT ? 1 : -1);
+                if (j < 0 || j >= n) { TV.sound.edge(); show(12000); return; }
+                if (tiles) tmTile = j; else tmCtrlI = j;
+                TV.sound.tick(); tmFocus(); show(12000); return;
+            }
+            if (code === K.DOWN) { if (tiles) { TV.sound.tick(); tmZone("tmCtrl"); } else TV.sound.edge(); return; }
+            if (code === K.UP) { if (!tiles) { TV.sound.tick(); tmZone("tmTiles"); } else { hideBar(); } return; }
+            if (TV.isBack(code)) { hideBar(); return; }
         }
         if (zone === "icons") {
             var icons = liveIcons();
@@ -2044,9 +2294,11 @@
             case K.UP: zap(TV.pref("zapUpNext") && !TV.PHONE ? 1 : -1); return;
             case K.DOWN: zap(TV.pref("zapUpNext") && !TV.PHONE ? -1 : 1); return;
             case K.RIGHT:
+                if (tmOn()) { tmTile = 0; drawLive(); tmZone("tmTiles"); return; }
                 if (shown && liveIcons().length) { zone = "icons"; iconIndex = 0; TV.sound.tick(); drawLive(); show(0); return; }
                 drawLive(); tickClock(); show(); return;
-            case K.LEFT: case K.INFO: drawLive(); tickClock(); show(); return;
+            case K.LEFT: if (tmOn()) { openList(); return; } drawLive(); tickClock(); show(); return;
+            case K.INFO: drawLive(); tickClock(); show(); return;
             case K.PREV_CH: case K.PREV: if (prevCh) zapTo(prevCh); return;
             case K.CH_LIST: openList(); return;
         }
@@ -2354,17 +2606,32 @@
             else if (!t.closest(".osd__pop")) popKey(K.RETURN);
             return true;
         }
+        if (root.classList.contains("has-cats")) {
+            var cr = t.closest(".tmcat");
+            if (cr) { for (var ck in cats.vl.rows) if (cats.vl.rows[ck] === cr) { cats.vl.focus(+ck); pickCat(); break; } }
+            else if (!t.closest(".osd__cats, .osd__list")) closeList();
+            return true;
+        }
         if (root.classList.contains("has-list")) {
+            if (t.closest(".osd__lcats")) { openCats(); return true; }
             if (t.closest(".osd__list > :first-child")) { openGuide(); return true; }   // the list's title line ("▶ TV Guide"): the guide over the picture
             var row = t.closest(".crow");
             if (row) {
                 for (var k in vlist.rows) if (vlist.rows[k] === row) {
                     vlist.focus(+k);
                     var c = vlist.current();
-                    if (c && ch && c.id === ch.id) closeList(); else if (c) { zapTo(c); vlist.refresh(); }
+                    if (c && ch && c.id === ch.id) closeList(); else if (c) { listPick(c); vlist.refresh(); }
                     break;
                 }
             } else if (!t.closest(".osd__list")) closeList();
+            return true;
+        }
+        // (TiviMate look) a finger: the bar with its tiles and its controls together; a tile or a control does it
+        if (tmOn()) {
+            var shownT = root.classList.contains("is-shown"), tt = shownT && t.closest(".tm__tile"), tc = shownT && t.closest(".tm__cb");
+            if (tt) { tmTile = tt._i; tmTileOk(tmTile); return true; }
+            if (tc) { tmCtrlI = tc._i; tmCtrlOk(tmCtrlI); return true; }
+            if (shownT) hideBar(); else { tmTile = 0; drawLive(); tickClock(); tmZone("tmTiles"); }
             return true;
         }
         var b = root.classList.contains("is-shown") && t.closest(".osd__liveicons .pv__btn");
@@ -2387,9 +2654,17 @@
             if (mode === "live") {
                 if (zone === "icons") { var k = liveIcons()[iconIndex]; if (k === "golive") { zone = "live"; iconIndex = 0; tsLive(); return; } if (k === "ts") { if (tsh && tsh.paused) tsResume(); else tsPause(); drawLive(); return; } if (k === "pip") { pipStart(); return; } if (k === "more") { liveMenu(); return; } if (k) openPop(k); return; }
                 if (tsh && tsh.paused && !root.classList.contains("has-list")) { tsResume(); return; }
+                if (root.classList.contains("has-cats")) { pickCat(); return; }
                 if (root.classList.contains("has-list")) {
                     var c = vlist.current();
-                    if (c && ch && c.id === ch.id) closeList(); else if (c) { zapTo(c); vlist.refresh(); }
+                    if (c && ch && c.id === ch.id) closeList(); else if (c) { listPick(c); vlist.refresh(); }
+                    return;
+                }
+                if (tmOn()) {
+                    // OK: the bar with its tiles; OK on a tile or a control does it
+                    if (root.classList.contains("is-shown") && zone === "tmTiles") { tmTileOk(tmTile); return; }
+                    if (root.classList.contains("is-shown") && zone === "tmCtrl") { tmCtrlOk(tmCtrlI); return; }
+                    tmTile = 0; drawLive(); tickClock(); tmZone("tmTiles");
                     return;
                 }
                 openList();

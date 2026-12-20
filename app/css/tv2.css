@@ -2171,6 +2171,182 @@ html.lite .bg__anim--snow i, html.lite .bg__anim--stars i, html.lite .bg__anim--
 /* (18/12) Live TV's List draws its own background around the preview (.lv__frame): away while nothing plays, the animation seen */
 html.has-anim body.in-live:not(.has-video) .lv__frame { visibility: hidden; }
 
+/* == player: tivimate look == */
+/* (test build 20/12) The player as TiviMate (js/osd.js drawTm): OK, the bar with TV Guide, History and the channels
+   watched last; ▼ the controls; ◀ the channel list, ◀ again the categories. Five looks (.tm-netflix, .tm-apple,
+   .tm-tivimate, .tm-gold, .tm-prime), in their own colours or the theme's (.tm-theme), Small, Medium or Large. */
+.tm { display: none; }
+.osd--tm { --tm-acc: #e91e63; --tm-acc-fg: #fff; --tm-base: #0a0a0e; --tm-tile: rgba(255,255,255,0.1); --tm-font: inherit; }
+.osd--tm .tm { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; transition: opacity 220ms ease; z-index: 2; font-family: var(--tm-font); color: #fff; }
+.osd--tm.is-shown .tm { opacity: 1; }
+.osd--tm.has-list .tm { opacity: 0; }
+.osd--tm .osd__bar, .osd--tm .osd__clock, .osd--tm .osd__shade { display: none !important; }
+.is-touch .osd--tm.is-shown:not(.has-list) .tm { pointer-events: auto; }
+.tm__shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0.92;
+    background: linear-gradient(0deg, var(--tm-base) 0%, var(--tm-base) 16%, transparent 60%), linear-gradient(180deg, var(--tm-base) 0%, transparent 15%); }
+.tm__top { position: absolute; left: 72px; right: 72px; top: 44px; display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 500; color: rgba(255,255,255,0.85); white-space: nowrap; }
+.tm__top b { font-weight: 700; color: #fff; }
+.tm__sp { flex: 1; }
+.tm__dot { opacity: 0.6; }
+.tm__dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 72px 54px; }
+.tm__glass { display: none; }
+.tm__info { position: relative; display: flex; align-items: center; gap: 32px; }
+.tm__logo, .tm__tlogo { flex: none; background: rgba(255,255,255,0.1) center / contain no-repeat; background-origin: content-box; display: flex; align-items: center; justify-content: center;
+    text-align: center; overflow: hidden; font-weight: 700; line-height: 1.1; }
+.tm__info .tm__logo { width: 180px; height: 108px; border-radius: 16px; padding: 12px 16px; font-size: 22px; }
+.tm__txt { min-width: 0; flex: 1; }
+.tm__ch { font-size: 28px; font-weight: 500; color: rgba(255,255,255,0.85); display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.tm__ch em { font-style: normal; opacity: 0.6; }
+.tm__fav { color: #ffd60a; display: flex; }
+.tm__pg { font-size: 52px; font-weight: 700; letter-spacing: -0.3px; margin: 4px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm__meta { display: flex; align-items: center; gap: 16px; font-size: 24px; color: rgba(255,255,255,0.9); white-space: nowrap; }
+.tm__bar { width: 260px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.25); overflow: hidden; }
+.tm__bar i, .tm__line i, .tm__tp i { display: block; height: 100%; background: var(--tm-acc); border-radius: inherit; }
+.tm__left { opacity: 0.75; }
+.tm__badges { display: flex; gap: 10px; }
+.tm__badges .badge { font-size: 18px; }
+.tm__next { font-size: 23px; color: rgba(255,255,255,0.6); margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm__line { display: none; }
+.tm__tiles { display: none; position: relative; margin: 34px -72px 0 -24px; overflow: hidden; padding: 14px 0 6px 24px; }
+.tmz-tiles .tm__tiles, .tm-touch .tm__tiles { display: block; }
+.tm__strip { display: flex; gap: 22px; transition: transform 240ms ease; }
+.tm__tile { flex: none; position: relative; width: 220px; }
+.tm__th { position: relative; height: 130px; border-radius: 14px; background: var(--tm-tile); display: flex; align-items: center; justify-content: center; overflow: hidden;
+    border: 3px solid transparent; transition: transform 160ms ease, background 160ms ease; }
+.tm__th svg { width: 46px; height: 46px; }
+.tm__thn { display: none; }
+.tm__tlogo { width: 150px; height: 84px; padding: 6px 10px; font-size: 18px; background-color: transparent; }
+.tm__tt { display: none; }
+.tm__tp { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: rgba(255,255,255,0.15); }
+.tm__tl { font-size: 21px; margin-top: 10px; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm__tile.is-focused .tm__th { background: rgba(255,255,255,0.95); color: #111; border-color: #fff; }
+.tm__tile.is-focused .tm__tl { color: #fff; }
+.tm__ctrl { display: none; position: relative; justify-content: space-between; margin-top: 34px; }
+.tmz-ctrl .tm__ctrl, .tm-touch .tm__ctrl { display: flex; }
+.tm-touch .tm__ctrl { margin-top: 18px; }
+.tm__cb { width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.tm__ci { width: 78px; height: 78px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: transform 160ms ease, background 160ms ease; }
+.tm__ci svg { width: 38px; height: 38px; }
+.tm__cn { font-size: 20px; line-height: 1.15; color: rgba(255,255,255,0.85); }
+.tm__cv { font-size: 18px; color: rgba(255,255,255,0.55); margin-top: -4px; }
+.tm__cb.is-focused .tm__ci { background: rgba(255,255,255,0.92); color: #111; }
+.tm__cb.is-focused .tm__cn { color: #fff; font-weight: 700; }
+/* sizes */
+.tm-touch .tm__top { left: 150px; }
+.tm-size-s .tm__dock, .tm-size-s .tm__top { zoom: 0.84; }
+.tm-size-l .tm__dock, .tm-size-l .tm__top { zoom: 1.14; }
+/* the categories beside the channel list */
+.osd__cats { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 460px; border-radius: 40px; padding: 26px 22px; overflow: hidden; opacity: 0; transform: translateX(-40px);
+    transition: opacity 200ms ease, transform 260ms var(--spring); pointer-events: none; z-index: 4; }
+.osd.has-cats .osd__cats { opacity: 1; transform: none; pointer-events: auto; }
+.osd.has-cats .osd__list { transform: translateX(480px); }
+.osd__catsclip { position: absolute; left: 22px; right: 22px; top: 92px; bottom: 26px; overflow: hidden; }
+.tmcat { display: flex; align-items: center; gap: 14px; height: 64px; margin-bottom: 8px; padding: 0 22px; border-radius: 18px; font-size: 25px; white-space: nowrap; }
+.tmcat span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tmcat small { margin-left: auto; font-size: 20px; color: var(--faint); }
+.tmcat.is-current { color: var(--tm-acc, var(--blue)); font-weight: 700; }
+.tmcat.is-focused { background: #fff; color: #111; }
+.tmcat.is-focused small { color: rgba(0,0,0,0.55); }
+.osd__listhead .osd__lcats { margin-left: 8px; }
+
+/* ---- 1 · Netflix: black and red, wide tiles, a red line under the one you are on ---- */
+.osd--tm.tm-netflix { --tm-acc: #e50914; --tm-base: #000; --tm-tile: #1d1d1d; --tm-font: "APL DM Sans", inherit; }
+.tm-netflix .tm__pg { font-size: 58px; }
+.tm-netflix .tm__info .tm__logo { background-color: #fff; color: #111; }
+.tm-netflix .tm__tile { width: 300px; }
+.tm-netflix .tm__th { height: 170px; border-radius: 6px; border-width: 4px; }
+.tm-netflix .tm__tile--big .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); }
+.tm-netflix .tm__tp { height: 6px; background: transparent; }
+.tm-netflix .tm__tile.is-focused .tm__th { background: var(--tm-tile); color: #fff; border-color: #fff; transform: scale(1.05); }
+.tm-netflix .tm__tile--big.is-focused .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); }
+.tm-netflix .tm__ci { border-radius: 0; }
+.tm-netflix .tm__cb { opacity: 0.75; }
+.tm-netflix .tm__cb.is-focused { opacity: 1; }
+.tm-netflix .tm__cb.is-focused .tm__ci { background: none; color: #fff; transform: scale(1.18); }
+.tm-netflix .tm__cb.is-focused::after { content: ""; width: 44px; height: 4px; border-radius: 2px; background: var(--tm-acc); }
+.tm-netflix .osd__list, .tm-netflix .osd__cats { background: rgba(0,0,0,0.9); border-radius: 0 12px 12px 0; }
+.tm-netflix .crow.is-focused, .tm-netflix .tmcat.is-focused { background: #fff; color: #000; border-radius: 6px; }
+.tm-netflix .tmcat.is-current { color: #fff; box-shadow: inset 6px 0 0 var(--tm-acc); }
+
+/* ---- 2 · Apple TV: frosted glass, the tile you are on white and lifted ---- */
+.osd--tm.tm-apple { --tm-acc: #fff; --tm-acc-fg: #000; --tm-base: #000; --tm-tile: rgba(255,255,255,0.14); --tm-font: "Inter Display", inherit; }
+.tm-apple .tm__shade { opacity: 0.55; }
+.tm-apple .tm__dock { left: 60px; right: 60px; padding: 34px 48px 40px; bottom: 44px; }
+.tm-apple .tm__glass { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 40px; background: rgba(28,28,32,0.6);
+    -webkit-backdrop-filter: blur(50px) saturate(1.2); backdrop-filter: blur(50px) saturate(1.2); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
+html.lite .tm-apple .tm__glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28,28,32,0.9); }
+.tm-apple .tm__info .tm__logo { background-color: rgba(255,255,255,0.95); color: #111; border-radius: 22px; }
+.tm-apple .tm__tiles { margin-right: -48px; }
+.tm-apple .tm__th { border-radius: 24px; height: 140px; }
+.tm-apple .tm__tile:not(.tm__tile--big) .tm__th { background: rgba(255,255,255,0.88); color: #111; }
+.tm-apple .tm__tile.is-focused .tm__th { background: #fff; transform: scale(1.1); box-shadow: 0 18px 40px rgba(0,0,0,0.5), 0 0 0 4px rgba(255,255,255,0.45); }
+.tm-apple .tm__tile .tm__tl { text-align: center; }
+.tm-apple .tm__ci { background: rgba(255,255,255,0.12); width: 84px; height: 84px; }
+.tm-apple .tm__cb.is-focused .tm__ci { background: #fff; color: #000; transform: scale(1.12); box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+.tm-apple .tm__tp { display: none; }
+
+/* ---- 3 · TiviMate: dark, a pink line across the screen, square tiles ---- */
+.osd--tm.tm-tivimate { --tm-acc: #e91e63; --tm-base: #0a0a0e; --tm-tile: rgba(255,255,255,0.1); --tm-font: "APL Roboto", inherit; }
+.tm-tivimate .tm__pg { font-size: 46px; font-weight: 500; }
+.tm-tivimate .tm__info .tm__logo { background-color: #fff; color: #111; border-radius: 4px; }
+.tm-tivimate .tm__line { display: block; height: 4px; margin: 22px 0 0; background: rgba(255,255,255,0.2); }
+.tm-tivimate .tm__line i { border-radius: 0; }
+.tm-tivimate .tm__tiles { margin-top: 20px; }
+.tm-tivimate .tm__strip { gap: 14px; }
+.tm-tivimate .tm__tile { width: 200px; }
+.tm-tivimate .tm__th { height: 120px; border-radius: 4px; }
+.tm-tivimate .tm__tlogo { background-color: #fff; color: #111; width: 160px; height: 84px; border-radius: 2px; }
+.tm-tivimate .tm__tp { display: none; }
+.tm-tivimate .crow.is-focused, .tm-tivimate .tmcat.is-focused { border-radius: 4px; }
+.tm-tivimate .osd__list, .tm-tivimate .osd__cats { border-radius: 0 6px 6px 0; background: rgba(14,14,18,0.92); }
+
+/* ---- 4 · Cinematic Gold: warm charcoal, round tiles with a gold ring ---- */
+.osd--tm.tm-gold { --tm-acc: #c9a86a; --tm-acc-fg: #1a1512; --tm-base: #18140f; --tm-tile: rgba(255,246,232,0.93); --tm-font: "APL Montserrat", inherit; }
+.tm-gold .tm__ch { color: var(--tm-acc); letter-spacing: 2px; text-transform: uppercase; font-size: 24px; }
+.tm-gold .tm__info .tm__logo { background-color: #fff; color: #111; }
+.tm-gold .tm__badges .badge { border-color: var(--tm-acc); color: var(--tm-acc); }
+.tm-gold .tm__tile { width: 156px; }
+.tm-gold .tm__th { width: 150px; height: 150px; border-radius: 50%; border-color: rgba(201,168,106,0.35); color: #1a1512; }
+.tm-gold.tm-theme .tm__th { border-color: rgba(255,255,255,0.25); }
+.tm-gold .tm__tile--big .tm__th { background: rgba(255,240,220,0.1); color: var(--tm-acc); }
+.tm-gold .tm__tlogo { width: 110px; height: 70px; }
+.tm-gold .tm__tp { display: none; }
+.tm-gold .tm__tl { text-align: center; }
+.tm-gold .tm__tile.is-focused .tm__th { background: var(--tm-tile); border-color: var(--tm-acc); box-shadow: 0 10px 40px var(--tm-acc); transform: scale(1.08); }
+.tm-gold .tm__tile--big.is-focused .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); }
+.tm-gold .tm__tile.is-focused .tm__tl { color: var(--tm-acc); }
+.tm-gold .tm__ci { border-radius: 24px; border: 2px solid rgba(201,168,106,0.3); width: 86px; height: 86px; }
+.tm-gold .tm__cb.is-focused .tm__ci { background: var(--tm-acc); color: var(--tm-acc-fg); border-color: transparent; }
+.tm-gold .tm__cb.is-focused .tm__cn { color: var(--tm-acc); }
+.tm-gold .osd__list, .tm-gold .osd__cats { background: rgba(26,21,18,0.95); }
+.tm-gold .crow.is-focused, .tm-gold .tmcat.is-focused { background: var(--tm-acc); color: var(--tm-acc-fg); }
+
+/* ---- 5 · Prime Ocean: deep blue, pill tiles with what is on, a glow on the one you are on ---- */
+.osd--tm.tm-prime { --tm-acc: #1fb5ff; --tm-acc-fg: #fff; --tm-base: #061222; --tm-tile: rgba(255,255,255,0.1); --tm-font: "APL Source Sans", inherit; }
+.tm-prime .tm__info .tm__logo { background-color: #fff; color: #111; }
+.tm-prime .tm__badges .badge { border-color: var(--tm-acc); }
+.tm-prime .tm__tile { width: 300px; }
+.tm-prime .tm__tile--big { width: 220px; }
+.tm-prime .tm__th { height: 116px; border-radius: 58px; justify-content: flex-start; gap: 16px; padding: 0 24px; border: none; }
+.tm-prime .tm__tile--big .tm__th { justify-content: center; }
+.tm-prime .tm__thn { display: block; font-size: 23px; font-weight: 700; }
+.tm-prime .tm__tlogo { width: 70px; height: 70px; border-radius: 50%; background-color: #fff; color: #111; padding: 8px; font-size: 14px; }
+.tm-prime .tm__tt { display: block; min-width: 0; font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; }
+.tm-prime .tm__tt b, .tm-prime .tm__tt small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.tm-prime .tm__tt small { font-size: 19px; opacity: 0.65; }
+.tm-prime .tm__tl, .tm-prime .tm__tp { display: none; }
+.tm-prime .tm__tile.is-focused .tm__th { background: var(--tm-acc); color: var(--tm-acc-fg); box-shadow: 0 0 34px var(--tm-acc); transform: scale(1.04); }
+.tm-prime .tm__ci { width: 112px; height: 72px; border-radius: 36px; background: rgba(255,255,255,0.1); }
+.tm-prime .tm__cb.is-focused .tm__ci { background: var(--tm-acc); color: var(--tm-acc-fg); box-shadow: 0 0 30px var(--tm-acc); }
+.tm-prime .osd__list, .tm-prime .osd__cats { background: rgba(6,18,34,0.95); }
+.tm-prime .crow.is-focused { background: rgba(31,181,255,0.25); box-shadow: inset 0 0 0 3px var(--tm-acc); color: #fff; }
+.tm-prime .tmcat.is-focused { background: var(--tm-acc); color: var(--tm-acc-fg); }
+
+/* the theme's colours: its accent for the lines and the selection, its darkest shade behind the bar */
+.osd--tm.tm-theme { --tm-acc: var(--blue); --tm-acc-fg: var(--accent-fg); --tm-base: var(--theme-c); }
+.tm-theme.tm-gold .tm__ch { color: var(--blue); }
+/* == end player: tivimate look == */
+
 /* ---- GENERATED by tools/make-build.py from the gaps above: do not edit ---- */
 .no-gap * { row-gap: 0 !important; column-gap: 0 !important; }
 .no-gap .tabs > * + * { margin-left: 4px; }
@@ -2417,6 +2593,21 @@ html.has-anim body.in-live:not(.has-video) .lv__frame { visibility: hidden; }
 .no-gap .who__gear > .dot { margin-left: calc(14px + 12px); }
 .no-gap .cine__chip > * + * { margin-left: 12px; }
 .no-gap .cine__chip > .dot { margin-left: calc(14px + 12px); }
+.no-gap .tm__top > * + * { margin-left: 14px; }
+.no-gap .tm__top > .dot { margin-left: calc(14px + 14px); }
+.no-gap .tm__info > * + * { margin-left: 32px; }
+.no-gap .tm__info > .dot { margin-left: calc(14px + 32px); }
+.no-gap .tm__ch > * + * { margin-left: 14px; }
+.no-gap .tm__ch > .dot { margin-left: calc(14px + 14px); }
+.no-gap .tm__meta > * + * { margin-left: 16px; }
+.no-gap .tm__meta > .dot { margin-left: calc(14px + 16px); }
+.no-gap .tm__badges > * + * { margin-left: 10px; }
+.no-gap .tm__badges > .dot { margin-left: calc(14px + 10px); }
+.no-gap .tm__strip > * + * { margin-left: 22px; }
+.no-gap .tm__strip > .dot { margin-left: calc(14px + 22px); }
+.no-gap .tm__cb > * + * { margin-top: 8px; }
+.no-gap .tmcat > * + * { margin-left: 14px; }
+.no-gap .tmcat > .dot { margin-left: calc(14px + 14px); }
 .no-gap .sfav__count, .no-gap .pv__end, .no-gap .osd__liveicons, .no-gap .phead__me { margin-left: auto !important; }
 html.has-tx .hero__meta { font-size: calc(25px * var(--tx, 1)); }
 html.has-tx .hero__desc { font-size: calc(27px * var(--tx, 1)); }
