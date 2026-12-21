@@ -2565,13 +2565,15 @@
         key: function (code) {
             if (!nav) return false;
             var K = TV.KEY;
-            if (code === K.UP && nav.neighbour("up") === -1) return false;
+            // (test build 21/12) Down on the last row: back to the first; Up on the first: the last (the tabs: Back)
+            if ((code === K.UP || code === K.DOWN) && nav.neighbour(code === K.UP ? "up" : "down") === -1) {
+                if (!nav.wrap(code === K.UP ? "up" : "down")) { if (code === K.UP) return false; TV.sound.edge(); }
+                return true;
+            }
             // (2.0) left and right only between buttons side by side (Trakt's page: Open Trakt's Page | Cancel; How to
             // Add an Addon: Add an Addon | Your Addons): the second one was out of reach of the arrows, a mouse's click too
             if (code === K.LEFT || code === K.RIGHT) {
                 if (!sideBySide(code === K.LEFT ? "left" : "right")) {
-                    // (test build 20/12) ▶ on the last row of a long page: straight back to the top
-                    if (code === K.RIGHT && nav.neighbour("down") === -1 && nav.index > 0) { nav.focus(0); TV.sound.tick(); return true; }
                     TV.sound.edge(); return true;
                 }
             }
@@ -2640,7 +2642,7 @@
             D.rebuild();
             if (done) done();
         }
-        nav = new TV.Nav({ onSelect: function (i) { if (i < opts.length) { tiles[i]._toggle(); return; } finish(i === opts.length); }, onBack: function () { finish(false); } });
+        nav = new TV.Nav({ wrap: true, onSelect: function (i) { if (i < opts.length) { tiles[i]._toggle(); return; } finish(i === opts.length); }, onBack: function () { finish(false); } });
         TV.pushNav(nav);
         nav.setTiles(tiles, opts.length);                   // on Continue
     };

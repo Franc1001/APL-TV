@@ -1901,6 +1901,8 @@ window.TV_LANG_PL = {
         "Na telefonie zwiastun polecanego tytułu odtwarza się u góry strony głównej, bez dźwięku, dopóki go nie włączysz.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Płynniejsze wideo (tunelowanie)",
+    "Every channel found, as on the match page · OK watches the first · ▶ all of them": "Wszystkie znalezione kanały, jak na stronie meczu · OK ogląda pierwszy · ▶ wszystkie",
+    "{n} qualities": "{n} jakości",
     "Live Matches": "Mecze na żywo",
     "Your competitions · OK watches · ▶ the other channels": "Twoje rozgrywki · OK ogląda · ▶ inne kanały",
     "+{n} more": "+{n} więcej",

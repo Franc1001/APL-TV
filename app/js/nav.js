@@ -226,6 +226,7 @@
         this.onKey = opts.onKey || null;
         this.onLongPress = opts.onLongPress || null;
         this.cross = opts.cross || 3;
+        this.wrapOn = !!opts.wrap;        // (test build 21/12) Down on the last row: the first; Up on the first: the last
         if (this.onLongPress) {
             var self = this;
             this.longOk = function () { if (self.current()) self.onLongPress(self.index, self.current()); };
@@ -275,9 +276,28 @@
         }
         return best;
     };
+    /* (test build 21/12) round the list: Down on the last row goes to the first row, Up on the first to the last,
+       to the tile of that row nearest the one in focus */
+    Nav.prototype.wrap = function (dir) {
+        if (this.tiles.length < 2 || (dir !== "up" && dir !== "down") || TV.isHeld()) return false;
+        var a = box(this.current() || this.tiles[0]), edge = dir === "down" ? Infinity : -Infinity, i, c;
+        var bs = this.tiles.map(function (t) { return box(t); });
+        for (i = 0; i < bs.length; i++) { c = bs[i]; if (c.b - c.t < 1) continue; edge = dir === "down" ? Math.min(edge, c.t) : Math.max(edge, c.t); }
+        var best = -1, bd = Infinity;
+        for (i = 0; i < bs.length; i++) {
+            c = bs[i];
+            if (c.b - c.t < 1 || Math.abs(c.t - edge) > 8) continue;
+            var d = Math.abs(c.x - a.x);
+            if (d < bd) { bd = d; best = i; }
+        }
+        if (best === -1 || best === this.index) return false;
+        this.focus(best); TV.sound.tick();
+        return true;
+    };
     Nav.prototype.move = function (dir) {
         var n = this.neighbour(dir);
         if (n !== -1) { this.focus(n); TV.sound.tick(); return true; }
+        if (this.wrapOn && this.wrap(dir)) return true;
         if (this.onEdge(dir) !== true) TV.sound.edge();
         return false;
     };

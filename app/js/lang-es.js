@@ -1974,6 +1974,8 @@ window.TV_LANG_ES = {
         "En un móvil, el tráiler del título destacado se reproduce arriba en Inicio, sin sonido hasta que lo actives.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo más fluido (tunneling)",
+    "Every channel found, as on the match page · OK watches the first · ▶ all of them": "Todos los canales encontrados, como en la página del partido · OK ve el primero · ▶ todos",
+    "{n} qualities": "{n} calidades",
     "Live Matches": "Partidos en directo",
     "Your competitions · OK watches · ▶ the other channels": "Tus competiciones · OK lo ves · ▶ los otros canales",
     "+{n} more": "+{n} más",

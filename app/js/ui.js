@@ -88,6 +88,7 @@
        that gets it change class. */
     function VList(opts) {
         this.clip = opts.clip;
+        this.wrap = !!opts.wrap;
         this.inner = el("div", "live__list");
         this.inner.style.position = "relative";
         this.clip.appendChild(this.inner);
@@ -164,6 +165,7 @@
         var i = this.index + d;
         if (i < 0 || i >= this.items.length) {
             if (Math.abs(d) > 1) i = TV.clamp(i, 0, this.items.length - 1);
+            else if (this.wrap && this.items.length > 1 && !TV.isHeld()) i = d > 0 ? 0 : this.items.length - 1;   // (test build 21/12) round the list
             else return false;
         }
         if (i === this.index) return false;
@@ -1104,6 +1106,7 @@
             else if (top + h + room > s + view) list.scrollTop = top + h + room - view;
         }
         var nav = new TV.Nav({
+            wrap: true,
             onFocus: function (i, t) { inView(t); },
             onSelect: function (i) { close(); if (items[i].run) items[i].run(); },
             onBack: function () { close(); if (o && o.onCancel) o.onCancel(); }

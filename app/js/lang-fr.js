@@ -1878,6 +1878,8 @@ window.TV_LANG_FR = {
         "Sur un téléphone, la bande-annonce du titre à la une se lance en haut de l'accueil, sans le son tant que tu ne l'actives pas.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vidéo plus fluide (tunneling)",
+    "Every channel found, as on the match page · OK watches the first · ▶ all of them": "Toutes les chaînes trouvées, comme sur la page du match · OK regarde la première · ▶ toutes",
+    "{n} qualities": "{n} qualités",
     "Live Matches": "Matchs en direct",
     "Your competitions · OK watches · ▶ the other channels": "Vos compétitions · OK regarde · ▶ les autres chaînes",
     "+{n} more": "+{n} autres",

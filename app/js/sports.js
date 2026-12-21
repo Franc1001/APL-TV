@@ -2994,7 +2994,8 @@
             }
             if (code === K.DOWN) {
                 if (z === "field") { mp.zone = mp.q && mp.res.length ? "res" : "cats"; TV.sound.tick(); pickPaint(); return; }
-                (z === "cats" ? mp.catL : mp.resL).move(1) || TV.sound.edge();
+                var dl = z === "cats" ? mp.catL : mp.resL;
+                if (!dl.move(1)) { if (dl.items.length > 1 && !TV.isHeld()) { dl.focus(0); TV.sound.tick(); if (z === "cats") pickRes(); } else TV.sound.edge(); }     // (test build 21/12) round the list
                 pickPaint(); return;
             }
             if (code === K.RIGHT) { if (z === "cats" && mp.res.length) { mp.zone = "res"; TV.sound.tick(); } else TV.sound.edge(); pickPaint(); return; }
@@ -3158,7 +3159,8 @@
         var now = Date.now(), seen = {}, pool = matches.concat(mine).filter(function (m) { if (seen[m.id]) return false; seen[m.id] = 1; return activeKey(m) || isFavMatch(m); });
         var row = function (m) {
             var st = statusOf(m);
-            return { m: m, id: m.id, lg: (m.league && T(m.league[1])) || "", home: m.home, away: m.away, st: st.text, live: !!st.live, chans: chansOf(m) };
+            var all = allChansOf(m);
+            return { m: m, id: m.id, lg: (m.league && T(m.league[1])) || "", home: m.home, away: m.away, st: st.text, live: !!st.live, chans: all.chans, rows: all.rows, secs: all.secs };
         };
         var live = pool.filter(isLive).sort(function (a, b) { return leagueRank(a) - leagueRank(b) || byTime(a, b); }).map(row);
         var soon = pool.filter(function (m) { return m.state === "pre" && m.start > now - 10 * 60000 && m.start < now + 2 * 3600000; }).sort(byTime).slice(0, 8).map(row);
@@ -3169,6 +3171,25 @@
         var mine = picksOf(m);
         if (mine.length) l = mine.concat(l.filter(function (c) { return !mine.some(function (x) { return x.id === c.id; }); }));
         return l.length ? l : groupChans(m).map(function (x) { return x.ch; });
+    }
+    /* (test build 21/12) Live Matches in the player: every channel of the match, in the order of its page in Sports
+       (Where to Watch): yours, then the ones found in every language (the qualities of one channel together, the best
+       first), then your group for its competition. Sections for ▶, the flat list (best of each) for the chips and OK */
+    function allChansOf(m) {
+        var w = where[m.id], mine = picksOf(m), skip = {}, secs = [], flat = [], inRows = {};
+        mine.forEach(function (c) { skip[c.id] = 1; });
+        if (mine.length) secs.push({ head: "★ " + T("Added by You"), mine: true, rows: mine.map(function (c) { return { ch: c, vars: [c], mine: true }; }) });
+        var cur = null;
+        (w && w.n ? whereRows(w, skip) : []).forEach(function (r) {
+            if (r.head) { cur = { head: r.head, rows: [] }; secs.push(cur); return; }
+            r.vars.forEach(function (c) { inRows[c.id] = 1; });
+            if (cur) cur.rows.push({ ch: r.ch, vars: r.vars });
+        });
+        var gr = groupChans(m).filter(function (x) { return !skip[x.ch.id] && !inRows[x.ch.id]; });
+        if (gr.length) secs.push({ head: gr[0].grp, grp: true, rows: gr.map(function (x) { return { ch: x.ch, vars: [x.ch], grp: true }; }) });
+        secs = secs.filter(function (x) { return x.rows.length; });
+        secs.forEach(function (x) { x.rows.forEach(function (r) { flat.push(r); }); });
+        return { secs: secs, rows: flat, chans: flat.map(function (r) { return r.ch; }) };
     }
     function liveWithTv() {
         var row = null;
@@ -3248,7 +3269,7 @@
             var side = sideOn() && wl.pick.length > 0;
             if (side && z === "body") {
                 if (code === K.UP) { if (!wlMove(-1)) { sheet.zone = hasTabs ? "tabs" : hasBtns ? "btns" : "body"; TV.sound.tick(); sheet.paint(); } return; }
-                if (code === K.DOWN) { if (!wlMove(1)) TV.sound.edge(); return; }
+                if (code === K.DOWN) { if (!wlMove(1)) { if (wl.pick.length > 1 && !TV.isHeld()) { wlFocus(0); TV.sound.tick(); pvSoon(); } else TV.sound.edge(); } return; }   // (test build 21/12) round the list
                 if (code === K.RIGHT) { if (hasBtns || hasTabs) { sheet.zone = hasBtns ? "btns" : "tabs"; TV.sound.tick(); sheet.paint(); } else TV.sound.edge(); return; }
                 if (code === K.LEFT) { TV.sound.edge(); return; }
             }
@@ -3276,6 +3297,8 @@
                     sheet.zone = hasTabs ? "tabs" : hasBtns ? "btns" : "body"; TV.sound.tick(); sheet.paint(); return;
                 }
                 if (z === "tabs" && hasBtns) { sheet.zone = "btns"; TV.sound.tick(); sheet.paint(); return; }
+                // (test build 21/12) Up on the top row of the page: round to the last channel of the list
+                if (side && wl.pick.length > 1 && !TV.isHeld()) { sheet.zone = "body"; wlFocus(wl.pick.length - 1); TV.sound.tick(); sheet.paint(); pvSoon(); return; }
                 TV.sound.edge();
             }
         },
@@ -3687,6 +3710,7 @@
             var next = L.rows[p[0] + (code === K.UP ? -1 : 1)], x = row[p[1]].x, best = null, go = L.foot && L.foot[L.foot.length - 1];
             // ▲ at the very top: the buttons at the bottom (Continue), not the long way down
             if (!next && code === K.UP && go !== undefined && L.foot.indexOf(n.index) < 0) { n.focus(go); TV.sound.tick(); return true; }
+            if (!next && code === K.DOWN && L.rows.length > 1 && !TV.isHeld()) next = L.rows[0];       // (test build 21/12) ▼ at the bottom: the top
             if (!next) { TV.sound.edge(); return true; }
             next.forEach(function (q) { if (!best || Math.abs(q.x - x) < Math.abs(best.x - x)) best = q; });
             n.focus(best.i); TV.sound.tick();
@@ -3908,8 +3932,11 @@
         pointAt: function (el) { return TV.pointStrips(strips, el, function (i) { if (zone !== i) { zone = i; paint(true); } }); },   // (2.1) js/ui.js
         key: function (code) {
             var K = TV.KEY;
-            if (code === K.UP) { if (zone === -1) return false; zone--; TV.sound.tick(); paint(true); return true; }
-            if (code === K.DOWN) { if (zone < strips.length - 1) { zone++; TV.sound.tick(); paint(true); } else TV.sound.edge(); return true; }
+            /* (test build 21/12) round the page: Down on the last row goes back to the first (the banner), Up on the top
+               row (the chips) to the last; the tabs: Back */
+            var round = strips.length > 1 && !TV.isHeld();
+            if (code === K.UP) { if (zone === -1) { if (!round) return false; zone = strips.length - 1; } else zone--; TV.sound.tick(); paint(true); return true; }
+            if (code === K.DOWN) { if (zone < strips.length - 1) { zone++; TV.sound.tick(); paint(true); } else if (round) { zone = 0; TV.sound.tick(); paint(true); } else TV.sound.edge(); return true; }
             if (code === K.LEFT || code === K.RIGHT) {
                 if (zone === -1) chipNav.move(code === K.LEFT ? "left" : "right");
                 else if (!strips[zone].move(code === K.LEFT ? -1 : 1)) TV.sound.edge();

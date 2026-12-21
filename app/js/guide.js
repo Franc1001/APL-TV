@@ -311,7 +311,8 @@
                     if (n > 1) { TV.sound.edge(); return true; }
                     catAt = n; TV.sound.tick(); markFocus(); return true;
                 }
-                if (code === K.UP) return false;
+                // (test build 21/12) Up on the category bar, the top row: round to the last channel (the tabs: Back)
+                if (code === K.UP) { if (chans.length < 2 || TV.isHeld()) return false; zone = "grid"; lens = false; row = chans.length - 1; TV.sound.tick(); drawRows(); markFocus(); schedulePreview(); return true; }
                 TV.sound.edge(); return true;
             }
             switch (code) {
@@ -319,7 +320,10 @@
                     if (row === 0) { zone = "cat"; lens = false; TV.sound.tick(); markFocus(); return true; }
                     row--; TV.sound.tick(); drawRows(); schedulePreview(); return true;
                 case K.DOWN: case K.CH_DOWN:
-                    if (row >= chans.length - 1) { TV.sound.edge(); return true; }
+                    if (row >= chans.length - 1) {          // (test build 21/12) Down on the last channel: the first
+                        if (code === K.DOWN && chans.length > 1 && !TV.isHeld()) { row = 0; TV.sound.tick(); drawRows(); schedulePreview(); return true; }
+                        TV.sound.edge(); return true;
+                    }
                     row++; TV.sound.tick(); drawRows(); schedulePreview(); return true;
                 case K.CH_UP: if (row > 0) { row--; drawRows(); schedulePreview(); } return true;
                 case K.LEFT: {

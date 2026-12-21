@@ -1843,6 +1843,8 @@ window.TV_LANG_DE = {
         "Auf einem Handy läuft oben auf der Startseite der Trailer des empfohlenen Titels, ohne Ton, bis du ihn einschaltest.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Flüssigeres Video (Tunneling)",
+    "Every channel found, as on the match page · OK watches the first · ▶ all of them": "Alle gefundenen Sender, wie auf der Spielseite · OK schaut den ersten · ▶ alle",
+    "{n} qualities": "{n} Qualitäten",
     "Live Matches": "Live-Spiele",
     "Your competitions · OK watches · ▶ the other channels": "Deine Wettbewerbe · OK schaut · ▶ die anderen Sender",
     "+{n} more": "+{n} weitere",

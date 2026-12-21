@@ -1864,6 +1864,8 @@ window.TV_LANG_IT = {
         "Su un telefono, il trailer del titolo in evidenza parte in cima alla Home, senza audio finché non lo attivi.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Video più fluido (tunneling)",
+    "Every channel found, as on the match page · OK watches the first · ▶ all of them": "Tutti i canali trovati, come nella pagina della partita · OK guarda il primo · ▶ tutti",
+    "{n} qualities": "{n} qualità",
     "Live Matches": "Partite in diretta",
     "Your competitions · OK watches · ▶ the other channels": "Le tue competizioni · OK guarda · ▶ gli altri canali",
     "+{n} more": "+{n} altri",

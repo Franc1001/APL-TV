@@ -77,7 +77,7 @@
         list.appendChild(el("div", "osd__listhead"));
         listClip = el("div", "osd__listclip");
         list.appendChild(listClip);
-        vlist = new TV.VList({ clip: listClip, rowH: 100, viewH: 880, render: renderRow, onFocus: function () {} });
+        vlist = new TV.VList({ wrap: true, clip: listClip, rowH: 100, viewH: 880, render: renderRow, onFocus: function () {} });
         applySubStyle();
     }
     function renderRow(c) {
@@ -1086,6 +1086,11 @@
         if (code === K.UP || code === K.DOWN) {
             var d = code === K.UP ? -1 : 1, j = i + d;
             while (items[j] && items[j].head) j += d;
+            if ((j < 0 || j >= items.length) && !TV.isHeld()) {          // (test build 21/12) round the panel
+                j = d > 0 ? 0 : items.length - 1;
+                while (items[j] && items[j].head) j += d > 0 ? 1 : -1;
+                if (j === i) j = -1;
+            }
             if (j < 0 || j >= items.length) { TV.sound.edge(); return; }
             pop.index = j; TV.sound.tick(); refreshPop(); return;
         }
@@ -1491,7 +1496,7 @@
             catsEl.appendChild(el("div", "osd__listhead", "<span>" + esc(T("Categories")) + "</span><small class='osd__catsort'></small>"));
             catsEl.appendChild(clip);
             root.insertBefore(catsEl, list);
-            cats = { vl: new TV.VList({ clip: clip, rowH: 72, viewH: 880, render: renderCat, onFocus: function () {} }), cur: null };
+            cats = { vl: new TV.VList({ wrap: true, clip: clip, rowH: 72, viewH: 880, render: renderCat, onFocus: function () {} }), cur: null };
         }
         var items = catItems(), at = 0, curId = cats.cur || (D.catOf(lctx[0] || ch) || {}).id;
         var so = catsEl.querySelector(".osd__catsort");
@@ -1556,13 +1561,12 @@
     function drawLM() {
         if (!lm || !lmEl) return;
         var data = TV.sports.liveList(), rows = [], keep = lm.rows[lm.index] && lm.rows[lm.index].id;
-        var html = "<div class='lm__head'><i class='lm__dot'></i>" + esc(T("Live Matches")) + "</div><div class='lm__sub'>" + esc(T("Your competitions · OK watches · ▶ the other channels")) + "</div><div class='lm__list'>";
+        var html = "<div class='lm__head'><i class='lm__dot'></i>" + esc(T("Live Matches")) + "</div><div class='lm__sub'>" + esc(T("Every channel found, as on the match page · OK watches the first · ▶ all of them")) + "</div><div class='lm__list'>";
         var add = function (r) {
             var i = rows.length; rows.push(r);
-            var c0 = r.chans[0];
             html += "<div class='lm__m" + (r.live ? " is-live" : "") + "' data-i='" + i + "'><div class='lm__lg'>" + esc(r.lg) + (r.live ? "" : "  ·  " + esc(TV.hhmm(r.m.start))) + "</div>" +
                 "<div class='lm__row'><div class='lm__teams'>" + lmTeam(r.home) + lmTeam(r.away) + "</div><div class='lm__st'>" + esc(r.live ? r.st : "") + "</div></div>" +
-                "<div class='lm__ch'>" + (c0 ? "▶  " + esc(c0.name) + (r.chans.length > 1 ? "<em>" + esc(T("+{n} more", { n: r.chans.length - 1 })) + "</em>" : "") : "<span class='lm__none'>" + esc(T("No channel found yet")) + "</span>") + "</div></div>";
+                lmChips(r) + "</div>";
         };
         if (data.live.length) { html += "<div class='lm__sec'><span>" + esc(T("Live Now")) + "</span><span>" + data.live.length + "</span></div>"; data.live.forEach(add); }
         if (data.soon.length) { html += "<div class='lm__sec'><span>" + esc(T("Starting Soon")) + "</span></div>"; data.soon.forEach(add); }
@@ -1574,6 +1578,17 @@
         if (keep) rows.forEach(function (r, i) { if (r.id === keep) at = i; });
         lm.index = rows.length ? at : -1;
         lmFocus();
+    }
+    /* (test build 21/12) every channel of the match under it, in its page's order: the first five, then +N ▶ */
+    function lmChips(r) {
+        if (!r.chans.length) return "<div class='lm__ch'><span class='lm__none'>" + esc(T("No channel found yet")) + "</span></div>";
+        var rows = r.rows || r.chans.map(function (c) { return { ch: c }; }), h = "<div class='lm__chips'>";
+        rows.slice(0, 5).forEach(function (x, i) {
+            var on = ch && (x.ch.id === ch.id || (x.vars || []).some(function (v) { return v.id === ch.id; }));
+            h += "<span class='lm__chip" + (i === 0 ? " is-first" : "") + (on ? " is-on" : "") + "'>" + (x.mine ? "★ " : "") + esc(x.ch.name) + "</span>";
+        });
+        if (rows.length > 5) h += "<span class='lm__chip is-more'>+" + (rows.length - 5) + " ▶</span>";
+        return h + "</div>";
     }
     function lmFocus() {
         if (!lmEl) return;
@@ -1594,13 +1609,23 @@
         if (code === K.UP || code === K.DOWN) {
             if (!n) { TV.sound.edge(); return; }
             var j = lm.index + (code === K.DOWN ? 1 : -1);
+            if ((j < 0 || j >= n) && n > 1 && !TV.isHeld()) j = j < 0 ? n - 1 : 0;      // (test build 21/12) round the list
             if (j < 0 || j >= n) { TV.sound.edge(); return; }
             lm.index = j; TV.sound.tick(); lmFocus(); return;
         }
         if (code === K.RIGHT) {
             var r = lm.rows[lm.index];
             if (!r || r.chans.length < 2) { TV.sound.edge(); return; }
-            TV.menu(r.home.name + " – " + r.away.name, r.chans.map(function (c) { return { label: c.name, check: ch && c.id === ch.id, run: function () { lmPlay(r, c); } }; }));
+            // (test build 21/12) all of them, under the headings of the match's page (Added by You, each language, your group)
+            var mi = [];
+            (r.secs && r.secs.length ? r.secs : [{ rows: r.chans.map(function (c) { return { ch: c }; }) }]).forEach(function (sec) {
+                if (sec.head) mi.push({ header: sec.head });
+                sec.rows.forEach(function (x) {
+                    var on = ch && (x.ch.id === ch.id || (x.vars || []).some(function (v) { return v.id === ch.id; }));
+                    mi.push({ label: (x.mine ? "★ " : "") + x.ch.name, sub: x.vars && x.vars.length > 1 ? T("{n} qualities", { n: x.vars.length }) : "", check: on, focus: on, run: function () { lmPlay(r, x.ch); } });
+                });
+            });
+            TV.menu(r.home.name + " – " + r.away.name, mi);
             return;
         }
         if (code === K.LEFT || TV.isBack(code)) { closeLM(); return; }

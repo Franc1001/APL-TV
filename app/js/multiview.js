@@ -337,7 +337,7 @@
         var clip = el("div", "osd__listclip");
         box.appendChild(clip);
         root.appendChild(box);
-        var vl = new TV.VList({ clip: clip, rowH: 100, viewH: 880, render: function (c) {
+        var vl = new TV.VList({ wrap: true, clip: clip, rowH: 100, viewH: 880, render: function (c) {
             var r = el("div", "crow"), logo = el("div", "crow__logo"); TV.logoBox(logo, c);
             r.appendChild(el("div", "crow__num", String(c.num))); r.appendChild(logo);
             var n = TV.epg.now(c);

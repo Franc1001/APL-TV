@@ -1957,6 +1957,8 @@ window.TV_LANG_PT = {
         "No celular, o trailer do título em destaque começa no topo do Início, sem som até você ativá-lo.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo mais suave (tunneling)",
+    "Every channel found, as on the match page · OK watches the first · ▶ all of them": "Todos os canais encontrados, como na página do jogo · OK vê o primeiro · ▶ todos",
+    "{n} qualities": "{n} qualidades",
     "Live Matches": "Jogos em direto",
     "Your competitions · OK watches · ▶ the other channels": "As suas competições · OK vê · ▶ os outros canais",
     "+{n} more": "+{n} mais",

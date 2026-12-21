@@ -845,6 +845,11 @@
                 return code === K.LEFT;
             }
             if (code === K.UP || code === K.DOWN) {
+                /* (test build 21/12) round the column: Up on the first category goes to the last, Down on the last to the
+                   first (Sort By and the search above it: ◀, as before) */
+                var round = !TV.isHeld() && cats.length > 1;
+                if (round && code === K.UP && catIndex === 0) { toCat(cats.length - 1); return true; }
+                if (round && code === K.DOWN && catIndex === cats.length - 1) { toCat(0); return true; }
                 if (code === K.UP && catIndex === 0) { sortF = true; TV.sound.tick(); paintChips(); return true; }      // (its channels still come)
                 var n = Math.max(0, Math.min(cats.length - 1, catIndex + (code === K.UP ? -1 : 1) * stride()));
                 if (n === catIndex) { TV.sound.edge(); return true; }
@@ -861,8 +866,9 @@
             return false;
         }
         switch (code) {
-            case K.UP: return cards.move(-1);                // the first channel: up to the tabs
-            case K.DOWN: if (!cards.move(1)) TV.sound.edge(); return true;
+            // (test build 21/12) round the channels: Up on the first goes to the last, Down on the last to the first
+            case K.UP: if (cards.move(-1)) return true; if (cards.items.length > 1 && !TV.isHeld()) { cards.focus(cards.items.length - 1); TV.sound.tick(); return true; } return false;
+            case K.DOWN: if (!cards.move(1)) { if (cards.items.length > 1 && !TV.isHeld()) { cards.focus(0); TV.sound.tick(); } else TV.sound.edge(); } return true;
             case K.LEFT: lens = false; sortF = false; zone = "chips"; cards.setActive(false); paintChips(); TV.sound.tick(); return true;
             case K.RIGHT: qualityMenu(cards.current()); return true;          // (test build 18/12) ▶: its versions
             case K.PLAY: case K.PLAYPAUSE: if (cards.current()) fullScreen(cards.current()); return true;
@@ -948,7 +954,7 @@
                 return true;
             }
             if (cards.vert && (code === K.UP || code === K.DOWN || code === K.LEFT || code === K.RIGHT)) {     // the channels one under the other
-                if (code === K.DOWN) { if (!cards.move(1)) TV.sound.edge(); return true; }
+                if (code === K.DOWN) { if (!cards.move(1)) { if (cards.items.length > 1 && !TV.isHeld()) { cards.focus(0); TV.sound.tick(); } else TV.sound.edge(); } return true; }
                 if (code === K.UP) { if (!cards.move(-1)) { zone = "chips"; cards.setActive(false); paintChips(); TV.sound.tick(); } return true; }
                 TV.sound.edge(); return true;
             }
