@@ -289,7 +289,7 @@
                      // (test build 20/12) Settings > Appearance as you set it on the S9: the defaults of a new install
                      theme: "wine", accent: "red", focusAccent: false, font: "montserrat", glass: "clear", bannerSpeed: "5", bannerDesc: "3", bannerSides: true,
                      intro: true, bannerGlow: true, cardShape: "poster", topBar: "both", animBg: "off",
-                     playerStyle: "apple", playerColors: "own", playerBg: "glass", playerSize: "s" };
+                     playerStyle: "apple", playerColors: "own", playerBg: "frosted", playerSize: "s" };
     var prefs = TV.load("prefs", {}) || {};
     var prefListeners = [];
     /* (2.0) A profile's own settings: its languages and subtitles (the first profile's until it chooses), and its

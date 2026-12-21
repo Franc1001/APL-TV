@@ -1957,6 +1957,8 @@ window.TV_LANG_PT = {
         "No celular, o trailer do título em destaque começa no topo do Início, sem som até você ativá-lo.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo mais suave (tunneling)",
+    "The only quality this stream sends": "A única qualidade desta emissão",
+    "The Same Channel in Other Qualities": "O mesmo canal noutras qualidades",
     "Player Background": "Fundo do leitor",
     "Dimmed": "Escurecido",
     "Dark": "Escuro",

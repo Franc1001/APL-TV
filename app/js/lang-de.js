@@ -1843,6 +1843,8 @@ window.TV_LANG_DE = {
         "Auf einem Handy läuft oben auf der Startseite der Trailer des empfohlenen Titels, ohne Ton, bis du ihn einschaltest.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Flüssigeres Video (Tunneling)",
+    "The only quality this stream sends": "Die einzige Qualität dieses Streams",
+    "The Same Channel in Other Qualities": "Derselbe Sender in anderen Qualitäten",
     "Player Background": "Player-Hintergrund",
     "Dimmed": "Gedimmt",
     "Dark": "Dunkel",

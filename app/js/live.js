@@ -1226,7 +1226,19 @@
     }
     setInterval(useTick, 5000);
 
-    TV.live = { onHitches: onHitches, restartNow: restartNow, accountNow: function () { return inUse.last || null; }, stageTap: stageTap, current: current, playingNow: function () { return playing; }, play: function (ch, ctx) { fullScreen(ch, ctx); }, findNumber: findNumber, playChannel: function (ch, rect, url, more) { playChannel(ch, rect, url, more); }, pickCategory: pickCategory, guideMenu: guideMenu, listMode: listMode };
+    /* (test build 21/12) the player's categories (◀ ◀ while a channel plays, js/osd.js) in this column's order: Favorites,
+       Recent, All Channels, your groups, the ones you pinned, then the rest by Sort By */
+    function playerCats() {
+        var cat = D.catalog(), adult = TV.pref("showAdult");
+        var list = [{ id: "fav", name: T("Favorites"), count: D.favIds().length }, { id: "recent", name: T("Recent"), count: (TV.load("recent", []) || []).length }, { id: "all", name: T("All Channels"), count: 0 }];
+        D.chanGroups().forEach(function (g) { list.push({ id: "grp:" + g.id, name: g.name, count: g.ids.length }); });
+        var pins = pinned(), shown = (cat ? cat.live.cats : []).filter(function (c) { return (adult || !c.adult) && !c.off && c.count; }), byId = {};
+        shown.forEach(function (c) { byId[c.id] = c; list[2].count += c.count; });
+        pins.forEach(function (id) { var c = byId[id]; if (c) list.push({ id: c.id, name: c.name, tag: c.tag, count: c.count, pin: true }); });
+        sortCats(shown.filter(function (c) { return pins.indexOf(c.id) < 0; })).forEach(function (c) { list.push(c); });
+        return list;
+    }
+    TV.live = { playerCats: playerCats, sortLabel: sortLabel, onHitches: onHitches, restartNow: restartNow, accountNow: function () { return inUse.last || null; }, stageTap: stageTap, current: current, playingNow: function () { return playing; }, play: function (ch, ctx) { fullScreen(ch, ctx); }, findNumber: findNumber, playChannel: function (ch, rect, url, more) { playChannel(ch, rect, url, more); }, pickCategory: pickCategory, guideMenu: guideMenu, listMode: listMode };
     // a phone turned while Live TV shows: the picture at the top (upright) or behind everything (sideways)
     if (TV.turned) TV.turned(function () {
         if (visible && playing && !TV.osd.isOpen() && !(TV.multiview && TV.multiview.isOpen())) TV.player.setRect(rectNow());

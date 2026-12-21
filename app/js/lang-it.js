@@ -1864,6 +1864,8 @@ window.TV_LANG_IT = {
         "Su un telefono, il trailer del titolo in evidenza parte in cima alla Home, senza audio finché non lo attivi.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Video più fluido (tunneling)",
+    "The only quality this stream sends": "L'unica qualità di questo flusso",
+    "The Same Channel in Other Qualities": "Lo stesso canale in altre qualità",
     "Player Background": "Sfondo del lettore",
     "Dimmed": "Attenuato",
     "Dark": "Scuro",

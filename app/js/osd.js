@@ -797,7 +797,31 @@
         });
     }
     function qName(q) { return q.h ? q.h + "p" + (q.h >= 2000 ? " · 4K" : q.h >= 1080 ? " · Full HD" : q.h >= 720 ? " · HD" : "") : mbps(q.bw); }
+    /* (test build 21/12) Quality in the Apple TV look: the picture of the stream playing (its qualities to choose, or
+       the one it sends), then Other Versions for the same channel in other qualities, from all your accounts */
+    function tmQualityItems() {
+        var items = [], st = (TV.player.stats && TV.player.stats()) || {}, w = +st.w || 0, h = +st.h || 0;
+        items.push({ head: T("Picture") });
+        if (streamQ && streamQ.list.length > 1) {
+            var pick = function (id) { return function () { closePop(); streamQ.current = id; stateBox.classList.add("is-on"); TV.player.setQuality(id); show(); }; };
+            items.push({ label: T("Automatic"), sub: T("The best your connection allows"), check: streamQ.current === "auto", run: pick("auto") });
+            streamQ.list.forEach(function (q) { items.push({ label: (q.w && q.h ? q.w + " × " + q.h + "  ·  " : "") + qName(q), sub: q.bw ? mbps(q.bw) : "", check: streamQ.current === q.id, run: pick(q.id) }); });
+        } else {
+            var f = Math.round(+st.fps || countedFps(st) || 0), c = String(st.vcodec || "").toLowerCase();
+            var codec = /hev|hvc|h265|hevc/.test(c) ? "HEVC" : /avc|h264/.test(c) ? "H.264" : /av01|\bav1/.test(c) ? "AV1" : /vp9|vp09/.test(c) ? "VP9" : /mpeg2|mp2v/.test(c) ? "MPEG-2" : "";
+            var sub = [codec, +st.vbitrate > 0 ? mbps(st.vbitrate) : "", T("The only quality this stream sends")].filter(Boolean).join("  ·  ");
+            items.push({ label: w && h ? w + " × " + h + (f > 1 ? "  ·  " + f + " fps" : "") : (ch && ch.q) || T("Standard"), sub: sub, check: true, run: function () { closePop(); } });
+        }
+        var vs = allVersions(ch), others = vs.filter(function (v) { return v.id !== ch.id; });
+        if (others.length) {
+            items.push({ head: T("The Same Channel in Other Qualities") });
+            var accs = {}; others.forEach(function (v) { var s2 = D.sourceOf(v); accs[(s2 && s2.name) || "?"] = 1; });
+            items.push({ label: T("Other Versions") + "  ›", sub: T("{n} versions", { n: others.length }) + "  ·  " + Object.keys(accs).join(", "), run: function () { closePop(true); tmVersions(); } });
+        }
+        return items;
+    }
     function qualityItems() {
+        if (mode === "live" && tmOn()) return tmQualityItems();
         var items = [], vs = mode === "live" ? variantsOf(ch) : [];
         if (vs.length > 1) {
             items.push({ head: T("Versions of This Channel") });
@@ -1216,7 +1240,7 @@
             cls.push("osd--tm", "tm-" + tmStyle(), "tm-size-" + (sz === "s" || sz === "l" ? sz : "m"));
             if (TV.pref("playerColors") === "theme") cls.push("tm-theme");
             var bgp = TV.pref("playerBg");
-            if (bgp === "dim" || bgp === "dark" || bgp === "solid") cls.push("tm-bg-" + bgp);
+            if (bgp === "dim" || bgp === "dark" || bgp === "solid" || bgp === "frosted") cls.push("tm-bg-" + bgp);
             if (pop) cls.push("tm-pop");
             if (zone === "tmTiles" || zone === "tmCtrl") cls.push(zone === "tmTiles" ? "tmz-tiles" : "tmz-ctrl");
             if (TOUCHY) cls.push("tm-touch");
@@ -1337,7 +1361,7 @@
         if (k === "info") { openPop("info"); return; }
         if (k === "multi") { var mc = ch; finish(); TV.multiview.open([mc]); return; }
         if (k === "subs" || k === "audio") { openPop(k); return; }
-        if (k === "quality") { if (hasQuality()) openPop("quality"); else openPop("info"); return; }
+        if (k === "quality") { openPop("quality"); return; }
         if (k === "versions") { tmVersions(); return; }
         if (k === "fav") { var on = D.toggleFav(ch.id); TV.toast(on ? T("“{name}” added to Favorites", { name: ch.name }) : T("“{name}” removed from Favorites", { name: ch.name })); drawTm(); return; }
         if (k === "settings") { tmSettings(); return; }
@@ -1404,7 +1428,7 @@
             TV.menu(T("Player Size"), ["s", "m", "l"].map(function (x) { var cur = TV.pref("playerSize") || "m"; return { label: tmSizeName(x), check: x === cur, focus: x === cur, run: function () { TV.setPref("playerSize", x); tmRedo(); } }; }));
         } });
         items.push({ label: T("Player Background") + "  ·  " + tmBgName(TV.pref("playerBg")), icon: "aspect", run: function () {
-            var cur = TV.pref("playerBg") || "glass";
+            var cur = TV.pref("playerBg") || "frosted";
             TV.menu(T("Player Background"), TM_BG.map(function (x) { return { label: T(x[1]), check: x[0] === cur, focus: x[0] === cur, run: function () { TV.setPref("playerBg", x[0]); tmRedo(); } }; }));
         } });
         items.push({ label: T("Player Colours") + "  ·  " + (TV.pref("playerColors") === "theme" ? T("The Theme's") : T("The Style's Own")), icon: "star", run: function () {
@@ -1416,14 +1440,15 @@
     }
     var TM_ALL = ["apl"].concat(TM_STYLES);
     function tmStyleName(x) { return x === "apl" ? "APL TV" : "Apple TV"; }
-    var TM_BG = [["glass", "Glass"], ["dim", "Dimmed"], ["dark", "Dark"], ["solid", "Solid"]];
-    function tmBgName(x) { for (var i = 0; i < TM_BG.length; i++) if (TM_BG[i][0] === x) return T(TM_BG[i][1]); return T("Glass"); }
+    var TM_BG = [["frosted", "Frosted"], ["glass", "Glass"], ["dim", "Dimmed"], ["dark", "Dark"], ["solid", "Solid"]];
+    function tmBgName(x) { for (var i = 0; i < TM_BG.length; i++) if (TM_BG[i][0] === x) return T(TM_BG[i][1]); return T("Frosted"); }
     function tmSizeName(x) { return x === "s" ? T("Small") : x === "l" ? T("Large") : T("Medium"); }
     function tmRedo() { if (!open || mode !== "live") return; if (!tmOn()) zone = "live"; tmApply(); drawLive(); show(); }
     TV.osdStyles = { list: TM_ALL, name: tmStyleName, size: tmSizeName, bg: TM_BG };
     TV.onPref(function (k) { if (k === "playerStyle" || k === "playerSize" || k === "playerColors" || k === "playerBg") tmRedo(); });
     /* ◀ in the channel list: the categories beside it (Favorites, Recent, All Channels, then each one), the channel playing on */
     function catItems() {
+        if (TV.live && TV.live.playerCats) return TV.live.playerCats().map(function (c) { return { id: c.id, name: (c.pin ? "★ " : "") + (c.tag ? c.tag + " | " : "") + c.name, n: c.count || 0 }; });
         var cat = D.catalog(), adult = TV.pref("showAdult");
         var out = [{ id: "fav", name: T("Favorites"), n: D.favChannels().length }, { id: "recent", name: T("Recent"), n: D.recentChannels().length }, { id: "all", name: T("All Channels"), n: 0 }];
         (cat ? cat.live.cats : []).forEach(function (c) { if ((adult || !c.adult) && !c.off && c.count) out.push({ id: c.id, name: (c.tag ? c.tag + " | " : "") + c.name, n: c.count }); });
@@ -1437,12 +1462,14 @@
         if (!catsEl) {
             catsEl = el("div", "osd__cats glass");
             var clip = el("div", "osd__catsclip");
-            catsEl.appendChild(el("div", "osd__listhead", "<span>" + esc(T("Categories")) + "</span>"));
+            catsEl.appendChild(el("div", "osd__listhead", "<span>" + esc(T("Categories")) + "</span><small class='osd__catsort'></small>"));
             catsEl.appendChild(clip);
             root.insertBefore(catsEl, list);
             cats = { vl: new TV.VList({ clip: clip, rowH: 72, viewH: 880, render: renderCat, onFocus: function () {} }), cur: null };
         }
         var items = catItems(), at = 0, curId = cats.cur || (D.catOf(lctx[0] || ch) || {}).id;
+        var so = catsEl.querySelector(".osd__catsort");
+        if (so) so.textContent = TV.live && TV.live.sortLabel ? "⇅ " + TV.live.sortLabel() : "";
         items.forEach(function (c, i) { if (c.id === curId) at = i; });
         cats.items = items;
         cats.vl.set(items, at);

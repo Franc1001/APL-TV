@@ -1974,6 +1974,8 @@ window.TV_LANG_ES = {
         "En un móvil, el tráiler del título destacado se reproduce arriba en Inicio, sin sonido hasta que lo actives.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Vídeo más fluido (tunneling)",
+    "The only quality this stream sends": "La única calidad de esta emisión",
+    "The Same Channel in Other Qualities": "El mismo canal en otras calidades",
     "Player Background": "Fondo del reproductor",
     "Dimmed": "Atenuado",
     "Dark": "Oscuro",

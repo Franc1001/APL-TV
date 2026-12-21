@@ -1901,6 +1901,8 @@ window.TV_LANG_PL = {
         "Na telefonie zwiastun polecanego tytułu odtwarza się u góry strony głównej, bez dźwięku, dopóki go nie włączysz.",
     /* 2.0.1: Tunneled Playback (Android) */
     "Smoother Video (Tunneling)": "Płynniejsze wideo (tunelowanie)",
+    "The only quality this stream sends": "Jedyna jakość tego strumienia",
+    "The Same Channel in Other Qualities": "Ten sam kanał w innych jakościach",
     "Player Background": "Tło odtwarzacza",
     "Dimmed": "Przyciemnione",
     "Dark": "Ciemne",
