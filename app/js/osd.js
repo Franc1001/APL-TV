@@ -98,7 +98,7 @@
        (Reddit: "the channel UI stays open after pressing its Info button"): the focus there keeps the bar only when it
        was walked to with the keys */
     var ptrAt = 0, keyIn = 0;
-    function busy() { return root.classList.contains("has-list") || !!scrub || !!pop || (zone !== (mode === "live" ? "live" : "track") && zone.indexOf("tm") !== 0 && keyIn >= ptrAt) || (vod && TV.player.state() === "PAUSED") || !!(tsh && tsh.paused) || tsTarget !== null; }
+    function busy() { return root.classList.contains("has-list") || !!scrub || !!pop || !!lm || (zone !== (mode === "live" ? "live" : "track") && zone.indexOf("tm") !== 0 && keyIn >= ptrAt) || (vod && TV.player.state() === "PAUSED") || !!(tsh && tsh.paused) || tsTarget !== null; }
     function show(ms) {
         stillEnd("bar");
         // (Apple TV look) the bar drawn just now: its first place known before it rises into view (css/tv2.css)
@@ -198,7 +198,7 @@
             var shown = root.classList.contains("is-shown");
             if (shown) tickClock();
             if (!shown) { stillTick(); return; }
-            if (mode === "live") { if (++ticks % 15 === 0 || tsh) drawLive(); else paintReal(); } else drawVod();
+            if (mode === "live") { if (++ticks % 15 === 0 || tsh) { if (tmOn() && !tsh && tmEl && tmEl._ch === ch.id) tmLight(); else drawLive(); } else paintReal(); } else drawVod();
         }, 1000);
         TV.pushNav(screen);
     }
@@ -208,6 +208,7 @@
         clearInterval(clockTimer); clearTimeout(hideTimer); clearInterval(saveTimer); clearTimeout(seekTimer); clearTimeout(subTimer);
         stopExt(); clearInterval(nextTimer);
         scrub = null; pop = null;
+        if (lm) { lm = null; clearInterval(lmTimer); if (lmEl) lmEl.classList.remove("is-on", "is-out"); }
         if (TOUCHY) { endFast(); clearTimeout(tapPend); tp = null; root.removeAttribute("data-own-touch"); }
         root.className = "osd";
         document.body.classList.remove("is-fullscreen");
@@ -1285,6 +1286,7 @@
             (cur ? "<div class='tm__line'><i style='width:" + Math.round(TV.epg.progress(cur) * 100) + "%'></i></div>" : "") +
             "<div class='tm__tiles'><div class='tm__strip'></div></div><div class='tm__ctrl'></div></div>";
         tmEl.innerHTML = html;
+        tmEl._ch = ch.id;
         tmEl.querySelector(".tm__info .tm__logo").replaceWith(tmLogo(ch));
         // the tiles: TV Guide, History, then the channels you watched last (the one playing left out)
         var strip = tmEl.querySelector(".tm__strip");
@@ -1317,6 +1319,18 @@
             box.appendChild(b);
         });
         tmScroll();
+    }
+    /* (test build 21/12) every 15 seconds: the clock, the programme and its line only; the tiles and the buttons as they
+       are (drawn again, they jumped and the remote waited) */
+    function tmLight() {
+        var n = TV.epg.now(ch), cur = n && n.cur, q = function (s) { return tmEl.querySelector(s); };
+        var pg = q(".tm__pg");
+        if (!pg || (cur ? cur[2] : T("No programme information")) !== pg.textContent) { drawTm(); return; }
+        var pc = cur ? Math.round(TV.epg.progress(cur) * 100) + "%" : "";
+        Array.prototype.forEach.call(tmEl.querySelectorAll(".tm__bar i, .tm__line i"), function (i) { i.style.width = pc; });
+        var lf = q(".tm__left");
+        if (lf && cur) lf.textContent = T("{n} min left", { n: Math.max(1, Math.round((cur[1] - Date.now()) / 60000)) });
+        tickClock(); paintReal();
     }
     // the focused tile in sight: the strip slides
     function tmScroll() {
@@ -1448,15 +1462,27 @@
     TV.onPref(function (k) { if (k === "playerStyle" || k === "playerSize" || k === "playerColors" || k === "playerBg") tmRedo(); });
     /* ◀ in the channel list: the categories beside it (Favorites, Recent, All Channels, then each one), the channel playing on */
     function catItems() {
-        if (TV.live && TV.live.playerCats) return TV.live.playerCats().map(function (c) { return { id: c.id, name: (c.pin ? "★ " : "") + (c.tag ? c.tag + " | " : "") + c.name, n: c.count || 0 }; });
+        if (TV.live && TV.live.playerCats) {
+            // (test build 21/12) two accounts or more: each a line, its categories under it once opened (the one playing open)
+            var out0 = [], nm = function (c) { return (c.pin ? "★ " : "") + (c.tag ? c.tag + " | " : "") + c.name; };
+            var playSrc = ch ? String(ch.src || "") : "";
+            if (!catsOpen) { catsOpen = {}; if (playSrc) catsOpen[playSrc] = true; }
+            TV.live.playerCats().forEach(function (c) {
+                if (!c.kids) { out0.push({ id: c.id, name: nm(c), n: c.count || 0 }); return; }
+                var op = !!catsOpen[c.acc];
+                out0.push({ id: c.id, acc: c.acc, name: c.name, n: c.count, open: op });
+                if (op) c.kids.forEach(function (k) { out0.push({ id: k.id, name: nm(k), n: k.count || 0, sub: true }); });
+            });
+            return out0;
+        }
         var cat = D.catalog(), adult = TV.pref("showAdult");
         var out = [{ id: "fav", name: T("Favorites"), n: D.favChannels().length }, { id: "recent", name: T("Recent"), n: D.recentChannels().length }, { id: "all", name: T("All Channels"), n: 0 }];
         (cat ? cat.live.cats : []).forEach(function (c) { if ((adult || !c.adult) && !c.off && c.count) out.push({ id: c.id, name: (c.tag ? c.tag + " | " : "") + c.name, n: c.count }); });
         return out;
     }
     function renderCat(c) {
-        var r = el("div", "tmcat" + (cats && cats.cur === c.id ? " is-current" : ""), "<span>" + esc(c.name) + "</span>" + (c.n ? "<small>" + c.n + "</small>" : ""));
-        return r;
+        if (c.acc) return el("div", "tmcat tmcat--acc" + (c.open ? " is-open" : ""), "<b>" + (c.open ? "▾" : "▸") + "</b><span>" + esc(c.name) + "<em>" + esc(T("{n} categories", { n: c.n })) + "</em></span>");
+        return el("div", "tmcat" + (c.sub ? " tmcat--sub" : "") + (cats && cats.cur === c.id ? " is-current" : ""), "<span>" + esc(c.name) + "</span>" + (c.n ? "<small>" + c.n + "</small>" : ""));
     }
     function openCats() {
         if (!catsEl) {
@@ -1479,18 +1505,109 @@
         show(0);
     }
     function closeCats() { root.classList.remove("has-cats"); if (cats) cats.vl.setActive(false); vlist.setActive(true); }
+    var catsOpen = null;
     function pickCat() {
         var c = cats.vl.current();
         if (!c) return;
+        // an account's line: opens or closes its categories, the focus staying on it
+        if (c.acc) {
+            catsOpen[c.acc] = !catsOpen[c.acc];
+            var items = catItems(), at = 0;
+            items.forEach(function (x, i) { if (x.id === c.id) at = i; });
+            cats.items = items; cats.vl.set(items, at); TV.sound.tick();
+            return;
+        }
         var chans = D.channelsIn(c.id);
         if (!chans.length) { TV.toast(T("No channels")); return; }
         cats.cur = c.id;
         closeCats();
         openList(chans, c.name);
     }
+
+    /* ---------- (test build 21/12) ▶ while a channel plays (Apple TV look): Live Matches on the right. The matches of
+       your competitions being played (the score, the minute) and those about to start, each with the channel to see
+       it on (yours, those found, your groups' for it: js/sports.js chansOf). OK: that channel; ▶: its other channels. ---------- */
+    var lmEl = null, lm = null, lmTimer = null;
+    function lmOpen() { return !!lm; }
+    function openLM() {
+        if (!TV.sports || !TV.sports.liveList) { TV.sound.edge(); return; }
+        if (!lmEl) { lmEl = el("div", "osd__lm"); root.appendChild(lmEl); }
+        lm = { index: -1, rows: [], at: null };
+        hideBar();
+        root.classList.add("has-lm", "tm-pop");
+        lmEl.classList.remove("is-out"); void lmEl.offsetWidth; lmEl.classList.add("is-on");
+        TV.sound.tick();
+        drawLM();
+        TV.sports.warm(function () { if (lm) drawLM(); });
+        clearInterval(lmTimer);
+        lmTimer = setInterval(function () { if (lm) drawLM(); else clearInterval(lmTimer); }, 4000);
+    }
+    function closeLM(silent) {
+        if (!lm) return;
+        lm = null; clearInterval(lmTimer);
+        root.classList.remove("has-lm", "tm-pop");
+        if (lmEl) { lmEl.classList.add("is-out"); setTimeout(function () { if (!lm && lmEl) lmEl.classList.remove("is-on", "is-out"); }, 200); }
+        if (!silent) TV.sound.tick();
+    }
+    function lmTeam(t) {
+        var lg = t && t.logo ? "<i style=\"background-image:url('" + String(t.logo).replace(/'/g, "%27") + "')\"></i>" : "<i class='is-none'>" + esc(((t && (t.short || t.name)) || "?").slice(0, 3).toUpperCase()) + "</i>";
+        return "<div class='lm__t'>" + lg + "<span>" + esc((t && (t.short || t.name)) || "") + "</span><b>" + esc((t && t.score) || "") + "</b></div>";
+    }
+    function drawLM() {
+        if (!lm || !lmEl) return;
+        var data = TV.sports.liveList(), rows = [], keep = lm.rows[lm.index] && lm.rows[lm.index].id;
+        var html = "<div class='lm__head'><i class='lm__dot'></i>" + esc(T("Live Matches")) + "</div><div class='lm__sub'>" + esc(T("Your competitions · OK watches · ▶ the other channels")) + "</div><div class='lm__list'>";
+        var add = function (r) {
+            var i = rows.length; rows.push(r);
+            var c0 = r.chans[0];
+            html += "<div class='lm__m" + (r.live ? " is-live" : "") + "' data-i='" + i + "'><div class='lm__lg'>" + esc(r.lg) + (r.live ? "" : "  ·  " + esc(TV.hhmm(r.m.start))) + "</div>" +
+                "<div class='lm__row'><div class='lm__teams'>" + lmTeam(r.home) + lmTeam(r.away) + "</div><div class='lm__st'>" + esc(r.live ? r.st : "") + "</div></div>" +
+                "<div class='lm__ch'>" + (c0 ? "▶  " + esc(c0.name) + (r.chans.length > 1 ? "<em>" + esc(T("+{n} more", { n: r.chans.length - 1 })) + "</em>" : "") : "<span class='lm__none'>" + esc(T("No channel found yet")) + "</span>") + "</div></div>";
+        };
+        if (data.live.length) { html += "<div class='lm__sec'><span>" + esc(T("Live Now")) + "</span><span>" + data.live.length + "</span></div>"; data.live.forEach(add); }
+        if (data.soon.length) { html += "<div class='lm__sec'><span>" + esc(T("Starting Soon")) + "</span></div>"; data.soon.forEach(add); }
+        if (!rows.length) html += "<div class='lm__empty'>" + esc(data.loading ? T("Loading…") : T("No live matches of your competitions now.")) + "</div>";
+        html += "</div><div class='lm__hint'>" + esc(T("▲ ▼ the matches · OK watches · ◀ closes")) + "</div>";
+        lmEl.innerHTML = html;
+        lm.rows = rows;
+        var at = 0;
+        if (keep) rows.forEach(function (r, i) { if (r.id === keep) at = i; });
+        lm.index = rows.length ? at : -1;
+        lmFocus();
+    }
+    function lmFocus() {
+        if (!lmEl) return;
+        var f = null;
+        Array.prototype.forEach.call(lmEl.querySelectorAll(".lm__m"), function (e) { var on = +e.getAttribute("data-i") === lm.index; e.classList.toggle("is-focused", on); if (on) f = e; });
+        if (f) { var box = lmEl.querySelector(".lm__list"), top = f.offsetTop, bot = top + f.offsetHeight; if (top < box.scrollTop) box.scrollTop = top - 60; else if (bot > box.scrollTop + box.clientHeight) box.scrollTop = bot - box.clientHeight + 20; }
+    }
+    function lmPlay(r, c) {
+        c = c || r.chans[0];
+        if (!c) { TV.toast(T("No channel for this match yet: add one on its page in Sports.")); return; }
+        closeLM(true);
+        if (indexIn(ctx, c) < 0) { ctx = r.chans.length ? r.chans : [c]; ctxName = r.home.name + " – " + r.away.name; }
+        if (ch && c.id === ch.id) { show(); return; }
+        zapTo(c);
+    }
+    function lmKey(code) {
+        var n = lm.rows.length;
+        if (code === K.UP || code === K.DOWN) {
+            if (!n) { TV.sound.edge(); return; }
+            var j = lm.index + (code === K.DOWN ? 1 : -1);
+            if (j < 0 || j >= n) { TV.sound.edge(); return; }
+            lm.index = j; TV.sound.tick(); lmFocus(); return;
+        }
+        if (code === K.RIGHT) {
+            var r = lm.rows[lm.index];
+            if (!r || r.chans.length < 2) { TV.sound.edge(); return; }
+            TV.menu(r.home.name + " – " + r.away.name, r.chans.map(function (c) { return { label: c.name, check: ch && c.id === ch.id, run: function () { lmPlay(r, c); } }; }));
+            return;
+        }
+        if (code === K.LEFT || TV.isBack(code)) { closeLM(); return; }
+    }
     function live(c, context, closeCb, zapCb) {
         if (pip) { onClose = null; finish(); }            // (2.0) the corner's channel (or another) full screen: the corner goes
-        ch = c; ctx = context && context.length ? context : [c]; onClose = closeCb; onZap = zapCb; ctxName = "";
+        ch = c; ctx = context && context.length ? context : [c]; onClose = closeCb; onZap = zapCb; ctxName = ""; catsOpen = null;
         vod = null;
         openOsd("live");
         // the spinner as the channel is now (it may have started while the preview was loading), not the last time
@@ -1504,20 +1621,31 @@
         if (tsh) tsLive(true);
         prevCh = ch; ch = c;
         errBox.classList.remove("is-on");
-        drawLive(); show();
+        drawLive(); zapAnim(); show();
         TV.epg.ensure([c]);
         clearTimeout(zapTimer);
         // A short wait: pressing ▲ three times quickly opens only the third channel
         zapTimer = setTimeout(function () { TV.live.playChannel(c, TV.player.FULL); if (onZap) onZap(c); }, 380);
         if (root.classList.contains("has-list")) { vlist.refresh(); }
     }
+    var zapAnimT = null;
     function zap(d) {
         var i = indexIn(ctx, ch);
         if (i < 0) i = 0;
         var n = ctx.length;
         if (n < 2) { TV.sound.edge(); return; }
         TV.sound.tick();
+        zapDir = d;
         zapTo(ctx[(i + d + n) % n]);
+    }
+    var zapDir = 0;
+    // (Apple TV look) the channel's logo, name and programme come in from below (▲, the next) or above (▼)
+    function zapAnim() {
+        if (!tmOn() || !root) return;
+        var cls = zapDir < 0 ? "zapin-down" : "zapin-up";
+        root.classList.remove("zapin-up", "zapin-down"); void root.offsetWidth; root.classList.add(cls);
+        clearTimeout(zapAnimT); zapAnimT = setTimeout(function () { root.classList.remove("zapin-up", "zapin-down"); }, 520);
+        zapDir = 0;
     }
     function indexIn(arr, c) { for (var i = 0; i < arr.length; i++) if (arr[i].id === c.id || (arr[i].variants && arr[i].variants.some(function (v) { return v.id === c.id; }))) return i; return -1; }
     function openList(chans, title) {
@@ -2324,6 +2452,7 @@
         var d = TV.digit(code), shown = root.classList.contains("is-shown");
         if (d >= 0) { number(d, function (n) { var c = TV.live.findNumber(n, ch && ch.src); if (c) zapTo(c); else TV.toast(T("No channel {n}", { n: n })); }); return; }
         if (code === K.GUIDE) { openGuide(); return; }
+        if (lm) { lmKey(code); return; }
         if (root.classList.contains("has-cats")) {
             if (code === K.UP) { cats.vl.move(-1); return; }
             if (code === K.DOWN) { cats.vl.move(1); return; }
@@ -2378,7 +2507,7 @@
             case K.UP: zap(TV.pref("zapUpNext") && !TV.PHONE ? 1 : -1); return;
             case K.DOWN: zap(TV.pref("zapUpNext") && !TV.PHONE ? -1 : 1); return;
             case K.RIGHT:
-                if (tmOn()) { tmTile = 0; drawLive(); tmZone("tmTiles"); return; }
+                if (tmOn()) { openLM(); return; }
                 if (shown && liveIcons().length) { zone = "icons"; iconIndex = 0; TV.sound.tick(); drawLive(); show(0); return; }
                 drawLive(); tickClock(); show(); return;
             case K.LEFT: if (tmOn()) { openList(); return; } drawLive(); tickClock(); show(); return;
@@ -2690,6 +2819,12 @@
             else if (!t.closest(".osd__pop")) popKey(K.RETURN);
             return true;
         }
+        if (lm) {
+            var lr = t.closest(".lm__m");
+            if (lr) { var li = +lr.getAttribute("data-i"); lm.index = li; lmFocus(); lmPlay(lm.rows[li]); }
+            else if (!t.closest(".osd__lm")) closeLM();
+            return true;
+        }
         if (root.classList.contains("has-cats")) {
             var cr = t.closest(".tmcat");
             if (cr) { for (var ck in cats.vl.rows) if (cats.vl.rows[ck] === cr) { cats.vl.focus(+ck); pickCat(); break; } }
@@ -2738,6 +2873,7 @@
             if (mode === "live") {
                 if (zone === "icons") { var k = liveIcons()[iconIndex]; if (k === "golive") { zone = "live"; iconIndex = 0; tsLive(); return; } if (k === "ts") { if (tsh && tsh.paused) tsResume(); else tsPause(); drawLive(); return; } if (k === "pip") { pipStart(); return; } if (k === "more") { liveMenu(); return; } if (k) openPop(k); return; }
                 if (tsh && tsh.paused && !root.classList.contains("has-list")) { tsResume(); return; }
+                if (lm) { if (lm.rows[lm.index]) lmPlay(lm.rows[lm.index]); else TV.sound.edge(); return; }
                 if (root.classList.contains("has-cats")) { pickCat(); return; }
                 if (root.classList.contains("has-list")) {
                     var c = vlist.current();

@@ -2269,9 +2269,9 @@ html.has-anim body.in-live:not(.has-video) .lv__frame { visibility: hidden; }
 .osd--tm.tm-theme { --tm-acc: var(--blue); --tm-acc-fg: var(--accent-fg); --tm-base: var(--theme-c); }
 
 /* Player Background: darker behind the bar, the controls, the channel list, the categories and the panels over them */
-.osd.tm-bg-dim .tm__glass, .osd.tm-bg-dim .osd__list, .osd.tm-bg-dim .osd__cats, .osd.tm-bg-dim .osd__pop { background: var(--glass), rgba(24, 26, 32, 0.82); }
-.osd.tm-bg-dark .tm__glass, .osd.tm-bg-dark .osd__list, .osd.tm-bg-dark .osd__cats, .osd.tm-bg-dark .osd__pop { background: rgba(16, 17, 22, 0.93); }
-.osd.tm-bg-solid .tm__glass, .osd.tm-bg-solid .osd__list, .osd.tm-bg-solid .osd__cats, .osd.tm-bg-solid .osd__pop { background: rgb(26, 28, 34); }
+#osd.tm-bg-dim .tm__glass, #osd.tm-bg-dim .osd__list, #osd.tm-bg-dim .osd__cats, #osd.tm-bg-dim .osd__pop, #osd.tm-bg-dim .osd__lm { background: var(--glass), rgba(24, 26, 32, 0.82); }
+#osd.tm-bg-dark .tm__glass, #osd.tm-bg-dark .osd__list, #osd.tm-bg-dark .osd__cats, #osd.tm-bg-dark .osd__pop, #osd.tm-bg-dark .osd__lm { background: rgba(16, 17, 22, 0.93); }
+#osd.tm-bg-solid .tm__glass, #osd.tm-bg-solid .osd__list, #osd.tm-bg-solid .osd__cats, #osd.tm-bg-solid .osd__pop, #osd.tm-bg-solid .osd__lm { background: rgb(26, 28, 34); }
 /* a panel open (Stream Info, Subtitles, Audio…): over the bar, which steps aside */
 .osd--tm.tm-pop .tm { opacity: 0; }
 .osd--tm .osd__pop { z-index: 6; }
@@ -2309,14 +2309,65 @@ body.reduce .osd--tm .osd__pop.is-on, body.reduce .tmanim .tm__tiles, body.reduc
 
 /* (test build 21/12) Frosted (the default): the video plays under the app, where no glass can blur it, so the panels
    are a thick warm tint with a soft light at the top, as frosted glass looks; nothing of the picture shows through */
-.osd.tm-bg-frosted .tm__glass, .osd.tm-bg-frosted .osd__list, .osd.tm-bg-frosted .osd__cats, .osd.tm-bg-frosted .osd__pop {
+#osd.tm-bg-frosted .tm__glass, #osd.tm-bg-frosted .osd__list, #osd.tm-bg-frosted .osd__cats, #osd.tm-bg-frosted .osd__pop, #osd.tm-bg-frosted .osd__lm {
     background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.06) 18%, rgba(255,255,255,0) 55%), rgba(48, 42, 48, 0.88);
     box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.28), inset 0 0 0 1.5px rgba(255,255,255,0.14), 0 24px 70px rgba(0,0,0,0.45); }
-.osd.tm-bg-frosted .tm__glass::before, .osd.tm-bg-frosted .osd__list::before, .osd.tm-bg-frosted .osd__cats::before { opacity: 0.5; }
+#osd.tm-bg-frosted .tm__glass::before, #osd.tm-bg-frosted .osd__list::before, #osd.tm-bg-frosted .osd__cats::before { opacity: 0.5; }
 /* the categories' order (Live TV's Sort By) in their title */
 .osd__cats .osd__listhead { display: flex; align-items: center; }
 .osd__catsort { margin-left: auto; font-size: 19px; font-weight: 600; padding: 5px 14px; border-radius: 18px; background: rgba(255,255,255,0.14); color: rgba(255,255,255,0.85); }
 .osd__catsort:empty { display: none; }
+
+/* (test build 21/12) Player Colours: the theme's: what you are on in the accent colour (tiles, buttons, the lists, the panels) */
+.osd--tm.tm-theme .tm__tile.is-focused .tm__th, .osd--tm.tm-theme .tm__cb.is-focused .tm__ci { background: var(--blue); color: var(--accent-fg); box-shadow: 0 12px 34px rgba(0,0,0,0.45); }
+.osd--tm.tm-theme .tmcat.is-focused, .osd--tm.tm-theme .crow.is-focused, .osd--tm.tm-theme .osd__popitem.is-focused, .osd--tm.tm-theme .lm__m.is-focused { background: var(--blue); color: var(--accent-fg); }
+.osd--tm.tm-theme .tmcat.is-focused small, .osd--tm.tm-theme .osd__popitem.is-focused small { color: var(--accent-fg); opacity: 0.75; }
+.osd--tm.tm-theme .tmcat.is-current:not(.is-focused) { color: var(--blue); }
+
+/* the categories by account: each account a line (▸ closed, ▾ open), its categories set in under it */
+.tmcat--acc { height: 72px; margin-top: 6px; background: rgba(255,255,255,0.08); font-weight: 700; }
+.tmcat--acc b { width: 22px; font-weight: 700; opacity: 0.8; }
+.tmcat--acc em { display: block; font-style: normal; font-weight: 500; font-size: 18px; opacity: 0.6; margin-top: 2px; }
+.tmcat--acc span { line-height: 1.15; }
+.tmcat--sub { padding-left: 44px; }
+
+/* Live Matches (▶): on the right, the full height, as the other panels */
+.osd__lm { display: none; position: absolute; top: 40px; right: 40px; bottom: 40px; width: 780px; z-index: 6; border-radius: 40px; padding: 30px 24px 70px; color: #fff;
+    background: rgba(38,40,50,0.94); box-shadow: 0 24px 70px rgba(0,0,0,0.45); }
+.osd__lm.is-on { display: block; animation: tmPanelIn 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.osd__lm.is-on.is-out { animation: tmPanelOut 200ms ease both; }
+.lm__head { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; margin: 0 0 2px 14px; }
+.lm__dot { width: 14px; height: 14px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 14px #ff453a; }
+.lm__sub { font-size: 19px; opacity: 0.6; margin: 0 0 8px 14px; }
+.lm__list { position: absolute; left: 24px; right: 24px; top: 110px; bottom: 64px; overflow: hidden; }
+.lm__sec { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.55; margin: 16px 14px 8px; }
+.lm__m { padding: 12px 18px 12px; border-radius: 24px; margin-bottom: 6px; transition: background 180ms ease, color 180ms ease, transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.lm__m.is-focused { background: #fff; color: #111; transform: scale(1.015); }
+.lm__lg { font-size: 17px; font-weight: 600; opacity: 0.65; margin-bottom: 6px; }
+.lm__row { display: flex; align-items: center; gap: 12px; }
+.lm__teams { flex: 1; min-width: 0; }
+.lm__t { display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 600; margin: 3px 0; }
+.lm__t i { flex: none; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.92) center / 78% no-repeat; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; line-height: 1; font-style: normal; color: #333; letter-spacing: -0.3px; overflow: hidden; }
+.lm__m.is-focused .lm__t i { box-shadow: 0 0 0 2px rgba(0,0,0,0.14); }
+.lm__t span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm__t b { width: 44px; text-align: center; font-size: 30px; }
+.lm__st { width: 76px; text-align: center; font-size: 21px; font-weight: 700; color: #ff453a; }
+.lm__m.is-focused .lm__st { color: #d70015; }
+.lm__ch { font-size: 19px; opacity: 0.8; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm__ch em { font-style: normal; opacity: 0.7; margin-left: 10px; }
+.lm__none { opacity: 0.7; }
+.lm__empty { font-size: 24px; opacity: 0.7; text-align: center; margin-top: 160px; }
+.lm__hint { position: absolute; left: 24px; right: 24px; bottom: 24px; font-size: 18px; opacity: 0.55; text-align: center; }
+html.is-touch .osd__lm.is-on { pointer-events: auto; }
+
+/* a channel changed: its logo, name and programme come in from below (the next) or above (the one before) */
+@keyframes tmZapUp { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes tmZapDown { from { opacity: 0; transform: translateY(-26px); } to { opacity: 1; transform: none; } }
+.zapin-up .tm__info { animation: tmZapUp 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.zapin-down .tm__info { animation: tmZapDown 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.zapin-up .tm__top, .zapin-down .tm__top { animation: tmRowIn 300ms ease both; }
+body.reduce .zapin-up .tm__info, body.reduce .zapin-down .tm__info, body.reduce .osd__lm.is-on { animation: none; }
 /* == end player: tivimate look == */
 
 /* ---- GENERATED by tools/make-build.py from the gaps above: do not edit ---- */
@@ -2580,6 +2631,12 @@ body.reduce .osd--tm .osd__pop.is-on, body.reduce .tmanim .tm__tiles, body.reduc
 .no-gap .tm__cb > * + * { margin-top: 8px; }
 .no-gap .tmcat > * + * { margin-left: 14px; }
 .no-gap .tmcat > .dot { margin-left: calc(14px + 14px); }
+.no-gap .lm__head > * + * { margin-left: 14px; }
+.no-gap .lm__head > .dot { margin-left: calc(14px + 14px); }
+.no-gap .lm__row > * + * { margin-left: 12px; }
+.no-gap .lm__row > .dot { margin-left: calc(14px + 12px); }
+.no-gap .lm__t > * + * { margin-left: 12px; }
+.no-gap .lm__t > .dot { margin-left: calc(14px + 12px); }
 .no-gap .sfav__count, .no-gap .pv__end, .no-gap .osd__liveicons, .no-gap .phead__me, .no-gap .osd__catsort { margin-left: auto !important; }
 html.has-tx .hero__meta { font-size: calc(25px * var(--tx, 1)); }
 html.has-tx .hero__desc { font-size: calc(27px * var(--tx, 1)); }

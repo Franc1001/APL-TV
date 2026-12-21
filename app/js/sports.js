@@ -1833,6 +1833,7 @@
             mine.forEach(function (m) { mid[m.id] = 1; });
             r.mine.forEach(function (m, i) { var tw = twins[i]; if (tw) m = tw; if (!mid[m.id]) { mid[m.id] = 1; mine.push(tw ? keep(m) : keepSoft(m)); } });
             officialTv(matches.concat(mine));
+            flushWarm();
             if (!visible && !sheet.open) return;
             var show = function () {
                 if (!visible && !sheet.open) return;
@@ -3137,6 +3138,32 @@
     }
     /* (2.0, n°9) Multiview from Live Now: a live match first (with its sound), then the others being played now, in the
        row's order, each on the first channel of its first language; never the same channel twice; four at most */
+    /* (test build 21/12) the player's Live Matches (▶ while a channel plays, js/osd.js): today's matches asked for once
+       in a while even with Sports not open, those being played and those about to start, each with its channels */
+    var warmCbs = [], warmAt = 0;
+    function warm(cb) {
+        if (cb) warmCbs.push(cb);
+        if (matches.length && Date.now() - warmAt < 120000) { flushWarm(); return; }
+        warmAt = Date.now();
+        if (!root) build();
+        if (!loading) load(!matches.length);
+    }
+    function flushWarm() {
+        if (!warmCbs.length) return;
+        findSoon(50);
+        var l = warmCbs; warmCbs = [];
+        l.forEach(function (f) { try { f(); } catch (e) { TV.log("sports: " + e); } });
+    }
+    function liveList() {
+        var now = Date.now(), seen = {}, pool = matches.concat(mine).filter(function (m) { if (seen[m.id]) return false; seen[m.id] = 1; return activeKey(m) || isFavMatch(m); });
+        var row = function (m) {
+            var st = statusOf(m);
+            return { m: m, id: m.id, lg: (m.league && T(m.league[1])) || "", home: m.home, away: m.away, st: st.text, live: !!st.live, chans: chansOf(m) };
+        };
+        var live = pool.filter(isLive).sort(function (a, b) { return leagueRank(a) - leagueRank(b) || byTime(a, b); }).map(row);
+        var soon = pool.filter(function (m) { return m.state === "pre" && m.start > now - 10 * 60000 && m.start < now + 2 * 3600000; }).sort(byTime).slice(0, 8).map(row);
+        return { live: live, soon: soon, loading: loading && !matches.length };
+    }
     function chansOf(m) {
         var w = where[m.id], l = w && w.n && w.order.length ? (w.langs[w.order[0]] || []).map(function (x) { return x.ch; }) : [];
         var mine = picksOf(m);
@@ -3904,7 +3931,7 @@
 
     TV.views = TV.views || {};
     TV.views.sports = view;
-    TV.sports = { open: openMatch, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey, compLeagues: compLeagues,
+    TV.sports = { open: openMatch, matches: function () { return matches; }, where: function (id) { return where[id]; }, channelKey: tvKey, compLeagues: compLeagues, warm: warm, liveList: liveList,
                   // Settings: the countries whose broadcasters APL TV knows, and the one in use
                   rightsCountries: function () { return Object.keys(TV_RIGHTS); }, country: function () { return viewerCountry(); },
                   regionChanged: function () { rightsMemo = null; if (visible || sheet.open) findSoon(50); } };

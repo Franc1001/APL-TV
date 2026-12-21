@@ -1234,6 +1234,18 @@
         D.chanGroups().forEach(function (g) { list.push({ id: "grp:" + g.id, name: g.name, count: g.ids.length }); });
         var pins = pinned(), shown = (cat ? cat.live.cats : []).filter(function (c) { return (adult || !c.adult) && !c.off && c.count; }), byId = {};
         shown.forEach(function (c) { byId[c.id] = c; list[2].count += c.count; });
+        // (test build 21/12) two accounts or more: each one a line of its own, as in this column; its All Channels, its pinned, then its rest
+        var accs = accountsOf(shown);
+        if (accs) {
+            accs.forEach(function (a) {
+                var mineC = a.cats;
+                var pinsA = pins.filter(function (id) { return mineC.some(function (c) { return c.id === id; }); });
+                list.push({ id: "acc:" + a.src, acc: a.src, name: a.name, count: a.cats.length, kids: [{ id: "accall:" + a.src, name: T("All Channels"), count: a.chans }]
+                    .concat(pinsA.map(function (id) { var c = byId[id]; return { id: c.id, name: c.name, tag: c.tag, count: c.count, pin: true }; }))
+                    .concat(sortCats(mineC.filter(function (c) { return pinsA.indexOf(c.id) < 0; }))) });
+            });
+            return list;
+        }
         pins.forEach(function (id) { var c = byId[id]; if (c) list.push({ id: c.id, name: c.name, tag: c.tag, count: c.count, pin: true }); });
         sortCats(shown.filter(function (c) { return pins.indexOf(c.id) < 0; })).forEach(function (c) { list.push(c); });
         return list;
