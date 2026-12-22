@@ -2377,6 +2377,74 @@ html.is-touch .osd__lm.is-on { pointer-events: auto; }
 body.reduce .zapin-up .tm__info, body.reduce .zapin-down .tm__info, body.reduce .osd__lm.is-on { animation: none; }
 /* == end player: tivimate look == */
 
+/* == glass effects == */
+/* (test build 22/12) Appearance > Glass 1 and Glass 2 (js/look.js GFX): eight settings on top of the Glass style.
+   The first choice of each is APL TV as before (no class). html.g-ov: a layer over the glass, under what is on it (tint,
+   sheen, grain, Strength 4, Ice, Smoked, Liquid, Inner Light); html.g-sh: the panel's shadow made again from Edge and Depth. */
+html.g-ov .glass, html.g-ov .tabs, html.g-ov .status, html.g-ov .osd__bar, html.g-ov .osd__list, html.g-ov .menu__panel, html.g-ov .osd__pop, html.g-ov .osd__lm { isolation: isolate; }
+html.g-ov .glass::after, html.g-ov .tabs::after, html.g-ov .status::after, html.g-ov .osd__bar::after, html.g-ov .osd__list::after, html.g-ov .menu__panel::after, html.g-ov .osd__pop::after, html.g-ov .osd__lm::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--g-sheen, linear-gradient(transparent, transparent)), var(--g-grain, linear-gradient(transparent, transparent)),
+        linear-gradient(var(--g-tint, transparent), var(--g-tint, transparent)), linear-gradient(var(--g-dark, transparent), var(--g-dark, transparent));
+    background-repeat: no-repeat, repeat, no-repeat, no-repeat; background-size: var(--g-sheen-size, 100% 100%), 160px 160px, 100% 100%, 100% 100%;
+    box-shadow: var(--g-in1, 0 0 0 0 transparent), var(--g-in2, 0 0 0 0 transparent); }
+html.gs-1 .glass:not(.tm__glass):not(.osd__cats), html.gs-1 .tabs, html.gs-1 .status, html.gs-1 .osd__bar, html.gs-1 .menu__panel { background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 60%), rgba(18,20,28,0.08) !important; }
+html.gs-1:not(.lite) .glass:not(.tm__glass):not(.osd__cats), html.gs-1:not(.lite) .tabs, html.gs-1:not(.lite) .status, html.gs-1:not(.lite) .osd__bar, html.gs-1:not(.lite) .menu__panel { -webkit-backdrop-filter: blur(6px) saturate(1.3) !important; backdrop-filter: blur(6px) saturate(1.3) !important; }
+html.gs-2 .glass:not(.tm__glass):not(.osd__cats), html.gs-2 .tabs, html.gs-2 .status, html.gs-2 .osd__bar, html.gs-2 .menu__panel { background: linear-gradient(180deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.02) 60%), rgba(18,20,28,0.28) !important; }
+html.gs-2:not(.lite) .glass:not(.tm__glass):not(.osd__cats), html.gs-2:not(.lite) .tabs, html.gs-2:not(.lite) .status, html.gs-2:not(.lite) .osd__bar, html.gs-2:not(.lite) .menu__panel { -webkit-backdrop-filter: blur(14px) saturate(1.3) !important; backdrop-filter: blur(14px) saturate(1.3) !important; }
+html.gs-4 { --g-dark: rgba(8,9,13,0.42); }
+html.gs-5 .glass:not(.tm__glass):not(.osd__cats), html.gs-5 .tabs, html.gs-5 .status, html.gs-5 .osd__bar, html.gs-5 .menu__panel { background: rgb(28,30,38) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.gs-5 #osd .osd__list, html.gs-5 #osd .osd__cats, html.gs-5 #osd .osd__pop, html.gs-5 #osd .osd__lm { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.g-sh { --g-edge: inset 0 0 0 1.5px rgba(255,255,255,0.2), inset 0 1.5px 0 rgba(255,255,255,0.3); --g-depth: 0 12px 32px rgba(0,0,0,0.25); }
+html.g-sh.ge-off { --g-edge: 0 0 0 0 transparent; }
+html.g-sh.ge-bright { --g-edge: inset 0 0 0 2.5px rgba(255,255,255,0.6), inset 0 2.5px 0 rgba(255,255,255,0.75); }
+html.g-sh.ge-accent { --g-edge: inset 0 0 0 3px var(--blue); }
+html.g-sh.ge-grad { --g-edge: 0 0 0 0 transparent; }
+html.g-sh .glass, html.g-sh .tabs, html.g-sh .status, html.g-sh .osd__bar, html.g-sh .osd__list, html.g-sh .menu__panel, html.g-sh .osd__pop, html.g-sh .osd__lm { box-shadow: var(--g-edge), var(--g-depth) !important; }
+html.ge-off .glass::before, html.ge-off .tabs::before, html.ge-off .status::before, html.ge-off .osd__bar::before, html.ge-off .osd__list::before, html.ge-off .menu__panel::before, html.ge-off .osd__pop::before, html.ge-off .osd__lm::before { display: none !important; }
+html.ge-bright .glass::before, html.ge-bright .tabs::before, html.ge-bright .status::before, html.ge-bright .osd__bar::before, html.ge-bright .osd__list::before, html.ge-bright .menu__panel::before, html.ge-bright .osd__pop::before, html.ge-bright .osd__lm::before { display: none !important; }
+html.ge-accent .glass::before, html.ge-accent .tabs::before, html.ge-accent .status::before, html.ge-accent .osd__bar::before, html.ge-accent .osd__list::before, html.ge-accent .menu__panel::before, html.ge-accent .osd__pop::before, html.ge-accent .osd__lm::before { display: none !important; }
+html.ge-grad .glass::before, html.ge-grad .tabs::before, html.ge-grad .status::before, html.ge-grad .osd__bar::before, html.ge-grad .osd__list::before, html.ge-grad .menu__panel::before, html.ge-grad .osd__pop::before, html.ge-grad .osd__lm::before { display: block !important; content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; padding: 2.5px; pointer-events: none; opacity: 1;
+    background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.15) 30%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0.15) 70%, #fff 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+html.g-sh.gd-shadow { --g-depth: 0 18px 44px rgba(0,0,0,0.6); }
+html.g-sh.gd-float { --g-depth: 0 34px 70px rgba(0,0,0,0.65), 0 8px 18px rgba(0,0,0,0.35); }
+html.g-sh.gd-glow { --g-depth: 0 0 42px var(--blue); }
+html.gd-inner { --g-in2: inset 0 0 44px rgba(255,255,255,0.22); }
+html.gc-square .glass, html.gc-square .tabs, html.gc-square .status, html.gc-square .osd__bar, html.gc-square .osd__list, html.gc-square .menu__panel, html.gc-square .osd__pop, html.gc-square .osd__lm { border-radius: 6px !important; }
+html.gc-square .srow, html.gc-square .lrow, html.gc-square .crow, html.gc-square .menu__item, html.gc-square .osd__popitem, html.gc-square .tmcat, html.gc-square .lm__m, html.gc-square .mwl__row, html.gc-square .mpick__row, html.gc-square .lvs__row { border-radius: 4px !important; }
+html.gc-soft .glass, html.gc-soft .tabs, html.gc-soft .status, html.gc-soft .osd__bar, html.gc-soft .osd__list, html.gc-soft .menu__panel, html.gc-soft .osd__pop, html.gc-soft .osd__lm { border-radius: 16px !important; }
+html.gc-soft .srow, html.gc-soft .lrow, html.gc-soft .crow, html.gc-soft .menu__item, html.gc-soft .osd__popitem, html.gc-soft .tmcat, html.gc-soft .lm__m, html.gc-soft .mwl__row, html.gc-soft .mpick__row, html.gc-soft .lvs__row { border-radius: 8px !important; }
+html.gc-xround .glass, html.gc-xround .tabs, html.gc-xround .status, html.gc-xround .osd__bar, html.gc-xround .osd__list, html.gc-xround .menu__panel, html.gc-xround .osd__pop, html.gc-xround .osd__lm { border-radius: 46px !important; }
+html.gc-xround .srow, html.gc-xround .lrow, html.gc-xround .crow, html.gc-xround .menu__item, html.gc-xround .osd__popitem, html.gc-xround .tmcat, html.gc-xround .lm__m, html.gc-xround .mwl__row, html.gc-xround .mpick__row, html.gc-xround .lvs__row { border-radius: 22px !important; }
+html.gc-pill .glass, html.gc-pill .tabs, html.gc-pill .status, html.gc-pill .osd__bar, html.gc-pill .osd__list, html.gc-pill .menu__panel, html.gc-pill .osd__pop, html.gc-pill .osd__lm { border-radius: 46px !important; }
+html.gc-pill .srow, html.gc-pill .lrow, html.gc-pill .crow, html.gc-pill .menu__item, html.gc-pill .osd__popitem, html.gc-pill .tmcat, html.gc-pill .lm__m, html.gc-pill .mwl__row, html.gc-pill .mpick__row, html.gc-pill .lvs__row { border-radius: 999px !important; }
+html.gl-off { --glass: linear-gradient(transparent, transparent); }
+html.gl-off .glass, html.gl-off .tabs, html.gl-off .status, html.gl-off .osd__bar, html.gl-off .osd__list, html.gl-off .menu__panel, html.gl-off .osd__pop, html.gl-off .osd__lm { background-image: none !important; }
+html.gl-diag { --g-sheen: linear-gradient(120deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.2) 42%, rgba(255,255,255,0) 54%); }
+html.gl-corner { --g-sheen: radial-gradient(70% 80% at 0% 0%, rgba(255,255,255,0.28), rgba(255,255,255,0) 60%); }
+html.gl-move { --g-sheen: linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0) 100%); --g-sheen-size: 40% 100%; }
+@keyframes gShine { 0% { background-position: -120% 0, 0 0, 0 0, 0 0; } 100% { background-position: 260% 0, 0 0, 0 0, 0 0; } }
+html.gl-move .glass::after, html.gl-move .tabs::after, html.gl-move .status::after, html.gl-move .osd__bar::after, html.gl-move .osd__list::after, html.gl-move .menu__panel::after, html.gl-move .osd__pop::after, html.gl-move .osd__lm::after { background-position: 260% 0, 0 0, 0 0, 0 0; animation: gShine 1400ms ease-out 150ms 1 both; }
+body.reduce *::after { animation: none !important; }
+html.gx-grain { --g-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+html.gx-liquid { --g-in1: inset 7px 7px 16px rgba(255,255,255,0.2), inset -7px -7px 18px rgba(0,0,0,0.28), inset 0 0 0 1.5px rgba(255,255,255,0.25); }
+html.gx-ice { --g-grain: linear-gradient(160deg, rgba(220,240,255,0.26), rgba(140,180,220,0.1)); --g-in1: inset 0 0 0 1.5px rgba(220,240,255,0.5); }
+html.gx-smoked { --g-dark: rgba(6,5,7,0.5); }
+html.gx-smoked.gs-4 { --g-dark: rgba(6,5,7,0.66); }
+html.g-fo.gf-glass { --focus-bg: rgba(255,255,255,0.26); --focus-fg: #fff; }
+html.g-fo.gf-accent { --focus-bg: var(--blue); --focus-fg: var(--accent-fg); }
+html.g-fo.gf-edge { --focus-bg: rgba(255,255,255,0.1); --focus-fg: #fff; }
+html.g-fo.gf-line { --focus-bg: rgba(255,255,255,0.12); --focus-fg: #fff; }
+html.g-fo .srow.is-focused, html.g-fo .lrow.is-focused, html.g-fo .crow.is-focused, html.g-fo .menu__item.is-focused, html.g-fo .osd__popitem.is-focused, html.g-fo .tmcat.is-focused, html.g-fo .lm__m.is-focused, html.g-fo .mwl__row.is-focused, html.g-fo .mpick__row.is-focused, html.g-fo .lvs__row.is-focused, html.g-fo .tab.is-focused, html.g-fo .btn.is-focused, html.g-fo .chip.is-focused { background: var(--focus-bg) !important; color: var(--focus-fg) !important; }
+html.gf-glass .srow.is-focused, html.gf-glass .lrow.is-focused, html.gf-glass .crow.is-focused, html.gf-glass .menu__item.is-focused, html.gf-glass .osd__popitem.is-focused, html.gf-glass .tmcat.is-focused, html.gf-glass .lm__m.is-focused, html.gf-glass .mwl__row.is-focused, html.gf-glass .mpick__row.is-focused, html.gf-glass .lvs__row.is-focused, html.gf-glass .tab.is-focused, html.gf-glass .btn.is-focused, html.gf-glass .chip.is-focused { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.6), 0 10px 26px rgba(0,0,0,0.3) !important; }
+html.gf-edge .srow.is-focused, html.gf-edge .lrow.is-focused, html.gf-edge .crow.is-focused, html.gf-edge .menu__item.is-focused, html.gf-edge .osd__popitem.is-focused, html.gf-edge .tmcat.is-focused, html.gf-edge .lm__m.is-focused, html.gf-edge .mwl__row.is-focused, html.gf-edge .mpick__row.is-focused, html.gf-edge .lvs__row.is-focused, html.gf-edge .tab.is-focused, html.gf-edge .btn.is-focused, html.gf-edge .chip.is-focused { box-shadow: inset 0 0 0 3px #fff, inset 0 0 14px rgba(255,255,255,0.45), 0 0 18px rgba(255,255,255,0.45) !important; }
+html.gf-line .srow.is-focused, html.gf-line .lrow.is-focused, html.gf-line .crow.is-focused, html.gf-line .menu__item.is-focused, html.gf-line .osd__popitem.is-focused, html.gf-line .tmcat.is-focused, html.gf-line .lm__m.is-focused, html.gf-line .mwl__row.is-focused, html.gf-line .mpick__row.is-focused, html.gf-line .lvs__row.is-focused, html.gf-line .tab.is-focused, html.gf-line .btn.is-focused, html.gf-line .chip.is-focused { box-shadow: inset 0 -5px 0 var(--blue) !important; }
+html.g-fo .srow.is-focused .srow__value, html.g-fo .srow.is-focused .srow__acc, html.g-fo .lrow.is-focused .lrow__n, html.g-fo .crow.is-focused .crow__num, html.g-fo .crow.is-focused .crow__prog, html.g-fo .osd__popitem.is-focused small, html.g-fo .osd__popitem.is-focused em, html.g-fo .tmcat.is-focused small, html.g-fo .osd__pop.is-info .osd__popitem.is-focused b, html.g-fo .osd__pop.is-info .osd__popitem.is-focused em, html.g-fo .lrow.is-focused .lrow__flag, html.g-fo .chip.is-focused .lrow__flag, html.g-fo .lm__m.is-focused .lm__st, html.g-fo .lm__m.is-focused .lm__t i { color: inherit !important; opacity: 0.78; }
+html.g-fo .menu__item.is-focused .menu__check, html.g-fo .osd__popitem.is-focused .osd__popcheck { color: inherit !important; }
+html.g-fo .crow.is-focused .bar { background: rgba(255,255,255,0.25); } html.g-fo .crow.is-focused .bar i { background: currentColor; }
+html.g-fo .lm__m.is-focused .lm__chip { background: rgba(255,255,255,0.16); color: inherit; }
+/* == end glass effects == */
+
 /* ---- GENERATED by tools/make-build.py from the gaps above: do not edit ---- */
 .no-gap * { row-gap: 0 !important; column-gap: 0 !important; }
 .no-gap .tabs > * + * { margin-left: 4px; }

@@ -64,6 +64,42 @@
     var BAR = [["words", T("Words")], ["icons", T("Icons")], ["both", T("Icons and Words")]];
     var ANIM = [["off", T("Off")], ["aurora", T("Aurora")], ["stars", T("Stars")], ["bokeh", T("Bokeh")], ["waves", T("Waves")], ["snow", T("Snow")], ["nebula", T("Nebula")]];
 
+    /* (test build 22/12) Glass 1 and Glass 2: eight settings on top of the Glass style (css/tv2.css "glass effects").
+       The first choice of each is APL TV as before: no class on the page */
+    var GFX = [
+        ["glassStrength", "gs", [["3", T("3 · As the Style")], ["1", T("1 · Clear")], ["2", "2"], ["4", "4"], ["5", T("5 · Solid")]]],
+        ["glassTint", "gt", [["neutral", T("Neutral")], ["theme", T("The Theme's Colour")], ["accent", T("The Accent Color")], ["cool", T("Cool Blue")], ["warm", T("Warm Gold")]]],
+        ["glassEdge", "ge", [["thin", T("Thin")], ["off", T("Off")], ["bright", T("Bright Rim")], ["accent", T("Accent Rim")], ["grad", T("Gradient Rim")]]],
+        ["glassCorners", "gc", [["round", T("Round")], ["square", T("Square")], ["soft", T("Soft")], ["xround", T("Extra Round")], ["pill", T("Pill Rows")]]],
+        ["glassLight", "gl", [["top", T("Top Light")], ["off", T("Off")], ["diag", T("Diagonal Streak")], ["corner", T("Corner Glow")], ["move", T("Moving Shine")]]],
+        ["glassTexture", "gx", [["smooth", T("Smooth")], ["grain", T("Fine Grain")], ["liquid", T("Liquid")], ["ice", T("Ice")], ["smoked", T("Smoked")]]],
+        ["glassDepth", "gd", [["flat", T("Flat")], ["shadow", T("Soft Shadow")], ["float", T("Floating")], ["glow", T("Glow")], ["inner", T("Inner Light")]]],
+        ["glassFocus", "gf", [["white", T("White")], ["glass", T("Glass Pill")], ["accent", T("Accent")], ["edge", T("Glowing Edge")], ["line", T("Underline")]]]
+    ];
+    function gfx(key) { for (var i = 0; i < GFX.length; i++) if (GFX[i][0] === key) return GFX[i]; return null; }
+    function gval(key) { var g = gfx(key); return find(g[2], TV.pref(key))[0]; }
+    function rgba(hex, a) {
+        var h = String(hex || "#000").replace("#", "");
+        if (h.length === 3) h = h.replace(/./g, "$&$&");
+        var n = parseInt(h, 16) || 0;
+        return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+    }
+    function applyGfx(h, th, ac) {
+        GFX.forEach(function (g) {
+            var v = gval(g[0]);
+            g[2].forEach(function (o, i) { h.classList.toggle(g[1] + "-" + o[0], o[0] === v && i > 0); });
+        });
+        var tint = gval("glassTint");
+        h.style.setProperty("--g-tint", tint === "theme" ? rgba(th[2][0], 0.55) : tint === "accent" ? rgba(ac[2], 0.3)
+            : tint === "cool" ? "rgba(30,80,170,0.34)" : tint === "warm" ? "rgba(160,106,28,0.32)" : "rgba(0,0,0,0)");
+        // the layer over the glass (tint, sheen, grain, Strength 4, Ice, Smoked, Liquid, Inner Light): only when one is on
+        h.classList.toggle("g-ov", tint !== "neutral" || gval("glassStrength") === "4" || gval("glassLight") !== "top" && gval("glassLight") !== "off" ||
+            gval("glassTexture") !== "smooth" || gval("glassDepth") === "inner");
+        // the panel's own shadow, made again from the Edge and the Depth
+        h.classList.toggle("g-sh", gval("glassEdge") !== "thin" || (gval("glassDepth") !== "flat" && gval("glassDepth") !== "inner"));
+        // a focused row not in white: the small words in it follow its colour (as html.focus-accent)
+        h.classList.toggle("g-fo", gval("glassFocus") !== "white");
+    }
     function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i]; return list[0]; }
     function theme() { return find(THEMES, TV.pref("theme")); }
     function accent() { return find(ACCENTS, TV.pref("accent")); }
@@ -97,6 +133,7 @@
         h.style.setProperty("--accent-fg", ac[3]);
         h.classList.toggle("has-accent", ac[0] !== "blue");            // the progress bars in the colour (white with the default blue)
         h.classList.toggle("focus-accent", !!TV.pref("focusAccent"));
+        applyGfx(h, th, ac);
         GLASS.forEach(function (x) { h.classList.toggle("glass-" + x[0], x[0] === g && g !== "normal"); });
         var fo = find(FONTS, TV.pref("font"))[0];
         FONTS.forEach(function (x) { h.classList.toggle("font-" + x[0], x[0] === fo && fo !== "inter"); });
@@ -112,7 +149,8 @@
         animLayer();
     }
 
-    var KEYS = { theme: 1, accent: 1, focusAccent: 1, glass: 1, font: 1, topBar: 1, animBg: 1, reduceMotion: 1 };
+    var KEYS = { theme: 1, accent: 1, focusAccent: 1, glass: 1, font: 1, topBar: 1, animBg: 1, reduceMotion: 1,
+                 glassStrength: 1, glassTint: 1, glassEdge: 1, glassCorners: 1, glassLight: 1, glassTexture: 1, glassDepth: 1, glassFocus: 1 };
     TV.onPref(function (k) {
         // the cards: Home made again the next time it shows, Movies and Series too
         if (k === "homeCards") { apply(); var hv = TV.views && TV.views.home; if (hv && hv.invalidate) hv.invalidate(); if (hv && hv.later) hv.later(); return; }
@@ -140,6 +178,31 @@
             "<div class='lookprev__cards'>" + cards + "</div>" +
             "<div class='lookprev__prog'><i></i></div></div>";
     }
+    var GDESC = {
+        glassStrength: T("How much shows through the panels, from almost clear to solid. 3: as the Glass style in Appearance."),
+        glassTint: T("The colour of the glass: none, your theme's, your accent colour, a cool blue or a warm gold."),
+        glassEdge: T("The line around the panels: thin as before, none, a bright rim, a rim in your accent colour or a shining gradient."),
+        glassCorners: T("How round the panels and the rows in them are. Pill Rows: round rows in round panels."),
+        glassLight: T("A sheen across the glass. Moving Shine: a light goes across a panel when it opens."),
+        glassTexture: T("The surface of the glass: smooth, a fine grain, liquid with lit edges, icy or smoked."),
+        glassDepth: T("How the panels sit over what is behind: flat as before, a soft shadow, floating, a glow in your accent colour or a light inside."),
+        glassFocus: T("The row, button or tab you are on: white, glass, your accent colour, a glowing edge or a line under it.")
+    };
+    var GNAME = { glassStrength: T("Glass Strength"), glassTint: T("Glass Tint"), glassEdge: T("Edge Shine"), glassCorners: T("Corners"),
+                  glassLight: T("Light Reflection"), glassTexture: T("Texture"), glassDepth: T("Depth"), glassFocus: T("Focused Row") };
+    function glassPage(n, push, choose, redraw) {
+        var keys = n === 1 ? ["glassStrength", "glassTint", "glassEdge", "glassCorners"] : ["glassLight", "glassTexture", "glassDepth", "glassFocus"];
+        var rows = keys.map(function (k) {
+            var g = gfx(k);
+            return { label: GNAME[k], value: find(g[2], TV.pref(k))[1], acc: "chevron", desc: GDESC[k],
+                run: function () { choose(GNAME[k], k, g[2].map(function (o) { return [o[0], o[1]]; })); } };
+        });
+        rows.push({ section: "" });
+        rows.push({ label: T("Back to How It Was"), desc: T("These four as APL TV has them."),
+            run: function () { keys.forEach(function (k) { TV.setPref(k, gfx(k)[2][0][0]); }); redraw(); } });
+        return { title: n === 1 ? T("Glass 1") : T("Glass 2"), icon: "star", desc: n === 1 ? T("Strength, Tint, Edges, Corners") : T("Light, Texture, Depth, Focus"),
+                 preview: preview, rebuild: function () { return glassPage(n, push, choose, redraw); }, rows: rows };
+    }
     function page(push, choose, redraw) {
         function row(label, key, list, desc, def) {
             var cur = TV.pref(key) == null ? def : TV.pref(key);
@@ -154,6 +217,11 @@
               run: function () { TV.setPref("focusAccent", !TV.pref("focusAccent")); redraw(); } },
             row(T("Font"), "font", FONTS, T("The letters of APL TV. Each profile can have its own."), "inter"),
             row(T("Glass"), "glass", GLASS, T("How much of what is behind shows through the panels. Solid: no glass at all, the easiest to read."), "normal"),
+            // (test build 22/12) Glass 1 and Glass 2: a page each
+            { label: T("Glass 1"), value: T("Strength, Tint, Edges, Corners"), acc: "chevron", desc: T("More of the glass: how much shows through, its colour, the line around the panels and how round they are."),
+              run: function () { push(glassPage(1, push, choose, redraw)); } },
+            { label: T("Glass 2"), value: T("Light, Texture, Depth, Focus"), acc: "chevron", desc: T("A sheen across the glass, its surface, the shadow under the panels and how the row you are on shows."),
+              run: function () { push(glassPage(2, push, choose, redraw)); } },
             row(T("Home Banner"), "homeBanner", BANNER.map(function (b) { return [b[0], T(b[1])]; }), T("Home's featured titles: on cards side by side, going to the next one every 5 seconds, or over the whole screen."), "full"),
             row(T("Banner Speed"), "bannerSpeed", SPEED.map(function (b) { return [b[0], T(b[1])]; }), T("How often Home's banner goes to the next title by itself. Off: only when you go to it."), TV.pref("homeBanner") === "cards" ? "5" : "10"),
             row(T("Banner Description"), "bannerDesc", DESC.map(function (b) { return [b[0], T(b[1])]; }), T("The few words about the title under its name on Home's banner."), TV.pref("homeBanner") === "cards" ? "2" : "3"),
